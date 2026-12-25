@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { sendAudio, sendText } from "@/lib/api";
 import { CATEGORY_NAMES, ownFeelings, type Heard, type Item, type Kind } from "@/lib/items";
 import { rupees, sum } from "@/lib/money";
-import { blocker, cardsOf, ownKind, type Row, saysCard, spokenCard } from "@/lib/save";
+import { blocker, cardsOf, ownKind, type Row, saysCard, spokenPaid } from "@/lib/save";
 import { answerFor, langOf } from "@/lib/say";
 import type { Snapshot } from "@/lib/store";
 import { useRecorder } from "@/lib/useRecorder";
@@ -11,6 +11,7 @@ import { hush, saveLang, wakeVoice } from "@/lib/voice";
 import { ItemCard } from "./ItemCard";
 import { Listen } from "./Listen";
 import { MicButton } from "./MicButton";
+import { waysOf } from "./PaidWith";
 
 type Props = { snap: Snapshot; left: number; /** On the plan every card is a budget, and on the requests page every card is a request. */ only?: "budget" | "request"; hint: string; onSave: (rows: Row[], said: string | null) => Promise<boolean> };
 
@@ -35,7 +36,8 @@ export function Speak({ snap, left, only, hint, onSave }: Props) {
   // iPhones open the keyboard only if the box is focused within the tap itself.
   function openTyping() { flushSync(() => setTyping(true)); textBox.current?.focus(); }
   const cards = cardsOf(snap);
-  const show = (items: Item[], sentence = "") => setRows(items.map((item) => ({ id: crypto.randomUUID(), item, lenderId: spokenCard(sentence, snap) })));
+  const ways = waysOf(snap);
+  const show = (items: Item[], sentence = "") => { const { paid } = spokenPaid(sentence, snap); setRows(items.map((item) => ({ id: crypto.randomUUID(), item, paid }))); };
   function clear() { setSaid(null); setRows([]); setProblem(""); setAloud(false); }
 
   async function run(job: Promise<Heard>, spoken = false) {
@@ -73,11 +75,13 @@ export function Speak({ snap, left, only, hint, onSave }: Props) {
   const asking = rows.length > 0 && rows.every((r) => r.item.kind === "request");
   const costs = rows.filter((r) => r.item.kind === "purchase" || r.item.kind === "ask");
   const answer = buying && rows.every((r) => r.item.amount !== null)
-    ? answerFor(rows.map(({ item, lenderId }) => ({ category: item.category, amount: item.amount!, byCard: !!lenderId })), snap.limits, snap.spent, left) : null;
+    ? answerFor(rows.map(({ item, paid }) => ({ category: item.category, amount: item.amount!, byCard: !!paid?.lenderId })), snap.limits, snap.spent, left) : null;
   const heads = snap.members.filter((m) => m.role === "head").map((m) => m.name).join(" or ");
   // Someone else decides where more money comes from.
-  const askHead = snap.me.role !== "head" && costs.length > 0 && sum([left, ...costs.filter((r) => !r.lenderId).map((r) => -(r.item.amount ?? 0))]) < 0;
+  const askHead = snap.me.role !== "head" && costs.length > 0 && sum([left, ...costs.filter((r) => !r.paid?.lenderId).map((r) => -(r.item.amount ?? 0))]) < 0;
   const noCard = said && saysCard(said) && cards.length === 0 && costs.length > 0 && snap.me.role !== "member";
+  // The bank balance is not the budget, so it is mentioned only when it is too small.
+  const tooLow = ways.accounts.filter((a) => { const from = sum(costs.filter((r) => r.paid?.accountId === a.id).map((r) => r.item.amount ?? 0)); return from > 0 && from > a.balance; });
   const effect = (item: Item, byCard: boolean) => {
     // One question is answered in full below its card.
     if (item.kind !== "ask" || item.amount === null || (answer && rows.length === 1)) return null;
@@ -111,9 +115,9 @@ export function Speak({ snap, left, only, hint, onSave }: Props) {
       {rows.length > 0 && (
         <>
           <ul className="cards">
-            {rows.map(({ id, item, forName, lenderId }, i) => (
-              <ItemCard key={id} item={item} index={i} only={only} effect={effect(item, !!lenderId)}
-                cards={cards} saidCard={!!said && saysCard(said)} lenderId={lenderId ?? null} onLender={(card) => { setAloud(false); setRows((all) => all.map((r) => (r.id === id ? { ...r, lenderId: card } : r))); }}
+            {rows.map(({ id, item, forName, paid }, i) => (
+              <ItemCard key={id} item={item} index={i} only={only} effect={effect(item, !!paid?.lenderId)}
+                ways={ways} paid={paid ?? { lenderId: null, accountId: null }} saidPaid={!!said && spokenPaid(said, snap).said} onPaid={(next) => { setAloud(false); setRows((all) => all.map((r) => (r.id === id ? { ...r, paid: next } : r))); }}
                 onChange={(next) => { setAloud(false); setRows((all) => all.map((r) => (r.id === id ? { ...r, item: next } : r))); }}
                 forName={forName ?? ""}
                 onForName={item.kind === "request" && snap.me.role !== "member" ? (name) => setRows((all) => all.map((r) => (r.id === id ? { ...r, forName: name } : r))) : undefined}
@@ -122,6 +126,7 @@ export function Speak({ snap, left, only, hint, onSave }: Props) {
           </ul>
           {costs.length > 1 && <p className="total">In total: {rupees(sum(costs.map((r) => r.item.amount ?? 0)))}</p>}
           {answer && <Listen say={answer} auto={aloud} />}
+          {tooLow.map((a) => <p key={a.id} className="effect short">{a.name} has only {rupees(a.balance)}.</p>)}
           {askHead && <p className="effect short">This is more than the wallet has. Ask {heads} first.</p>}
           {noCard && <p className="note">This will come out of the wallet. To pay by card instead, {snap.me.role === "head" ? <a href="#repay">add your card</a> : `ask ${heads} to add the card`} first.</p>}
           {stop && <p className="note" role="status">{stop}</p>}

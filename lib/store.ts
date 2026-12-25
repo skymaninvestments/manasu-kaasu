@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Account, Move, NewMove } from "./accounts";
 import type { CardBuy, Lender, Repayment, TopUp } from "./borrow";
 import type { Category, Feeling } from "./items";
 import { type Amounts, type Cash, monthStart, nextMonth, noCash, plus, today, zero } from "./money";
@@ -7,9 +8,9 @@ export type Role = "head" | "partner" | "member";
 export type Member = { id: string; name: string; role: Role };
 export type Line = { id: string; label: string; amount: number };
 export type Income = Line & { userId: string };
-export type Purchase = Line & { userId: string; category: Category; feeling: Feeling | null; date: string; billId: string | null; /** The credit card it was paid with. */ lenderId: string | null; nextStatement: boolean };
+export type Purchase = Line & { userId: string; category: Category; feeling: Feeling | null; date: string; billId: string | null; /** The credit card it was paid with. */ lenderId: string | null; nextStatement: boolean; /** The bank account it was paid from. With no card either, it was cash. */ accountId: string | null };
 export type NewPurchase = Omit<Purchase, "userId">;
-export type PurchaseEdit = Pick<Purchase, "label" | "amount" | "category" | "feeling" | "date" | "lenderId" | "nextStatement">;
+export type PurchaseEdit = Pick<Purchase, "label" | "amount" | "category" | "feeling" | "date" | "lenderId" | "nextStatement" | "accountId">;
 
 export type Decision = "waiting" | "accepted" | "rejected";
 export type FamilyRequest = Line & { userId: string; forName: string | null; said: string | null; category: Category; status: Decision };
@@ -43,7 +44,12 @@ export type Snapshot = {
   repayments: Repayment[];
   /** Everything bought on a card in the last year, for the repayment dates. */
   cardBuys: CardBuy[];
+  /** The main account first. */
+  accounts: Account[];
+  /** This month only. */
+  moves: Move[];
 };
+export type NewAccount = Pick<Account, "id" | "bank" | "name" | "opening">;
 export type NewLender = Omit<Lender, "finished">;
 export type NewRepayment = Omit<Repayment, "paidOn">;
 
@@ -82,6 +88,16 @@ export interface Store {
   removeLender(id: string): Promise<void>;
   addRepayment(repayment: NewRepayment): Promise<void>;
   removeRepayment(id: string): Promise<void>;
+  addAccount(account: NewAccount): Promise<void>;
+  editAccount(id: string, edit: Pick<Account, "bank" | "name">): Promise<void>;
+  setMainAccount(id: string): Promise<void>;
+  /** A closed account keeps its history. One that was never used can be removed. */
+  closeAccount(id: string, closed: boolean): Promise<void>;
+  removeAccount(id: string): Promise<void>;
+  addMove(move: NewMove): Promise<void>;
+  removeMove(id: string): Promise<void>;
+  /** Sets the balance to what the bank says. */
+  correctBalance(id: string, actual: number): Promise<void>;
 }
 
 /** A message that is safe and useful to show on screen. */
@@ -95,10 +111,13 @@ async function read<T>(query: PromiseLike<Reply<T>>): Promise<NonNullable<T>> {
   return data as NonNullable<T>;
 }
 
+export const USED_CARD = "This card has purchases on it. Change how those were paid first, or stop using the card instead.";
+export const USED_ACCOUNT = "This account has been used, so it can't be removed. Close it instead.";
+
 /** Access rules hide rows instead of raising an error, so a change that touched nothing is a refusal. */
-async function change(query: PromiseLike<Reply<unknown[] | null>>) {
+async function change(query: PromiseLike<Reply<unknown[] | null>>, used = USED_CARD) {
   const { data, error } = await query;
-  if (error?.code === "23503") throw new Friendly("This card has purchases on it. Change how those were paid first, or stop using the card instead.");
+  if (error?.code === "23503") throw new Friendly(used);
   if (error) throw new Friendly("That could not be saved. Check your connection and try again.");
   if (!data?.length) throw new Friendly("That could not be changed. It may have been removed, or only the head can change it.");
 }
@@ -127,14 +146,14 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
       const mine = members.find((m) => m.user_id === userId);
       if (!mine) return null;
       family = mine.family_id;
-      const [families, plans, income, baskets, bills, purchases, totals, requests, extras, invites, cash, lenders, topUps, repayments, cardBuys] = await Promise.all([
+      const [families, plans, income, baskets, bills, purchases, totals, requests, extras, invites, cash, lenders, topUps, repayments, cardBuys, accounts, balances, moves] = await Promise.all([
         read(db.from("families").select("id, name")),
         read(db.from("plans").select("savings_goal")),
         read(db.from("income").select("id, user_id, label, amount").order("created_at")),
         read(db.from("baskets").select("category, budget")),
         read(db.from("bills").select("id, label, amount").order("created_at")),
         read(
-          db.from("purchases").select("id, user_id, label, amount, category, feeling, spent_on, bill_id, lender_id, next_statement")
+          db.from("purchases").select("id, user_id, label, amount, category, feeling, spent_on, bill_id, lender_id, next_statement, account_id")
             .gte("spent_on", monthStart(date)).lt("spent_on", nextMonth(date))
             .order("spent_on", { ascending: false }).order("created_at", { ascending: false }),
         ),
@@ -148,8 +167,11 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
         read(db.rpc("month_cash", { month_start: monthStart(date) }) as PromiseLike<Reply<{ card_planned: number; card_spent: number; from_purse: number; added: number }[]>>),
         read(db.from("lenders").select("id, kind, name, statement_day, due_day, owed, emi, due_on, finished").order("created_at")),
         read(db.from("top_ups").select("id, source, taken_from, amount, lender_id, into_purse").eq("month", monthStart(date)).order("created_at")),
-        read(db.from("repayments").select("id, lender_id, amount, due_on, paid_on, from_purse").order("paid_on", { ascending: false })),
+        read(db.from("repayments").select("id, lender_id, amount, due_on, paid_on, from_purse, account_id").order("paid_on", { ascending: false })),
         read(db.from("purchases").select("id, lender_id, amount, spent_on, next_statement").not("lender_id", "is", null).gte("spent_on", `${Number(date.slice(0, 4)) - 1}${date.slice(4, 7)}-01`)),
+        read(db.from("accounts").select("id, bank, name, opening, opened_on, closed").order("main_since", { ascending: false, nullsFirst: false }).order("created_at").order("id")),
+        read(db.rpc("account_balances") as PromiseLike<Reply<{ id: string; balance: number }[]>>),
+        read(db.from("account_moves").select("id, kind, account_id, to_account_id, amount, label, income_id, moved_on").gte("moved_on", monthStart(date)).order("created_at", { ascending: false })),
       ]);
       const people: Member[] = members.map((m) => ({ id: m.user_id, name: m.display_name, role: m.role }));
       const budgets = zero();
@@ -168,7 +190,7 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
         bills: bills.map((b) => ({ id: b.id, label: b.label, amount: Number(b.amount) })),
         purchases: purchases.map((p) => ({
           id: p.id, userId: p.user_id, label: p.label, amount: Number(p.amount), category: p.category,
-          feeling: p.feeling, date: p.spent_on, billId: p.bill_id, lenderId: p.lender_id, nextStatement: p.next_statement,
+          feeling: p.feeling, date: p.spent_on, billId: p.bill_id, lenderId: p.lender_id, nextStatement: p.next_statement, accountId: p.account_id,
         })),
         requests: requests.map((r) => ({
           id: r.id, userId: r.user_id, forName: r.for_name, label: r.label, said: r.said, amount: Number(r.amount), category: r.category, status: r.status,
@@ -180,9 +202,11 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
           owed: Number(l.owed), emi: l.emi === null ? null : Number(l.emi), dueOn: l.due_on, finished: l.finished,
         })),
         topUps: topUps.map((t) => ({ id: t.id, source: t.source, takenFrom: t.taken_from, amount: Number(t.amount), lenderId: t.lender_id, intoPurse: t.into_purse })),
-        repayments: repayments.map((r) => ({ id: r.id, lenderId: r.lender_id, amount: Number(r.amount), dueOn: r.due_on, paidOn: r.paid_on, fromPurse: Number(r.from_purse) })),
+        repayments: repayments.map((r) => ({ id: r.id, lenderId: r.lender_id, amount: Number(r.amount), dueOn: r.due_on, paidOn: r.paid_on, fromPurse: Number(r.from_purse), accountId: r.account_id })),
         // A Member may own a purchase the head moved to a card. Members do not follow repayments.
         cardBuys: people.find((p) => p.id === userId)!.role === "member" ? [] : cardBuys.map((p) => ({ id: p.id, lenderId: p.lender_id, amount: Number(p.amount), date: p.spent_on, nextStatement: p.next_statement })),
+        accounts: accounts.map((a) => ({ id: a.id, bank: a.bank, name: a.name, opening: Number(a.opening), openedOn: a.opened_on, closed: a.closed, balance: Number(balances.find((b) => b.id === a.id)?.balance ?? a.opening) })),
+        moves: moves.map((m) => ({ id: m.id, kind: m.kind, accountId: m.account_id, toAccountId: m.to_account_id, amount: Number(m.amount), label: m.label, incomeId: m.income_id, date: m.moved_on })),
       };
     },
     async createFamily(name, me) {
@@ -213,7 +237,7 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
     async addPurchases(list) {
       if (!list.length) return;
       const { error } = await db.from("purchases").insert(
-        list.map((p) => ({ id: p.id, family_id: family, label: p.label, amount: p.amount, category: p.category, feeling: p.feeling, spent_on: p.date, bill_id: p.billId, lender_id: p.lenderId, next_statement: p.nextStatement })),
+        list.map((p) => ({ id: p.id, family_id: family, label: p.label, amount: p.amount, category: p.category, feeling: p.feeling, spent_on: p.date, bill_id: p.billId, lender_id: p.lenderId, next_statement: p.nextStatement, account_id: p.accountId })),
       );
       if (!error) return;
       if (error.code === "23505" && error.message.includes("purchases_pkey")) return; // The first try did reach the database.
@@ -221,7 +245,7 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
       throw new Friendly("That could not be saved. Check your connection and try again.");
     },
     editPurchase: (id, e) =>
-      change(db.from("purchases").update({ label: e.label, amount: e.amount, category: e.category, feeling: e.feeling, spent_on: e.date, lender_id: e.lenderId, next_statement: e.nextStatement }).eq("id", id).select("id")),
+      change(db.from("purchases").update({ label: e.label, amount: e.amount, category: e.category, feeling: e.feeling, spent_on: e.date, lender_id: e.lenderId, next_statement: e.nextStatement, account_id: e.accountId }).eq("id", id).select("id")),
     removePurchase: (id) => change(db.from("purchases").delete().eq("id", id).select("id")),
     setBudget: (category, budget) => change(db.from("baskets").update({ budget }).eq("family_id", family).eq("category", category).select("category")),
     setSavingsGoal: (savings_goal) => change(db.from("plans").update({ savings_goal }).eq("family_id", family).select("family_id")),
@@ -244,9 +268,24 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
     editLender: (l) => change(db.from("lenders").update({ name: l.name, statement_day: l.statementDay, due_day: l.dueDay, owed: l.owed, emi: l.emi, due_on: l.dueOn, finished: l.finished }).eq("id", l.id).select("id")),
     removeLender: (id) => change(db.from("lenders").delete().eq("id", id).select("id")),
     async addRepayment(r) {
-      const { error } = await db.from("repayments").insert({ id: r.id, family_id: family, lender_id: r.lenderId, amount: r.amount, due_on: r.dueOn, from_purse: r.fromPurse });
+      const { error } = await db.from("repayments").insert({ id: r.id, family_id: family, lender_id: r.lenderId, amount: r.amount, due_on: r.dueOn, from_purse: r.fromPurse, account_id: r.accountId ?? null });
       if (error && error.code !== "23505") throw new Friendly("That could not be saved. Check your connection and try again.");
     },
     removeRepayment: (id) => change(db.from("repayments").delete().eq("id", id).select("id")),
+    async addAccount(a) {
+      const { error } = await db.from("accounts").insert({ id: a.id, family_id: family, bank: a.bank, name: a.name, opening: a.opening });
+      if (error && error.code !== "23505") throw new Friendly("That could not be saved. Check your connection and try again.");
+    },
+    editAccount: (id, edit) => change(db.from("accounts").update(edit).eq("id", id).select("id")),
+    setMainAccount: (id) => change(db.from("accounts").update({ main_since: new Date().toISOString() }).eq("id", id).select("id")),
+    closeAccount: (id, closed) => change(db.from("accounts").update({ closed }).eq("id", id).select("id")),
+    removeAccount: (id) => change(db.from("accounts").delete().eq("id", id).select("id"), USED_ACCOUNT),
+    async addMove(m) {
+      const { error } = await db.from("account_moves").insert({ id: m.id, family_id: family, kind: m.kind, account_id: m.accountId, to_account_id: m.toAccountId, amount: m.amount, label: m.label, income_id: m.incomeId });
+      if (!error || (error.code === "23505" && error.message.includes("pkey"))) return;
+      throw new Friendly(error.code === "23505" ? "That income is already marked as received this month." : "That could not be saved. Check your connection and try again.");
+    },
+    removeMove: (id) => change(db.from("account_moves").delete().eq("id", id).select("id")),
+    correctBalance: (account, actual) => call(db.rpc("correct_balance", { account, actual })),
   };
 }

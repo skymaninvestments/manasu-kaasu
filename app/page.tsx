@@ -5,6 +5,7 @@ import { sampleStore } from "@/lib/sample";
 import { familyStore, Friendly, type Snapshot, type Store } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { CATEGORIES, type Category } from "@/lib/items";
+import { Accounts } from "./Accounts";
 import { Family, ROLE_NAMES } from "./Family";
 import { FamilySetup } from "./FamilySetup";
 import { Home } from "./Home";
@@ -154,6 +155,7 @@ export default function App() {
         : screen === "spending" ? <Spending snap={snap} act={act} basket={basket} />
         : screen === "requests" ? <Requests key={snap.me.id} snap={snap} act={act} />
         : screen === "money" && snap.me.role === "head" ? <Money key={detail} snap={snap} act={act} forPurse={detail === "wallet"} />
+        : screen === "accounts" && snap.me.role !== "member" ? <Accounts snap={snap} act={act} />
         : screen === "repay" && snap.me.role !== "member" ? <Repay snap={snap} act={act} />
         : screen === "family" ? <Family snap={snap} act={act} sample={sample !== null} />
         : <Home key={snap.me.id} snap={snap} act={act} />}

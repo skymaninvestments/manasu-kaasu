@@ -134,7 +134,7 @@ describe("the whole path, in the sample family", () => {
     const cardId = spokenCard("ஷூ 1,000 credit card-ல வாங்கினேன்", a);
     expect(cardId).toBe(a.lenders[0].id);
     expect([spokenCard("Shoes 1,000", a), spokenCard("क्रेडिट कार्ड से जूते", a), spokenCard("கிரெடிட் கார்டுல ஷூ வாங்கினேன்", a)]).toEqual([null, cardId, cardId]);
-    await saveRows(store, [{ id: "p", lenderId: cardId, item: { kind: "purchase", label: "Shoes", amount: 1000, category: "shopping", feeling: null } }], a);
+    await saveRows(store, [{ id: "p", paid: { lenderId: cardId, accountId: null }, item: { kind: "purchase", label: "Shoes", amount: 1000, category: "shopping", feeling: null } }], a);
     const b = (await store.load())!;
     expect(purseOf(b).left).toBe(purseOf(a).left);
     expect(b.spent.shopping - a.spent.shopping).toBe(1000);

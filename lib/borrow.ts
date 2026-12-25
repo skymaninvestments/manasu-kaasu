@@ -15,7 +15,7 @@ export type Lender = {
   finished: boolean;
 };
 export type CardBuy = { id: string; lenderId: string; amount: number; date: string; nextStatement: boolean };
-export type Repayment = { id: string; lenderId: string; amount: number; dueOn: string; paidOn: string; /** The part the plan had not set aside. */ fromPurse: number };
+export type Repayment = { id: string; lenderId: string; amount: number; dueOn: string; paidOn: string; /** The part the plan had not set aside. */ fromPurse: number; /** The bank account it was paid from. */ accountId?: string | null };
 
 export const SOURCES = ["cash", "save_less", "past_savings", "card", "loan", "person"] as const;
 export type Source = (typeof SOURCES)[number];

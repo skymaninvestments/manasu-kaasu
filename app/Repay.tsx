@@ -1,11 +1,13 @@
 import { IconArrowLeft, IconPlus } from "@tabler/icons-react";
 import { useState } from "react";
 import { blankLender, type Due, fromPurse, type Lender, LENDER_KINDS, type LenderDraft, type LenderKind, owedInAll, owedTo, readLender, sameMonth } from "@/lib/borrow";
+import { mainAccount, openAccounts, type Paid } from "@/lib/accounts";
 import { dayMonth, readAmount, rupees } from "@/lib/money";
 import { duesOf } from "@/lib/snap";
 import type { Snapshot } from "@/lib/store";
 import { LENDER_ICONS, LENDER_NAMES, LenderFields, ordinal } from "./Lender";
 import type { Act } from "./page";
+import { PaidWith } from "./PaidWith";
 import { useGlide } from "./useGlide";
 
 /** What to pay back, and when. The head marks it as paid; the partner can see it. */
@@ -67,6 +69,8 @@ function DueCard({ due: d, snap, act }: { due: Due; snap: Snapshot; act: Act }) 
   const [text, setText] = useState("");
   const [note, setNote] = useState("");
   const [id, setId] = useState(() => crypto.randomUUID());
+  const [paid, setPaid] = useState<Paid>({ lenderId: null, accountId: mainAccount(snap.accounts) });
+  const accounts = openAccounts(snap.accounts);
   const late = d.dueOn < snap.date;
   const amount = readAmount(text);
   const purse = amount ? fromPurse(d, Math.min(amount, d.left), snap.date) : 0;
@@ -74,7 +78,7 @@ function DueCard({ due: d, snap, act }: { due: Due; snap: Snapshot; act: Act }) 
     if (!amount) return setNote("Enter an amount above zero.");
     if (amount > d.left) return setNote(`Only ${rupees(d.left)} is left to pay here.`);
     setBusy(true);
-    if (await act((s) => s.addRepayment({ id, lenderId: d.lender.id, amount, dueOn: d.dueOn, fromPurse: purse }))) { setOpen(false); setId(crypto.randomUUID()); }
+    if (await act((s) => s.addRepayment({ id, lenderId: d.lender.id, amount, dueOn: d.dueOn, fromPurse: purse, accountId: paid.accountId }))) { setOpen(false); setId(crypto.randomUUID()); }
     setBusy(false);
   }
   return (
@@ -87,6 +91,7 @@ function DueCard({ due: d, snap, act }: { due: Due; snap: Snapshot; act: Act }) 
       {open && (
         <>
           <label>How much did you pay? (₹)<input inputMode="decimal" value={text} onChange={(e) => { setText(e.target.value); setNote(""); }} /></label>
+          {accounts.length > 0 && <PaidWith ways={{ accounts, cards: [] }} value={paid} onChange={setPaid} label="Paid from" />}
           {purse > 0 && <p className="effect short">{rupees(purse)} of this comes out of the wallet, because this month&apos;s plan had not kept it aside.</p>}
           {note && <p className="problem" role="alert">{note}</p>}
           <div className="pair">

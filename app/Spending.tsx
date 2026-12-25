@@ -3,11 +3,11 @@ import { type FormEvent, useState } from "react";
 import { CATEGORIES, CATEGORY_NAMES, type Category } from "@/lib/items";
 import { dueOf, statementOf } from "@/lib/borrow";
 import { dayMonth as day, readAmount, rupees, sum } from "@/lib/money";
-import { cardsOf } from "@/lib/save";
 import type { Purchase, Snapshot } from "@/lib/store";
-import { FeelingField, PaidWith } from "./ItemCard";
+import { FeelingField } from "./ItemCard";
 import { BasketIcon, MoodIcon } from "./icons";
 import type { Act } from "./page";
+import { anyWay, PaidWith, waysOf } from "./PaidWith";
 
 export function Spending({ snap, act, basket }: { snap: Snapshot; act: Act; basket: Category | null }) {
   const [editing, setEditing] = useState<string | null>(null);
@@ -52,7 +52,7 @@ function Row({ purchase: p, snap, onEdit }: { purchase: Purchase; snap: Snapshot
     <div className="line">
       <span className="name">
         <span className={`chip c-${p.category}`}><BasketIcon of={p.category} size={20} /></span>
-        <span>{name}<span className="note block">{[day(p.date), who, snap.lenders.find((l) => l.id === p.lenderId)?.name].filter(Boolean).join(" · ")}{p.feeling && <> · <span className="mood"><MoodIcon of={p.feeling} size={16} />{p.feeling}</span></>}</span></span>
+        <span>{name}<span className="note block">{[day(p.date), who, (snap.lenders.find((l) => l.id === p.lenderId) ?? snap.accounts.find((a) => a.id === p.accountId))?.name].filter(Boolean).join(" · ")}{p.feeling && <> · <span className="mood"><MoodIcon of={p.feeling} size={16} />{p.feeling}</span></>}</span></span>
       </span>
       <strong>{rupees(p.amount)}</strong>
       {(snap.me.role === "head" || p.userId === snap.me.id) && <button type="button" className="quiet" onClick={onEdit} aria-label={`Edit ${name}`}>Edit</button>}
@@ -64,11 +64,12 @@ function Edit({ purchase: p, snap, act, onDone }: { purchase: Purchase; snap: Sn
   const [category, setCategory] = useState(p.category);
   const [feeling, setFeeling] = useState(p.feeling);
   const [date, setDate] = useState(p.date);
-  const [lenderId, setLenderId] = useState(p.lenderId);
+  const [paid, setPaid] = useState({ lenderId: p.lenderId, accountId: p.accountId });
+  const { lenderId, accountId } = paid;
   const [moved, setMoved] = useState(p.nextStatement);
-  // A card no longer in use stays on the purchases it already paid for.
-  const cards = snap.me.role === "member" ? [] : [...cardsOf(snap), ...snap.lenders.filter((l) => l.id === p.lenderId && l.finished)];
-  const card = cards.find((c) => c.id === lenderId);
+  const ways = waysOf(snap, p);
+  const card = ways.cards.find((c) => c.id === lenderId);
+  const account = ways.accounts.find((a) => a.id === accountId);
   const onStatementDay = card && date && statementOf(card, date) === date;
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -84,7 +85,7 @@ function Edit({ purchase: p, snap, act, onDone }: { purchase: Purchase; snap: Sn
     const form = new FormData(e.currentTarget);
     const amount = readAmount(String(form.get("amount")));
     if (!amount) return setNote("Enter an amount above zero.");
-    run((s) => s.editPurchase(p.id, { label: String(form.get("label")).trim(), amount, category, feeling, date, lenderId, nextStatement: card ? Boolean(onStatementDay && moved) : p.nextStatement && lenderId === p.lenderId }));
+    run((s) => s.editPurchase(p.id, { label: String(form.get("label")).trim(), amount, category, feeling, date, lenderId, accountId, nextStatement: card ? Boolean(onStatementDay && moved) : p.nextStatement && lenderId === p.lenderId }));
   }
   if (sure) {
     return (
@@ -107,9 +108,10 @@ function Edit({ purchase: p, snap, act, onDone }: { purchase: Purchase; snap: Sn
         )}
         <label>Date<input name="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} max={snap.date} required /></label>
         <FeelingField value={feeling} onChange={setFeeling} />
-        {cards.length > 0 && <PaidWith cards={cards} value={lenderId} onChange={setLenderId} />}
+        {anyWay(ways) && <PaidWith ways={ways} value={paid} onChange={setPaid} />}
       </div>
       {onStatementDay && <label className="check"><input type="checkbox" checked={moved} onChange={(e) => setMoved(e.target.checked)} />The bank put this on the next statement</label>}
+      {account && date && date < account.openedOn && <p className="note">This was before you added {account.name}, so its balance stays the same.</p>}
       {card && date && <p className="effect">Pay by {day(dueOf(card, date, Boolean(onStatementDay && moved)))}. It doesn&apos;t come out of the wallet now.</p>}
       {note && <p className="problem" role="alert">{note}</p>}
       <div className="pair">

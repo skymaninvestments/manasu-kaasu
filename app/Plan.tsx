@@ -1,6 +1,7 @@
 import { IconArrowLeft, IconChevronRight, IconPigMoney, IconPlus, IconX } from "@tabler/icons-react";
 import { type FormEvent, useState } from "react";
 import { CATEGORIES, CATEGORY_NAMES, type Category } from "@/lib/items";
+import { openAccounts } from "@/lib/accounts";
 import { broughtIn, dueThisMonth, nextDue, owedInAll, planLeft } from "@/lib/borrow";
 import { dayMonth, EVERYDAY, monthName, readAmount, rupees, sum } from "@/lib/money";
 import { saveRows } from "@/lib/save";
@@ -12,6 +13,7 @@ import { Listen } from "./Listen";
 import { SAVINGS_NAMES, SOURCE_NAMES } from "./Money";
 import { MoneyField } from "./MoneyField";
 import type { Act } from "./page";
+import { Settle } from "./PaidWith";
 import { Speak } from "./Speak";
 import { useGlide } from "./useGlide";
 
@@ -40,6 +42,7 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
   const owed = owedInAll(snap);
   const left = planLeft({ income, limits: withRequests, goal, topUps: snap.topUps, due });
   const month = monthName(snap.date);
+  const open = openAccounts(snap.accounts);
   const share = (n: number) => ({ width: `${(n / Math.max(1, sum([earned, extraMoney]), sum([earned, extraMoney, -left]))) * 100}%` });
 
   return (
@@ -69,10 +72,13 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
           {snap.income.length === 0 && <p className="note">Enter it once. It is used every month until you change it.</p>}
           {snap.income.map((i) => {
             const name = `${snap.members.find((m) => m.id === i.userId)?.name ?? "Family"}: ${i.label}`;
+            const got = snap.moves.find((m) => m.incomeId === i.id);
             const mine = head || i.userId === snap.me.id;
             return (
               <div className="line" key={i.id}>
-                <span>{name}</span>
+                <span>{name}{got
+                  ? <span className="paid">Received {rupees(got.amount)} in {snap.accounts.find((a) => a.id === got.accountId)?.name}</span>
+                  : mine && i.amount > 0 && open.length > 0 && <Settle snap={snap} name={name} received onSave={(p) => act((s) => s.addMove({ id: crypto.randomUUID(), kind: "income", accountId: p.accountId!, toAccountId: null, amount: i.amount, label: name.slice(0, 60), incomeId: i.id }))} />}</span>
                 <span className="end">
                   {mine ? <MoneyField label={name} value={i.amount} onDraft={draft(i.id)} onSave={(amount) => act((s) => s.editIncome(i.id, { label: i.label, amount }))} /> : <span className="fixed">{rupees(i.amount)}</span>}
                   {mine && <Remove name={name} onClick={() => act((s) => s.removeIncome(i.id))} />}
@@ -134,6 +140,12 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
         </section>
       )}
       {seesAll && (
+        <a className="card line go" href="#accounts">
+          <span><strong>Bank accounts</strong><span className="note block">{open.length ? open.map((a) => a.name).join(", ") : "Add them to follow each balance"}</span></span>
+          {open.length > 0 && <span className="fixed">{rupees(sum(open.map((a) => a.balance)))}</span>}<IconChevronRight size={20} stroke={1.75} aria-hidden />
+        </a>
+      )}
+      {seesAll && (
         <a className="card line go" href="#repay">
           <span><strong>Repayments</strong><span className="note block">{next ? `Next: ${rupees(next.left)} by ${dayMonth(next.dueOn)}` : owed ? `You owe ${rupees(owed)}` : "Cards, loans, family or friends"}</span></span>
           {due > 0 && <span className="fixed">{rupees(due)}<span className="note block">this month</span></span>}<IconChevronRight size={20} stroke={1.75} aria-hidden />
@@ -169,7 +181,6 @@ const Remove = ({ name, onClick }: { name: string; onClick: () => void }) => (
 );
 
 function Bill({ bill, snap, act, onDraft }: { bill: Line; snap: Snapshot; act: Act; onDraft: (n: number | null) => void }) {
-  const [busy, setBusy] = useState(false);
   const head = snap.me.role === "head";
   const payment = snap.purchases.find((p) => p.billId === bill.id);
   return (
@@ -177,12 +188,8 @@ function Bill({ bill, snap, act, onDraft }: { bill: Line; snap: Snapshot; act: A
       <span>
         {bill.label}
         {payment ? <span className="paid">Paid {rupees(payment.amount)}</span> : bill.amount > 0 && (
-          <button type="button" className="quiet small" disabled={busy} aria-label={`Mark ${bill.label} as paid`}
-            onClick={async () => {
-              setBusy(true);
-              await act((s) => s.addPurchases([{ id: crypto.randomUUID(), label: bill.label, amount: bill.amount, category: "bills_other", feeling: null, date: snap.date, billId: bill.id, lenderId: null, nextStatement: false }]));
-              setBusy(false);
-            }}>Mark as paid</button>
+          <Settle snap={snap} name={bill.label}
+            onSave={(p) => act((s) => s.addPurchases([{ id: crypto.randomUUID(), label: bill.label, amount: bill.amount, category: "bills_other", feeling: null, date: snap.date, billId: bill.id, nextStatement: false, ...p }]))} />
         )}
       </span>
       <span className="end">

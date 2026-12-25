@@ -75,6 +75,12 @@ button.pick { background: none; color: var(--ink); padding: 0.2rem 0; display: f
 .pick > :last-child { min-width: 0; }
 .source .money { width: 7rem; }
 .chip.square { border-radius: 0.8rem; }
+button.pick.wide { width: 100%; flex-wrap: nowrap; }
+.wide > svg { flex: none; transition: transform 0.3s; } .wide > .turned { transform: rotate(180deg); }
+.chips { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; } .chips .soft { padding: 0.35rem 0.5rem; }
+.chips [aria-pressed="true"] { background: #cecbf6; color: #26215c; }
+.plus { color: var(--green); }
+.settle { display: grid; gap: 0.5rem; margin-top: 0.4rem; }
 .next { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.4rem; margin-top: -0.75rem; }
 .next .status { margin: 0; }
 a.due { background: #e6f1fb; color: #0c447c; }
@@ -143,6 +149,8 @@ details[open] summary { margin-bottom: 0; }
 .card { background: var(--card); border-radius: 1.4rem; padding: 1rem; border: 2px solid var(--line); overflow-wrap: anywhere; }
 .card-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.6rem; }
+/* Account names get the whole width, so they are never cut off. */
+.fields .full { grid-column: 1 / -1; }
 .fields label { font-size: 0.85rem; color: var(--soft); min-width: 0; }
 .tint-food { border-color: var(--food); } .tint-transport { border-color: var(--transport); }
 .tint-groceries { border-color: var(--groceries); } .tint-shopping { border-color: var(--shopping); }
