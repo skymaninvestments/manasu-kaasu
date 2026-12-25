@@ -1,0 +1,30 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.pem
+*.key
+
+# Dependencies and builds
+node_modules/
+.next/
+.open-next/
+.wrangler/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local files
+.DS_Store
+*.log
+supabase/.temp/
+supabase/.branches/
+.claude/settings.local.json
+
+# Voice recordings used for testing
+recordings/
