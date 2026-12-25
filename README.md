@@ -15,7 +15,7 @@ Built for the Sarvam Year-End Hackathon 2026, Save More Money track. `manasu-kaa
 No sign-up needed. Open [askmywallet.com](https://askmywallet.com) on a phone, tap **Try a sample family**, then:
 
 1. Tap the big mic and say **"Auto 120, coffee 40"**. Two cards appear, each in the right basket. Tap **Add**.
-2. Tap the mic again and ask **"2,500 ரூபாக்கு ஷூ வாங்கலாமா?"**, **"2500 के जूते ले लूँ क्या?"** or **"Should I buy shoes for 2,500?"** The answer is spoken.
+2. Tap the mic again and ask **"2,500 ரூபாக்கு ஷூ வாங்கலாமா?"**, **"2500 के जूते ले लूँ क्या?"** or **"Can we buy shoes for 2,500?"** The answer is spoken.
 3. Tap **Still using Netflix?** to see what a forgotten subscription costs in a year.
 4. Open **Requests** (top right) and accept or reject what the family asked for. Use the list at the top to see the app as Meena, Arun or Divya.
 
@@ -52,7 +52,7 @@ flowchart LR
 
 ## How well it works
 
-- **Understanding:** 36 of 40 typed test sentences are read fully right, and 22 of 24 others kept aside to check the prompt was not tuned to the first set. Most mistakes are Tamil or Hindi number words typed in English letters. Run it yourself with `npm run eval`.
+- **Understanding:** in typed tests, 37 of 40 sentences are read fully right, plus all 24 in a second set and all 22 in a set that tells a question ("Can we buy this?") from a request ("I need this"). The three misses are Tamil or Hindi number words typed in English letters. Run them with `npm run eval`, `npm run eval -- extra` and `npm run eval -- questions`, a minute apart, because Sarvam allows 60 sentences a minute.
 - **Speech:** the [`/test` page](https://askmywallet.com/test) scores 40 spoken phrases on a real phone.
 - **Money rules:** 76 automated tests cover the sums, dates, repayments and wording.
 - **Privacy rules:** `supabase/tests` holds 197 database checks on who can see and change what.

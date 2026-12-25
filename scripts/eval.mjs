@@ -1,10 +1,10 @@
-// Sends the 40 phrases (or, with "extra", 24 others kept aside to check we did not overfit) as text to a running local server and scores the replies.
+// Sends the 40 phrases (or, with "extra", 24 others kept aside to check we did not overfit, or, with "questions", 22 that tell "can we buy this?" from "I need this") as text to a running local server and scores the replies.
 // Checks understanding only. Speech is checked on the /test page.
 import { readFileSync } from "node:fs";
 import { score } from "../lib/score.ts";
 
-const base = "http://localhost:8795";
-const file = process.argv.includes("extra") ? "../tests/extra-phrases.json" : "../lib/phrases.json";
+const base = process.env.BASE ?? "http://localhost:8795";
+const file = process.argv.includes("extra") ? "../tests/extra-phrases.json" : process.argv.includes("questions") ? "../tests/question-phrases.json" : "../lib/phrases.json";
 const phrases = JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"));
 const results = [];
 const queue = [...phrases];
