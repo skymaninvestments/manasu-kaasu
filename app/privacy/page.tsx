@@ -22,7 +22,7 @@ export default function Privacy() {
         <ul>
           <li><strong>Your account:</strong> your email address, and your password in a scrambled form that we cannot read.</li>
           <li><strong>Your family:</strong> the family&apos;s name, the name each person chooses to show, and each person&apos;s role.</li>
-          <li><strong>Your budget:</strong> income, bills, baskets, purchases, requests, savings goal, bank and card names, balances you enter, borrowed money and repayments.</li>
+          <li><strong>Your budget:</strong> income, bills, baskets, purchases, requests, savings goal, bank and card names, balances you enter, borrowed money, repayments and subscriptions.</li>
           <li><strong>Feelings, only if you add or say them:</strong> for example, that you were tired when you bought something.</li>
         </ul>
         <p>The <a href="/data-policy">data policy</a> lists each item and why we need it.</p>
@@ -40,7 +40,7 @@ export default function Privacy() {
       <section>
         <h2>Who can see it</h2>
         <ul>
-          <li><strong>Your family,</strong> by role. The head and partner see the whole plan. Members see the basket totals and their own purchases and requests, but never income, bills or bank balances.</li>
+          <li><strong>Your family,</strong> by role. The head and partner see the whole plan. Members see the basket totals and their own purchases and requests, but never income, bills, subscriptions or bank balances.</li>
           <li><strong>Us.</strong> We run the database, so we are able to open it. We do so only to keep the app working, fix a problem or answer your request.</li>
           <li><strong>The companies that run parts of the app for us:</strong> Supabase (database and sign-in), Cloudflare (website, server and our email) and Sarvam (voice and understanding).</li>
           <li><strong>The authorities,</strong> only if the law requires it.</li>

@@ -1,6 +1,7 @@
 import type { Heard } from "../lib/items";
 import { readSay, sentence } from "../lib/say";
-import { Friendly, speak, transcribe, understand } from "./sarvam";
+import type { HeardSub } from "../lib/subs";
+import { Friendly, speak, transcribe, understand, understandSubs } from "./sarvam";
 import type { Usage } from "./usage";
 
 export { Usage } from "./usage";
@@ -40,7 +41,11 @@ async function guard(request: Request, env: Env): Promise<string> {
   return env.SARVAM_API_KEY;
 }
 
-async function listen(request: Request, env: Env): Promise<Heard> {
+type Reply = Heard | { transcript: string; language: string | null; items: HeardSub[] };
+/** The Subscriptions screen listens for a name, a price and a date instead of things bought. */
+const reader = (request: Request) => (new URL(request.url).searchParams.get("for") === "subscription" ? understandSubs : understand);
+
+async function listen(request: Request, env: Env): Promise<Reply> {
   const key = await guard(request, env);
   const form = await request.formData().catch(() => null);
   const audio = form?.get("audio") as unknown;
@@ -48,15 +53,15 @@ async function listen(request: Request, env: Env): Promise<Heard> {
   if (audio.size > MAX_AUDIO_BYTES) throw new Friendly(413, "too_long", "That recording is too long. Keep it under 25 seconds.");
   const { transcript, language } = await transcribe(key, env.STT_MODE, audio);
   if (!transcript) throw new Friendly(400, "silent", "I didn't hear any words. Please try again.");
-  return { transcript, language, ...(await understand(key, transcript.slice(0, MAX_TEXT))) };
+  return { transcript, language, ...(await reader(request)(key, transcript.slice(0, MAX_TEXT))) };
 }
 
-async function read(request: Request, env: Env): Promise<Heard> {
+async function read(request: Request, env: Env): Promise<Reply> {
   const key = await guard(request, env);
   const body = (await request.json().catch(() => null)) as { text?: unknown } | null;
   const text = typeof body?.text === "string" ? body.text.trim() : "";
   if (!text || text.length > MAX_TEXT) throw new Friendly(400, "text", "Type a sentence of up to 500 letters.");
-  return { transcript: text, language: null, ...(await understand(key, text)) };
+  return { transcript: text, language: null, ...(await reader(request)(key, text)) };
 }
 
 async function say(request: Request, env: Env): Promise<Response> {

@@ -197,3 +197,6 @@ html:has(.sheet) { overflow: hidden; }
   .baskets { row-gap: 0.4rem; } .pot { width: 74px; height: 66px; margin-bottom: 0.2rem; } .body { height: 48px; } .handle { height: 40px; } .heap { top: 7px; }
   .mic { width: 4.8rem; height: 4.8rem; }
 }
+
+/* One question about a subscription. */
+.nudge { background: #eeedfe; border-color: #cecbf6; } .nudge p { margin: 0; }

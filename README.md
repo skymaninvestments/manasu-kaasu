@@ -26,6 +26,7 @@ Other commands: `npm test`, `npm run typecheck`, and `npm run eval` (sends 40 te
 - **Understanding:** Sarvam 105B turns the sentence into a list of items. Code checks every field and does all the maths.
 - **Borrowed money:** when a plan runs short, the head chooses where the money comes from. Cards, loans and family or friends each get a pay-back date, and each month's plan keeps that money aside once. The app never asks for a card number.
 - **Bank accounts:** each account has a name you choose and an opening balance. Purchases, bills, income and repayments move the balance, which is always worked out from the entries. The app is not connected to any bank and never asks for an account number.
+- **Subscriptions:** say "Netflix 649 every month on the 12th". The app adds up the yearly cost and asks "Still using it?" a few days before each renewal. Code works out the dates; it cannot cancel anything itself.
 - **A mic on every screen:** Home has the big one. Everywhere else a small floating mic opens a sheet, records, and leaves you on the same page.
 - **Voice:** Bulbul (`bulbul:v4-flash`) reads answers and the month summary. The phone sends only numbers; the server writes the sentence from fixed wording.
 - **Server:** one Cloudflare Worker serves the app, keeps the key secret and limits use per minute and per day.

@@ -1,5 +1,6 @@
 import type { Heard } from "./items";
 import type { Lang, Say } from "./say";
+import type { HeardSub } from "./subs";
 
 async function post(path: string, init: RequestInit): Promise<Response> {
   let res: Response;
@@ -14,10 +15,10 @@ async function post(path: string, init: RequestInit): Promise<Response> {
   throw new Error(body?.error?.message ?? "Something went wrong. Please try again.");
 }
 
-async function send(path: string, init: RequestInit): Promise<Heard> {
+async function send<T = Heard>(path: string, init: RequestInit): Promise<T> {
   const body = await (await post(path, init)).json().catch(() => null);
   if (!body) throw new Error("Something went wrong. Please try again.");
-  return body as Heard;
+  return body as T;
 }
 
 /** The sentence spoken by Bulbul. Only its numbers are sent. */
@@ -34,4 +35,14 @@ export function sendAudio(audio: Blob) {
 
 export function sendText(text: string) {
   return send("/api/understand", { body: JSON.stringify({ text }), headers: { "content-type": "application/json" } });
+}
+
+type HeardSubs = { transcript: string; items: HeardSub[] };
+export function hearSub(audio: Blob) {
+  const form = new FormData();
+  form.set("audio", audio, "clip");
+  return send<HeardSubs>("/api/listen?for=subscription", { body: form });
+}
+export function readSubText(text: string) {
+  return send<HeardSubs>("/api/understand?for=subscription", { body: JSON.stringify({ text }), headers: { "content-type": "application/json" } });
 }

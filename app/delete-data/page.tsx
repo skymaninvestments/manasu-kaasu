@@ -17,12 +17,12 @@ export default function DeleteData() {
           <li>Open your family&apos;s page, and scroll to <strong>Your account</strong>.</li>
           <li>Choose <strong>Delete my account</strong> and confirm.</li>
         </ol>
-        <p>This removes your email address, password, name, income, purchases and requests. Bank accounts, bills, cards and repayments belong to the family, so they stay with it. If any of your purchases came out of a family bank account, one total without your name stays, so the balance is still right.</p>
+        <p>This removes your email address, password, name, income, purchases and requests. Bank accounts, bills, cards, repayments and subscriptions belong to the family, so they stay with it. If any of your purchases came out of a family bank account, one total without your name stays, so the balance is still right.</p>
         <p>If you are the only head and others are in the family, first make someone else the head, or delete the family. If you are on your own, deleting your account deletes the family too.</p>
       </section>
       <section>
         <h2>The whole family</h2>
-        <p>The head can choose <strong>Delete the family</strong> on the same page. Every plan, purchase, request, account, card and repayment is removed, for everyone. Each person keeps their own sign-in and can delete that too, or start another family.</p>
+        <p>The head can choose <strong>Delete the family</strong> on the same page. Every plan, purchase, request, account, card, repayment and subscription is removed, for everyone. Each person keeps their own sign-in and can delete that too, or start another family.</p>
       </section>
       <section>
         <h2>Can&apos;t sign in?</h2>

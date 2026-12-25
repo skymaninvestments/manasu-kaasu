@@ -1,6 +1,7 @@
 import { type Account, balanceOf, mainAccount } from "./accounts";
 import { type FamilyRequest, Friendly, type Line, type Member, type Purchase, type Snapshot, type Store, USED_ACCOUNT, USED_CARD } from "./store";
 import type { Lender } from "./borrow";
+import type { Sub } from "./subs";
 import { noCash, plus, sum, today, zero } from "./money";
 import { CATEGORIES } from "./items";
 
@@ -19,6 +20,9 @@ export function sampleStore(): Store {
   const accounts = [account("HDFC Bank", "Salary account", 45000), account("SBI", "House savings", 80000)];
   const bought = (label: string, amount: number, category: Purchase["category"], feeling: Purchase["feeling"], days: number, by = head, billId: string | null = null, lenderId: string | null = null): Purchase =>
     ({ id: id(), userId: by.id, label, amount, category, feeling, date: ago(days), billId, lenderId, nextStatement: false, accountId: lenderId ? null : accounts[0].id });
+  const ahead = (days: number) => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
+  const renews = (name: string, amount: number, every: Sub["every"], days: number, usedBy: string | null = null, onCard = true): Sub =>
+    ({ id: id(), name, amount, every, firstOn: ahead(days), settledOn: null, checkedOn: null, stopping: false, usedBy, category: "fun", lenderId: onCard ? card.id : null, accountId: onCard ? null : accounts[0].id });
   const data: Snapshot = {
     date, me: head,
     family: { id: "sample", name: "Sample family" },
@@ -31,6 +35,7 @@ export function sampleStore(): Store {
     budgets: { food: 6000, transport: 4000, groceries: 9000, shopping: 2000, fun: 1000, bills_other: 0 },
     limits: zero(), spent: zero(), bills, invites: [],
     cash: noCash(), lenders: [card], topUps: [], repayments: [], cardBuys: [], accounts, moves: [],
+    subs: [renews("Netflix", 649, "month", 2, "Everyone"), renews("Music app", 119, "month", 11, "Divya"), renews("Kids' learning app", 499, "month", 17, "Kavin", false), renews("Amazon Prime", 1499, "year", 74)],
     purchases: [
       bought("Auto", 120, "transport", "calm", 0, member),
       bought("Swiggy", 450, "food", "tired", 1, partner),
@@ -73,7 +78,7 @@ export function sampleStore(): Store {
       if (data.me.role !== "member") return seen;
       // What the database would hide from a Member.
       const own = (x: { userId: string }) => x.userId === viewer;
-      return { ...seen, income: [], savingsGoal: 0, bills: [], purchases: seen.purchases.filter(own), requests: seen.requests.filter(own), lenders: [], topUps: [], repayments: [], cardBuys: [], accounts: [], moves: [] };
+      return { ...seen, income: [], savingsGoal: 0, bills: [], purchases: seen.purchases.filter(own), requests: seen.requests.filter(own), lenders: [], topUps: [], repayments: [], cardBuys: [], accounts: [], moves: [], subs: [] };
     },
     async createFamily() {},
     async joinFamily() {},
@@ -135,6 +140,7 @@ export function sampleStore(): Store {
       data.lenders = data.lenders.filter((l) => l.id !== key);
       data.topUps = data.topUps.filter((t) => t.lenderId !== key);
       data.repayments = data.repayments.filter((r) => r.lenderId !== key);
+      for (const s of data.subs) if (s.lenderId === key) s.lenderId = null;
     },
     async addRepayment(r) { if (!data.repayments.some((x) => x.id === r.id)) data.repayments.unshift({ ...r, paidOn: date }); },
     async removeRepayment(key) { drop(data.repayments, key); },
@@ -145,12 +151,23 @@ export function sampleStore(): Store {
     async removeAccount(key) {
       if ([...data.purchases, ...data.repayments, ...data.moves].some((x) => x.accountId === key) || data.moves.some((m) => m.toAccountId === key)) throw new Friendly(USED_ACCOUNT);
       drop(data.accounts, key);
+      for (const s of data.subs) if (s.accountId === key) s.accountId = null;
     },
     async addMove(m) {
       if (m.incomeId && data.moves.some((x) => x.incomeId === m.incomeId)) throw new Friendly("That income is already marked as received this month.");
       if (!data.moves.some((x) => x.id === m.id)) data.moves.unshift({ ...m, date });
     },
     async removeMove(key) { drop(data.moves, key); },
+    async addSub(s) { if (!data.subs.some((x) => x.id === s.id)) data.subs.push({ ...s, settledOn: null, checkedOn: null, stopping: false }); },
+    async editSub(key, next) { edit<Sub>(data.subs, key, next); },
+    async removeSub(key) { drop(data.subs, key); },
+    async settleSub(key, due, purchaseId) {
+      const s = data.subs.find((x) => x.id === key);
+      if (!s) throw new Friendly("That has already been removed.");
+      if (s.settledOn && s.settledOn >= due) return;
+      s.settledOn = due;
+      if (purchaseId) data.purchases.unshift({ id: purchaseId, userId: viewer, label: s.name, amount: s.amount, category: s.category, feeling: null, date: due, billId: null, lenderId: s.lenderId, nextStatement: false, accountId: s.accountId });
+    },
     async correctBalance(key, actual) {
       const a = data.accounts.find((x) => x.id === key);
       if (!a) throw new Friendly("That has already been removed.");

@@ -16,6 +16,7 @@ import { Plan } from "./Plan";
 import { Repay } from "./Repay";
 import { Requests } from "./Requests";
 import { Spending } from "./Spending";
+import { Subs } from "./Subs";
 import { Welcome } from "./Welcome";
 
 /** Runs a change, reloads, then shows the result. `onSaved` runs in the same moment the new numbers appear. */
@@ -148,7 +149,7 @@ export default function App() {
 
   // Home has its own big mic. An address that shows Home instead must not get a second one.
   const seesAll = snap.me.role !== "member";
-  const away = ["plan", "spending", "requests", "family"].includes(screen) || (screen === "money" && snap.me.role === "head") || (["accounts", "repay"].includes(screen) && seesAll);
+  const away = ["plan", "spending", "requests", "family"].includes(screen) || (screen === "money" && snap.me.role === "head") || (["accounts", "repay", "subscriptions"].includes(screen) && seesAll);
   const basket = CATEGORIES.includes(detail as Category) ? (detail as Category) : null;
   return (
     <>
@@ -169,9 +170,10 @@ export default function App() {
         : screen === "money" && snap.me.role === "head" ? <Money key={detail} snap={snap} act={act} forPurse={detail === "wallet"} />
         : screen === "accounts" && snap.me.role !== "member" ? <Accounts snap={snap} act={act} />
         : screen === "repay" && snap.me.role !== "member" ? <Repay snap={snap} act={act} />
+        : screen === "subscriptions" && snap.me.role !== "member" ? <Subs snap={snap} act={act} />
         : screen === "family" ? <Family snap={snap} act={act} sample={sample !== null} onGone={leave} />
         : <Home key={snap.me.id} snap={snap} act={act} />}
-      {away && <FloatingMic key={`${screen}/${detail}/${snap.me.id}`} snap={snap} act={act} named={screen === "requests" || (screen === "plan" && snap.me.role === "head")} problem={alert} />}
+      {away && <FloatingMic key={`${screen}/${detail}/${snap.me.id}`} snap={snap} act={act} named={["requests", "subscriptions"].includes(screen) || (screen === "plan" && snap.me.role === "head")} problem={alert} />}
       {alert && <div className="toast">{alert}</div>}
     </>
   );

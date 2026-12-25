@@ -4,11 +4,13 @@ import { CATEGORIES, CATEGORY_NAMES, type Category } from "@/lib/items";
 import { dayMonth, fullness, rupees, sum, zero } from "@/lib/money";
 import { saveRows } from "@/lib/save";
 import { duesOf, purseOf } from "@/lib/snap";
+import { nudgesOf } from "@/lib/subs";
 import type { Purchase, Snapshot } from "@/lib/store";
 import { BasketIcon, MoodIcon } from "./icons";
 import type { Act } from "./page";
 import { Purse } from "./Purse";
 import { Speak } from "./Speak";
+import { NudgeCard } from "./Subs";
 import { calm, useGlide } from "./useGlide";
 
 export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
@@ -16,6 +18,7 @@ export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
   const waiting = snap.requests.filter((r) => r.status === "waiting").length;
   const due = duesOf(snap).find((d) => d.left > 0); // Earliest first, so one that was missed comes before the next.
   const head = snap.me.role === "head";
+  const nudge = nudgesOf(snap.subs, snap.date)[0];
   const heads = snap.members.filter((m) => m.role === "head").map((m) => m.name).join(" or ");
   const [coins, setCoins] = useState<Purchase[]>([]);
   const clasp = useRef<SVGGElement>(null);
@@ -42,6 +45,7 @@ export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
           {due && <a className="status due" href="#repay">{due.dueOn < snap.date ? `${rupees(due.left)} was due ${dayMonth(due.dueOn)}` : `Pay back ${rupees(due.left)} by ${dayMonth(due.dueOn)}`}</a>}
         </div>
       )}
+      {nudge && <NudgeCard key={`${nudge.sub.id}${nudge.kind}${nudge.on}`} nudge={nudge} snap={snap} act={act} />}
       <ul className="baskets">
         {CATEGORIES.map((c) => (
           <li key={c}>

@@ -1,6 +1,7 @@
 import { readItems, type Feeling, type Item } from "../lib/items";
 import type { Lang } from "../lib/say";
-import { SYSTEM_PROMPT } from "./prompt";
+import { readHeardSubs } from "../lib/subs";
+import { SUBSCRIPTION_PROMPT, SYSTEM_PROMPT } from "./prompt";
 
 const BASE = "https://api.sarvam.ai";
 
@@ -8,6 +9,7 @@ const BASE = "https://api.sarvam.ai";
 const KEYTERMS = [
   "Swiggy", "Zomato", "Amazon", "Myntra", "Flipkart", "Uber", "Ola", "Rapido", "Blinkit", "Zepto",
   "auto", "petrol", "recharge", "EMI", "school fees", "current bill", "rooba", "rupees",
+  "Netflix", "Hotstar", "JioHotstar", "Spotify", "Amazon Prime", "YouTube Premium", "subscription",
 ];
 
 /** A problem we can explain to the person using the app. */
@@ -71,23 +73,27 @@ export async function speak(key: string, text: string, lang: Lang): Promise<Uint
   return Uint8Array.from(atob(out.audios[0]), (c) => c.charCodeAt(0));
 }
 
-export function parseReply(text: string): { items: Item[]; feeling: Feeling | null } {
+function json(text: string): unknown {
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
   if (start < 0 || end < start) throw new Error("The reply was not JSON");
-  return readItems(JSON.parse(text.slice(start, end + 1)));
+  return JSON.parse(text.slice(start, end + 1));
 }
+export const parseReply = (text: string): { items: Item[]; feeling: Feeling | null } => readItems(json(text));
 
-export async function understand(key: string, sentence: string) {
+export const understand = (key: string, sentence: string) => ask(key, SYSTEM_PROMPT, sentence, parseReply);
+export const understandSubs = async (key: string, sentence: string) => ({ items: await ask(key, SUBSCRIPTION_PROMPT, sentence, (text) => readHeardSubs(json(text))) });
+
+async function ask<T>(key: string, system: string, sentence: string, parse: (text: string) => T): Promise<T> {
   const body = JSON.stringify({
     model: "sarvam-105b",
     temperature: 0,
     max_tokens: 1200,
     // Thinking off. No response_format either: strict JSON mode sometimes pads the reply with
-    // blanks until it is cut off. parseReply checks every field instead.
+    // blanks until it is cut off. the reader checks every field instead.
     reasoning_effort: "none",
     messages: [
-      { role: "system", content: SYSTEM_PROMPT },
+      { role: "system", content: system },
       { role: "user", content: JSON.stringify({ sentence }) },
     ],
   });
@@ -97,7 +103,7 @@ export async function understand(key: string, sentence: string) {
       choices?: { message?: { content?: string | null } }[];
     };
     try {
-      return parseReply(out.choices?.[0]?.message?.content ?? "");
+      return parse(out.choices?.[0]?.message?.content ?? "");
     } catch {
       if (attempt === 1) throw new Friendly(502, "unclear", "I couldn't make sense of that. Please say it again.");
     }

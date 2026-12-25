@@ -1,6 +1,6 @@
 import {
   IconBuildingBank, IconCalendarDollar, IconCoinRupee, IconCreditCard, IconEyeOff, IconMicrophone, IconPigMoney, IconPlayerPlayFilled,
-  IconPlayerStopFilled, IconShieldLock, IconSpeakerphone, IconUsers,
+  IconPlayerStopFilled, IconRepeat, IconShieldLock, IconSpeakerphone, IconUsers,
 } from "@tabler/icons-react";
 import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { CATEGORIES, type Category } from "@/lib/items";
@@ -97,6 +97,7 @@ export function Welcome({ unsure, onSample }: { unsure: boolean; onSample: () =>
         <ul className="extras">
           <Extra icon={<IconCalendarDollar />} title="A plan for the month">Add your income, bills and savings goal, then share the rest between the baskets.</Extra>
           <Extra icon={<IconBuildingBank />} title="Bank accounts and cards">Name your accounts and enter what&apos;s in them. The balances follow what you spend, receive and repay.</Extra>
+          <Extra icon={<IconRepeat />} title="Subscriptions">See what they all cost in a year. Before each one renews, the wallet asks if you still use it.</Extra>
           <Extra icon={<IconSpeakerphone />} title="Your month, read aloud">Hear what&apos;s left to plan, which requests are waiting and what to pay back next.</Extra>
           <Extra icon={<IconMicrophone />} title="A mic on every screen">Remembered something? Tap the mic wherever you are. You can always type instead.</Extra>
         </ul>

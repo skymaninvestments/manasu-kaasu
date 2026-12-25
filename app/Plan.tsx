@@ -6,6 +6,7 @@ import { broughtIn, dueThisMonth, nextDue, owedInAll, planLeft } from "@/lib/bor
 import { dayMonth, EVERYDAY, monthName, readAmount, rupees, sum } from "@/lib/money";
 import { saveRows } from "@/lib/save";
 import { duesOf, purseOf } from "@/lib/snap";
+import { costOf } from "@/lib/subs";
 import type { Line, Member, Snapshot } from "@/lib/store";
 import { ROLE_NAMES } from "./Family";
 import { BasketIcon } from "./icons";
@@ -149,6 +150,12 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
         <a className="card line go" href="#repay">
           <span><strong>Repayments</strong><span className="note block">{next ? `Next: ${rupees(next.left)} by ${dayMonth(next.dueOn)}` : owed ? `You owe ${rupees(owed)}` : "Cards, loans, family or friends"}</span></span>
           {due > 0 && <span className="fixed">{rupees(due)}<span className="note block">this month</span></span>}<IconChevronRight size={20} stroke={1.75} aria-hidden />
+        </a>
+      )}
+      {seesAll && (
+        <a className="card line go" href="#subscriptions">
+          <span><strong>Subscriptions</strong><span className="note block">{snap.subs.length ? snap.subs.map((s) => s.name).join(", ") : "Netflix, gym and anything else that renews by itself"}</span></span>
+          {snap.subs.length > 0 && <span className="fixed">{rupees(costOf(snap.subs).month)}<span className="note block">a month</span></span>}<IconChevronRight size={20} stroke={1.75} aria-hidden />
         </a>
       )}
       <a className="card line go" href="#family">
