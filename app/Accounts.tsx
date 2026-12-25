@@ -130,7 +130,7 @@ function MoveForm({ kind, account: a, others, act, onDone }: { kind: Extract<Mov
         {kind === "transfer" ? <label className="full">To<select name="to">{others.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
           : <label>What for?<input name="label" maxLength={60} placeholder={kind === "in" ? "Gift, refund" : "Cash withdrawn"} /></label>}
       </div>
-      {kind === "out" && <p className="note">For something you bought or a bill, use the mic on Home or Mark as paid in the plan. Those also fill the basket.</p>}
+      {kind === "out" && <p className="note">Bought something? Use the mic. Paid a bill? Mark it as paid in the plan. Both also fill the basket.</p>}
       {note && <p className="problem" role="alert">{note}</p>}
       <Buttons busy={busy} text={kind === "transfer" ? "Move" : "Add"} onCancel={onDone} />
     </form>
