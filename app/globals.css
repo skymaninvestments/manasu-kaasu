@@ -1,4 +1,5 @@
 :root {
+  color-scheme: only light;
   --page: #fff6ee; --card: #ffffff; --ink: #3b2f3a; --soft: #6b5b68; --line: #e6d5cf;
   --green: #2e7d5b; --food: #f0907a; --transport: #6fa3d8; --groceries: #6fb58a;
   --shopping: #e5ad4f; --fun: #a68bd0; --bills_other: #9aa1ad;

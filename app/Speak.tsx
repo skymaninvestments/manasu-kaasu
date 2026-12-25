@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { sendAudio, sendText } from "@/lib/api";
 import { CATEGORY_NAMES, ownFeelings, type Heard, type Item, type Kind } from "@/lib/items";
 import { rupees, sum } from "@/lib/money";
@@ -24,6 +25,10 @@ export function Speak({ snap, left, only, hint, onSave }: Props) {
   const [problem, setProblem] = useState("");
   const confirmBox = useRef<HTMLDivElement>(null);
 
+  const textBox = useRef<HTMLInputElement>(null);
+
+  // iPhones open the keyboard only if the box is focused within the tap itself.
+  function openTyping() { flushSync(() => setTyping(true)); textBox.current?.focus(); }
   const show = (items: Item[]) => setRows(items.map((item) => ({ id: crypto.randomUUID(), item })));
   function clear() { setSaid(null); setRows([]); setProblem(""); }
 
@@ -71,10 +76,10 @@ export function Speak({ snap, left, only, hint, onSave }: Props) {
       {rows.length === 0 && (
         <>
           <MicButton state={mic.state} busy={busy} hint={hint} onStart={() => { setProblem(""); setSaid(null); mic.start(); }} onStop={mic.stop} />
-          {!typing && <button type="button" className="quiet" onClick={() => setTyping(true)}>Type instead</button>}
+          {!typing && <button type="button" className="quiet" onClick={openTyping}>Type instead</button>}
           {typing && (
             <form className="type-row" onSubmit={(e) => { e.preventDefault(); if (text.trim()) run(sendText(text)); }}>
-              <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} aria-label={only === "budget" ? "Type a budget amount" : only === "request" ? "Type what you need" : "Type what you spent"}
+              <input ref={textBox} value={text} onChange={(e) => setText(e.target.value)} maxLength={500} aria-label={only === "budget" ? "Type a budget amount" : only === "request" ? "Type what you need" : "Type what you spent"}
                 placeholder={example} />
               <button type="submit" disabled={busy || !text.trim()}>Read it</button>
               <button type="button" className="quiet" disabled={busy} onClick={() => { clear(); show([blank(only ?? "purchase")]); }}>Fill in a card myself</button>

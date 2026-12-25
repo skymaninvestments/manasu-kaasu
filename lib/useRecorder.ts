@@ -14,6 +14,8 @@ export function micHelp(error: string, agent: string) {
   if (error === "NotAllowedError" || error === "NoAnswer") {
     const lead = error === "NoAnswer" ? "The phone did not answer. Tap the mic to try again. If that does not help, check this." : "The microphone is blocked.";
     if (iphone && chrome) return `${lead} Open iPhone Settings, then Apps, then Chrome, and turn on Microphone. Then come back and reload this page.`;
+    // Safari asks afresh on the next tap, so Settings is only the second step.
+    if (iphone && error === "NotAllowedError") return "The microphone was not allowed. Tap the mic again and choose Allow. If your phone doesn't ask, open iPhone Settings, then Apps, then Safari, then Microphone, choose Ask or Allow, and reload this page.";
     if (iphone) return `${lead} Open iPhone Settings, then Apps, then Safari, then Microphone, and choose Ask or Allow. Then reload this page.`;
     return `${lead} Allow the microphone for this site in your browser, then reload this page.`;
   }

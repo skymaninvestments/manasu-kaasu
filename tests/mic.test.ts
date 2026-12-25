@@ -7,7 +7,7 @@ const safariOnIphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) A
 it("points each phone to the right switch when the mic is blocked", () => {
   expect(micHelp("NotAllowedError", chromeOnIphone)).toMatch(/Apps, then Chrome/);
   expect(micHelp("NoAnswer", chromeOnIphone)).toMatch(/did not answer.*Apps, then Chrome/);
-  expect(micHelp("NotAllowedError", safariOnIphone)).toMatch(/then Safari/);
+  expect(micHelp("NotAllowedError", safariOnIphone)).toMatch(/Tap the mic again and choose Allow.*then Safari/);
   expect(micHelp("NotAllowedError", "Android Chrome/143")).toMatch(/for this site/);
 });
 it("tells other faults apart", () => {
