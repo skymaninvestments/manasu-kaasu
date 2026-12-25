@@ -4,9 +4,12 @@ import { sendAudio, sendText } from "@/lib/api";
 import { CATEGORY_NAMES, ownFeelings, type Heard, type Item, type Kind } from "@/lib/items";
 import { rupees, sum } from "@/lib/money";
 import { blocker, type Row } from "@/lib/save";
+import { answerFor, langOf } from "@/lib/say";
 import type { Snapshot } from "@/lib/store";
 import { useRecorder } from "@/lib/useRecorder";
+import { hush, saveLang, wakeVoice } from "@/lib/voice";
 import { ItemCard } from "./ItemCard";
+import { Listen } from "./Listen";
 import { MicButton } from "./MicButton";
 
 type Props = { snap: Snapshot; left: number; /** On the plan every card is a budget, and on the requests page every card is a request. */ only?: "budget" | "request"; hint: string; onSave: (rows: Row[], said: string | null) => Promise<boolean> };
@@ -23,6 +26,8 @@ export function Speak({ snap, left, only, hint, onSave }: Props) {
   const [typing, setTyping] = useState(false);
   const [text, setText] = useState("");
   const [problem, setProblem] = useState("");
+  /** A question asked aloud is answered aloud, once, unless a card is changed first. */
+  const [aloud, setAloud] = useState(false);
   const confirmBox = useRef<HTMLDivElement>(null);
 
   const textBox = useRef<HTMLInputElement>(null);
@@ -30,15 +35,19 @@ export function Speak({ snap, left, only, hint, onSave }: Props) {
   // iPhones open the keyboard only if the box is focused within the tap itself.
   function openTyping() { flushSync(() => setTyping(true)); textBox.current?.focus(); }
   const show = (items: Item[]) => setRows(items.map((item) => ({ id: crypto.randomUUID(), item })));
-  function clear() { setSaid(null); setRows([]); setProblem(""); }
+  function clear() { setSaid(null); setRows([]); setProblem(""); setAloud(false); }
 
-  async function run(job: Promise<Heard>) {
+  async function run(job: Promise<Heard>, spoken = false) {
     setBusy(true);
     clear();
     try {
       const heard = await job;
+      const lang = spoken ? langOf(heard.language) : null;
+      if (lang) saveLang(lang); // Answer in the language of the question.
+      const items = ownFeelings(heard).map((item) => ({ ...item, kind: only ?? item.kind }));
       setSaid(heard.transcript);
-      show(ownFeelings(heard).map((item) => ({ ...item, kind: only ?? item.kind })));
+      show(items);
+      setAloud(spoken && items.every((i) => i.amount !== null));
       setText("");
     } catch (e) {
       setProblem(e instanceof Error ? e.message : "Something went wrong. Please try again.");
@@ -46,7 +55,7 @@ export function Speak({ snap, left, only, hint, onSave }: Props) {
     }
     setBusy(false);
   }
-  const mic = useRecorder((clip) => run(sendAudio(clip)), (message) => { setProblem(message); setTyping(true); });
+  const mic = useRecorder((clip) => run(sendAudio(clip), true), (message) => { setProblem(message); setTyping(true); });
   const problemBox = useRef<HTMLParagraphElement>(null);
 
   // The mic sits low on a phone, so a message must bring itself into view or the button looks dead.
@@ -62,8 +71,11 @@ export function Speak({ snap, left, only, hint, onSave }: Props) {
   const buying = rows.length > 0 && rows.every((r) => r.item.kind === "ask");
   const asking = rows.length > 0 && rows.every((r) => r.item.kind === "request");
   const costs = rows.filter((r) => r.item.kind === "purchase" || r.item.kind === "ask");
+  const answer = buying && rows.every((r) => r.item.amount !== null)
+    ? answerFor(rows.map(({ item }) => ({ category: item.category, amount: item.amount! })), snap.limits, snap.spent, left) : null;
   const effect = (item: Item) => {
-    if (item.kind !== "ask" || item.amount === null) return null;
+    // One question is answered in full below its card.
+    if (item.kind !== "ask" || item.amount === null || (answer && rows.length === 1)) return null;
     const basket = sum([snap.limits[item.category], -snap.spent[item.category], -item.amount]);
     const wallet = sum([left, -item.amount]);
     const tell = (n: number, where: string) => (n < 0 ? `${rupees(-n)} over in ${where}` : `${rupees(n)} left in ${where}`);
@@ -75,7 +87,7 @@ export function Speak({ snap, left, only, hint, onSave }: Props) {
       {problem && <p className="problem" role="alert" ref={problemBox}>{problem}</p>}
       {rows.length === 0 && (
         <>
-          <MicButton state={mic.state} busy={busy} hint={hint} onStart={() => { setProblem(""); setSaid(null); mic.start(); }} onStop={mic.stop} />
+          <MicButton state={mic.state} busy={busy} hint={hint} onStart={() => { setProblem(""); setSaid(null); wakeVoice(); mic.start(); }} onStop={mic.stop} />
           {!typing && <button type="button" className="quiet" onClick={openTyping}>Type instead</button>}
           {typing && (
             <form className="type-row" onSubmit={(e) => { e.preventDefault(); if (text.trim()) run(sendText(text)); }}>
@@ -96,18 +108,20 @@ export function Speak({ snap, left, only, hint, onSave }: Props) {
           <ul className="cards">
             {rows.map(({ id, item, forName }, i) => (
               <ItemCard key={id} item={item} index={i} only={only} effect={effect(item)}
-                onChange={(next) => setRows((all) => all.map((r) => (r.id === id ? { ...r, item: next } : r)))}
+                onChange={(next) => { setAloud(false); setRows((all) => all.map((r) => (r.id === id ? { ...r, item: next } : r))); }}
                 forName={forName ?? ""}
                 onForName={item.kind === "request" && snap.me.role !== "member" ? (name) => setRows((all) => all.map((r) => (r.id === id ? { ...r, forName: name } : r))) : undefined}
-                onRemove={() => { setRows((all) => all.filter((r) => r.id !== id)); if (rows.length === 1) clear(); }} />
+                onRemove={() => { setAloud(false); setRows((all) => all.filter((r) => r.id !== id)); if (rows.length === 1) clear(); }} />
             ))}
           </ul>
           {costs.length > 1 && <p className="total">In total: {rupees(sum(costs.map((r) => r.item.amount ?? 0)))}</p>}
+          {answer && <Listen say={answer} auto={aloud} />}
           {stop && <p className="note" role="status">{stop}</p>}
           <div className="pair" ref={confirmBox}>
             <button type="button" className="soft" disabled={saving} onClick={clear}>{buying ? "Skip" : "Cancel"}</button>
             <button type="button" disabled={saving || stop !== null}
               onClick={async () => {
+                hush();
                 setSaving(true);
                 if (await onSave(rows, said)) clear();
                 setSaving(false);

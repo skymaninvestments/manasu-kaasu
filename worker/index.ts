@@ -1,5 +1,6 @@
 import type { Heard } from "../lib/items";
-import { Friendly, transcribe, understand } from "./sarvam";
+import { readSay, sentence } from "../lib/say";
+import { Friendly, speak, transcribe, understand } from "./sarvam";
 import type { Usage } from "./usage";
 
 export { Usage } from "./usage";
@@ -58,6 +59,14 @@ async function read(request: Request, env: Env): Promise<Heard> {
   return { transcript: text, language: null, ...(await understand(key, text)) };
 }
 
+async function say(request: Request, env: Env): Promise<Response> {
+  const key = await guard(request, env);
+  const wanted = readSay(await request.json().catch(() => null));
+  if (!wanted) throw new Friendly(400, "say", "That can't be read aloud.");
+  const audio = await speak(key, sentence(wanted.say, wanted.lang), wanted.lang);
+  return new Response(audio, { headers: { "content-type": "audio/mpeg", "cache-control": "no-store" } });
+}
+
 export default {
   async fetch(request, env): Promise<Response> {
     // Phones allow the mic only on a secure address, and one address keeps people signed in.
@@ -69,6 +78,7 @@ export default {
     try {
       if (request.method === "POST" && pathname === "/api/listen") return json(await listen(request, env));
       if (request.method === "POST" && pathname === "/api/understand") return json(await read(request, env));
+      if (request.method === "POST" && pathname === "/api/speak") return await say(request, env);
       if (pathname.startsWith("/api/")) return json({ error: { code: "not_found", message: "Not found." } }, 404);
       return env.ASSETS.fetch(request);
     } catch (e) {

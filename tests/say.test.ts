@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { CATEGORIES } from "../lib/items";
+import { zero } from "../lib/money";
+import { answerFor, isShort, LANGS, langOf, readSay, type Say, sentence } from "../lib/say";
+
+const limits = { food: 6000, transport: 4000, groceries: 9000, shopping: 2000, fun: 1000, bills_other: 28000 };
+const spent = { ...zero(), shopping: 500 };
+
+describe("should I buy it", () => {
+  it("takes the price off its basket and the wallet", () => {
+    const a = answerFor([{ category: "shopping", amount: 1200 }], limits, spent, 49500);
+    expect(a).toEqual({ type: "answer", baskets: [{ category: "shopping", left: 300 }], wallet: 48300 });
+    expect(sentence(a, "en")).toBe("If you buy this, you'll still have 300 rupees for shopping. You'll have 48,300 rupees in the wallet.");
+    expect(isShort(a)).toBe(false);
+  });
+  it("adds up several things, and names only the baskets that go over", () => {
+    const a = answerFor([{ category: "shopping", amount: 1000 }, { category: "shopping", amount: 1000 }, { category: "food", amount: 100 }], limits, spent, 49500);
+    expect(a.baskets).toEqual([{ category: "shopping", left: -500 }]);
+    expect(a.wallet).toBe(47400);
+    expect(sentence(a, "en")).toBe("If you buy this, you'll go 500 rupees over on shopping. But you'll have 47,400 rupees in the wallet.");
+    expect(isShort(a)).toBe(true);
+    expect(sentence(answerFor([{ category: "fun", amount: 10 }, { category: "food", amount: 10 }], limits, spent, 100), "en")).toBe("If you buy this, you'll have 80 rupees in the wallet.");
+  });
+});
+
+describe("every sentence", () => {
+  const cases: Say[] = [125480, 1, 0, -2000].flatMap((n): Say[] => [
+    { type: "month", left: n, waiting: 2 },
+    ...CATEGORIES.map((category): Say => ({ type: "answer", baskets: [{ category, left: n }], wallet: n })),
+  ]);
+  it("holds the same numbers as the screen, in all three languages", () => {
+    for (const lang of LANGS) for (const say of cases) {
+      const text = sentence(say, lang);
+      const n = say.type === "month" ? say.left : say.wallet;
+      const money = n === 0 ? [] : [n === 125480 ? "1,25,480" : n === 1 ? "1" : "2,000"];
+      const expected = say.type === "month" ? [...money, "2"] : [...money, ...money];
+      expect(text.match(/[\d,]*\d/g) ?? [], text).toEqual(expected);
+      expect(text).not.toMatch(/[₹−-]\d|undefined|NaN/);
+    }
+  });
+  it("sounds different when money is left, gone or short", () => {
+    for (const lang of LANGS) {
+      const strip = (left: number) => sentence({ type: "month", left, waiting: 0 }, lang).replace(/[\d,]+/g, "#");
+      expect(new Set([strip(5), strip(0), strip(-5)]).size).toBe(3);
+    }
+  });
+  it("never says income", () => {
+    expect(readSay({ lang: "en", say: { type: "month", left: 5, waiting: 0, income: 60000 } })!.say).toEqual({ type: "month", left: 5, waiting: 0 });
+  });
+});
+
+describe("what the server agrees to say", () => {
+  it("accepts the app's own sentences", () => {
+    const say = { type: "answer", baskets: [{ category: "food", left: -5 }], wallet: 10 };
+    expect(readSay({ say, lang: "ta" })).toEqual({ say, lang: "ta" });
+  });
+  it("refuses anything else", () => {
+    const bad = [null, "hi", {}, { lang: "en" }, { lang: "fr", say: { type: "month", left: 1, waiting: 0 } },
+      { lang: "en", say: { type: "month", left: "say this", waiting: 0 } }, { lang: "en", say: { type: "month", left: 1, waiting: 1.5 } }, { lang: "en", say: { type: "month", left: Infinity, waiting: 0 } },
+      { lang: "en", say: { type: "answer", baskets: [{ category: "hello", left: 1 }], wallet: 1 } }, { lang: "en", say: { type: "answer", baskets: [null], wallet: 1 } },
+      { lang: "en", say: { type: "answer", baskets: Array(7).fill({ category: "food", left: 1 }), wallet: 1 } }, { lang: "en", say: { type: "answer", baskets: [{ category: "food", left: 1 }, { category: "food", left: 1 }], wallet: 1 } }];
+    for (const b of bad) expect(readSay(b), JSON.stringify(b)).toBeNull();
+  });
+  it("reads language codes", () => {
+    expect([langOf("ta-IN"), langOf("hi-IN"), langOf("en"), langOf("te-IN"), langOf(null)]).toEqual(["ta", "hi", "en", null, null]);
+  });
+});

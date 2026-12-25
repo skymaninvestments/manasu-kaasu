@@ -1,4 +1,5 @@
 import { readItems, type Feeling, type Item } from "../lib/items";
+import type { Lang } from "../lib/say";
 import { SYSTEM_PROMPT } from "./prompt";
 
 const BASE = "https://api.sarvam.ai";
@@ -55,6 +56,19 @@ export async function transcribe(key: string, mode: string, audio: File) {
   form.set("keyterms", JSON.stringify(KEYTERMS));
   const out = (await call("/speech-to-text", key, { body: form })) as { transcript?: string; language_code?: string | null };
   return { transcript: (out.transcript ?? "").trim(), language: out.language_code ?? null };
+}
+
+const VOICES: Record<Lang, string> = { ta: "nila_ta_customer", hi: "roopa_hi_conversational", en: "roopa_en_conversational" };
+
+/** One short sentence as an MP3. */
+export async function speak(key: string, text: string, lang: Lang): Promise<Uint8Array<ArrayBuffer>> {
+  const body = JSON.stringify({
+    text, language_code: `${lang}-IN`, model: "bulbul:v4-flash", speaker: VOICES[lang],
+    output_audio_codec: "mp3", speech_sample_rate: 24000,
+  });
+  const out = (await call("/text-to-speech", key, { body, json: true })) as { audios?: string[] };
+  if (!out.audios?.[0]) throw new Friendly(502, "no_voice", "The voice is not available right now.");
+  return Uint8Array.from(atob(out.audios[0]), (c) => c.charCodeAt(0));
 }
 
 export function parseReply(text: string): { items: Item[]; feeling: Feeling | null } {

@@ -60,7 +60,7 @@ export function Login({ invited, onSample }: { invited: boolean; onSample: () =>
       </form>
       <button type="button" className="soft" onClick={onSample}>Try a sample family</button>
       <p className="note">
-        Your budget is stored in our database in Mumbai. When you speak or type to the wallet, those words go to Sarvam to be understood.
+        Your budget is stored in our database in Mumbai. When you speak or type to the wallet, those words go to Sarvam to be understood. When it reads an answer aloud, the amounts in that answer go to Sarvam too.
       </p>
     </>
   );

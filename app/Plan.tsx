@@ -6,6 +6,7 @@ import { saveRows } from "@/lib/save";
 import type { Line, Member, Snapshot } from "@/lib/store";
 import { ROLE_NAMES } from "./Family";
 import { BasketIcon } from "./icons";
+import { Listen } from "./Listen";
 import { MoneyField } from "./MoneyField";
 import type { Act } from "./page";
 import { Speak } from "./Speak";
@@ -40,6 +41,7 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
         <span className="tag">{ROLE_NAMES[snap.me.role]}</span>
       </header>
       {seesAll && <Hero left={left} earned={earned} />}
+      {seesAll && (earned > 0 || left < 0) && <Listen say={{ type: "month", left, waiting: snap.requests.filter((r) => r.status === "waiting").length }} />}
       {seesAll && (
         <div className="split" aria-hidden="true">
           {CATEGORIES.map((c) => <span key={c} className={`c-${c}`} style={{ width: `${(withRequests[c] / Math.max(1, earned, earned - left)) * 100}%` }} />)}
