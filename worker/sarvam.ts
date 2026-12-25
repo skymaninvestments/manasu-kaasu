@@ -22,29 +22,45 @@ export class Friendly extends Error {
 function explain(status: number): Friendly {
   if (status === 402) return new Friendly(503, "no_credits", "Voice is not available right now. You can still type the amount.");
   if (status === 401 || status === 403) return new Friendly(503, "bad_key", "Voice is not set up yet.");
-  if (status === 429) return new Friendly(429, "busy", "Many people are speaking right now. Try again in a minute.");
+  if (status === 429) return new Friendly(429, "busy", "Many people are speaking right now. Try again in a few seconds.");
   if (status === 400 || status === 422) return new Friendly(400, "bad_audio", "That recording could not be read. Please try again.");
   return new Friendly(502, "upstream", "Something went wrong while listening. Please try again.");
 }
 
-async function call(path: string, key: string, init: { body: BodyInit; json?: boolean }): Promise<unknown> {
-  let res: Response;
-  try {
-    res = await fetch(BASE + path, {
-      method: "POST",
-      headers: { "api-subscription-key": key, ...(init.json ? { "content-type": "application/json" } : {}) },
-      body: init.body,
-      signal: AbortSignal.timeout(25_000),
-    });
-  } catch {
-    throw new Friendly(504, "timeout", "That took too long. Please try again.");
-  }
-  if (!res.ok) {
+// Sarvam's limit is shared by everyone using the app and frees up about once a second. So when it
+// is busy we wait and try again, up to four times and about ten seconds, before telling the person.
+const BUSY_WAITS = [1000, 1500, 2500, 4000];
+const LONGEST_WAIT = 5000;
+
+/** How long to wait before trying again, or null to give up. The random part stops people retrying in step. */
+export function busyWait(attempt: number, retryAfter: string | null, random = Math.random()): number | null {
+  if (attempt >= BUSY_WAITS.length) return null;
+  const asked = Number(retryAfter) * 1000 || 0;
+  if (asked > LONGEST_WAIT) return null;
+  return Math.max(BUSY_WAITS[attempt], asked) + Math.round(random * 500);
+}
+
+export async function call(path: string, key: string, init: { body: BodyInit; json?: boolean }): Promise<unknown> {
+  for (let attempt = 0; ; attempt++) {
+    let res: Response;
+    try {
+      res = await fetch(BASE + path, {
+        method: "POST",
+        headers: { "api-subscription-key": key, ...(init.json ? { "content-type": "application/json" } : {}) },
+        body: init.body,
+        signal: AbortSignal.timeout(25_000),
+      });
+    } catch {
+      throw new Friendly(504, "timeout", "That took too long. Please try again.");
+    }
+    if (res.ok) return res.json();
+    const wait = res.status === 429 ? busyWait(attempt, res.headers.get("retry-after")) : null;
     // Status only: never log what a person said.
-    console.error("sarvam", path, res.status);
-    throw explain(res.status);
+    console.error("sarvam", path, res.status, wait === null ? "gave up" : `retry in ${wait} ms`);
+    if (wait === null) throw explain(res.status);
+    await res.body?.cancel();
+    await new Promise((done) => setTimeout(done, wait));
   }
-  return res.json();
 }
 
 export async function transcribe(key: string, mode: string, audio: File) {
