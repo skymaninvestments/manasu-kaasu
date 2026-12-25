@@ -5,3 +5,21 @@ A family budget planner you can talk to, in Tamil, Hindi and English.
 A family plans its month together, everyone can ask for what they need, and the app says before the money is spent whether the family can afford it.
 
 Being built for the Sarvam Year-End Hackathon, December 25–30, 2026 (Save More Money track). Setup steps and a live link will be added as the app takes shape.
+
+## Run it on your computer
+
+You need Node 24 and a [Sarvam](https://indus.sarvam.ai) API key.
+
+1. `npm install`
+2. Copy `.dev.vars.example` to `.dev.vars` and put your key in it. Git ignores that file.
+3. `npm run dev`, then open http://localhost:8795
+
+Other commands: `npm test`, `npm run typecheck`, and `npm run eval` (sends 40 test sentences to the running app; uses a few credits).
+
+## How it works
+
+- **Speech to text:** Saaras (`saaras:v4`)
+- **Understanding:** Sarvam 105B turns the sentence into a list of items. Code checks every field and does all the maths.
+- **Server:** one Cloudflare Worker serves the app, keeps the key secret and limits use per minute and per day.
+
+The `/test` page scores 40 spoken phrases in Tamil, Hindi and English on a real phone.

@@ -1,0 +1,90 @@
+import { readItems, type Feeling, type Item } from "../lib/items";
+import { ITEMS_SCHEMA, SYSTEM_PROMPT } from "./prompt";
+
+const BASE = "https://api.sarvam.ai";
+
+// Words this app hears often. They nudge recognition and do not force a match.
+const KEYTERMS = [
+  "Swiggy", "Zomato", "Amazon", "Myntra", "Flipkart", "Uber", "Ola", "Rapido", "Blinkit", "Zepto",
+  "auto", "petrol", "recharge", "EMI", "school fees", "current bill", "rooba", "rupees",
+];
+
+/** A problem we can explain to the person using the app. */
+export class Friendly extends Error {
+  constructor(public status: number, public code: string, message: string) {
+    super(message);
+  }
+}
+
+function explain(status: number): Friendly {
+  if (status === 402) return new Friendly(503, "no_credits", "Voice is not available right now. You can still type the amount.");
+  if (status === 401 || status === 403) return new Friendly(503, "bad_key", "Voice is not set up yet.");
+  if (status === 429) return new Friendly(429, "busy", "Many people are speaking right now. Try again in a minute.");
+  if (status === 400 || status === 422) return new Friendly(400, "bad_audio", "That recording could not be read. Please try again.");
+  return new Friendly(502, "upstream", "Something went wrong while listening. Please try again.");
+}
+
+async function call(path: string, key: string, init: { body: BodyInit; json?: boolean }): Promise<unknown> {
+  let res: Response;
+  try {
+    res = await fetch(BASE + path, {
+      method: "POST",
+      headers: { "api-subscription-key": key, ...(init.json ? { "content-type": "application/json" } : {}) },
+      body: init.body,
+      signal: AbortSignal.timeout(25_000),
+    });
+  } catch {
+    throw new Friendly(504, "timeout", "That took too long. Please try again.");
+  }
+  if (!res.ok) {
+    // Status only: never log what a person said.
+    console.error("sarvam", path, res.status);
+    throw explain(res.status);
+  }
+  return res.json();
+}
+
+export async function transcribe(key: string, mode: string, audio: File) {
+  const type = (audio.type || "audio/webm").split(";")[0];
+  const ext = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : type.includes("wav") ? "wav" : "webm";
+  const form = new FormData();
+  form.set("file", new File([await audio.arrayBuffer()], `clip.${ext}`, { type }));
+  form.set("model", "saaras:v4");
+  form.set("mode", mode);
+  form.set("language_code", "unknown");
+  form.set("keyterms", JSON.stringify(KEYTERMS));
+  const out = (await call("/speech-to-text", key, { body: form })) as { transcript?: string; language_code?: string | null };
+  return { transcript: (out.transcript ?? "").trim(), language: out.language_code ?? null };
+}
+
+export function parseReply(text: string): { items: Item[]; feeling: Feeling | null } {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start < 0 || end < start) throw new Error("The reply was not JSON");
+  return readItems(JSON.parse(text.slice(start, end + 1)));
+}
+
+export async function understand(key: string, sentence: string) {
+  const body = JSON.stringify({
+    model: "sarvam-105b",
+    temperature: 0,
+    max_tokens: 1200,
+    reasoning_effort: null,
+    messages: [
+      { role: "system", content: SYSTEM_PROMPT },
+      { role: "user", content: JSON.stringify({ sentence }) },
+    ],
+    response_format: { type: "json_schema", json_schema: { name: "family_budget_items", strict: true, schema: ITEMS_SCHEMA } },
+  });
+  // One retry, only when the reply itself was unusable.
+  for (let attempt = 0; ; attempt++) {
+    const out = (await call("/v2/chat/completions", key, { body, json: true })) as {
+      choices?: { message?: { content?: string | null } }[];
+    };
+    try {
+      return parseReply(out.choices?.[0]?.message?.content ?? "");
+    } catch {
+      if (attempt === 1) throw new Friendly(502, "unclear", "I couldn't make sense of that. Please say it again.");
+    }
+  }
+}

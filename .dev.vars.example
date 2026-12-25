@@ -1,0 +1,2 @@
+# Copy to .dev.vars and put your own key there. .dev.vars is ignored by Git.
+SARVAM_API_KEY=

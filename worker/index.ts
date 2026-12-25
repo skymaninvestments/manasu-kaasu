@@ -1,0 +1,75 @@
+import type { Heard } from "../lib/items";
+import { Friendly, transcribe, understand } from "./sarvam";
+import type { Usage } from "./usage";
+
+export { Usage } from "./usage";
+
+type Env = {
+  ASSETS: Fetcher;
+  USAGE: DurableObjectNamespace<Usage>;
+  SARVAM_API_KEY?: string;
+  STT_MODE: string;
+  PER_MINUTE: string;
+  DAILY_PER_PERSON: string;
+  DAILY_TOTAL: string;
+};
+
+const MAX_AUDIO_BYTES = 1_500_000;
+const MAX_TEXT = 500;
+
+const json = (body: unknown, status = 200) =>
+  Response.json(body, { status, headers: { "cache-control": "no-store" } });
+
+async function guard(request: Request, env: Env): Promise<string> {
+  const origin = request.headers.get("origin");
+  if (origin && origin !== new URL(request.url).origin) throw new Friendly(403, "origin", "Not allowed.");
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_AUDIO_BYTES + 10_000) {
+    throw new Friendly(413, "too_long", "That recording is too long. Keep it under 25 seconds.");
+  }
+  if (!env.SARVAM_API_KEY) throw new Friendly(503, "no_key", "Voice is not set up yet.");
+
+  const usage = env.USAGE.get(env.USAGE.idFromName("all"));
+  const verdict = await usage.take(request.headers.get("cf-connecting-ip") ?? "local", {
+    perMinute: Number(env.PER_MINUTE),
+    perPerson: Number(env.DAILY_PER_PERSON),
+    total: Number(env.DAILY_TOTAL),
+  });
+  if (verdict === "minute") throw new Friendly(429, "minute", "That was quick! Wait a minute and try again.");
+  if (verdict !== "ok") throw new Friendly(429, "daily", "Voice has reached today's limit. You can still type the amount.");
+  return env.SARVAM_API_KEY;
+}
+
+async function listen(request: Request, env: Env): Promise<Heard> {
+  const key = await guard(request, env);
+  const form = await request.formData().catch(() => null);
+  const audio = form?.get("audio") as unknown;
+  if (!(audio instanceof File) || audio.size === 0) throw new Friendly(400, "no_audio", "I didn't hear anything. Please try again.");
+  if (audio.size > MAX_AUDIO_BYTES) throw new Friendly(413, "too_long", "That recording is too long. Keep it under 25 seconds.");
+  const { transcript, language } = await transcribe(key, env.STT_MODE, audio);
+  if (!transcript) throw new Friendly(400, "silent", "I didn't hear any words. Please try again.");
+  return { transcript, language, ...(await understand(key, transcript.slice(0, MAX_TEXT))) };
+}
+
+async function read(request: Request, env: Env): Promise<Heard> {
+  const key = await guard(request, env);
+  const body = (await request.json().catch(() => null)) as { text?: unknown } | null;
+  const text = typeof body?.text === "string" ? body.text.trim() : "";
+  if (!text || text.length > MAX_TEXT) throw new Friendly(400, "text", "Type a sentence of up to 500 letters.");
+  return { transcript: text, language: null, ...(await understand(key, text)) };
+}
+
+export default {
+  async fetch(request, env): Promise<Response> {
+    const { pathname } = new URL(request.url);
+    try {
+      if (request.method === "POST" && pathname === "/api/listen") return json(await listen(request, env));
+      if (request.method === "POST" && pathname === "/api/understand") return json(await read(request, env));
+      if (pathname.startsWith("/api/")) return json({ error: { code: "not_found", message: "Not found." } }, 404);
+      return env.ASSETS.fetch(request);
+    } catch (e) {
+      if (e instanceof Friendly) return json({ error: { code: e.code, message: e.message } }, e.status);
+      console.error("unexpected", e instanceof Error ? e.name : "error");
+      return json({ error: { code: "unexpected", message: "Something went wrong. Please try again." } }, 500);
+    }
+  },
+} satisfies ExportedHandler<Env>;
