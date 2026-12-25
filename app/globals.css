@@ -147,6 +147,24 @@ details[open] summary { margin-bottom: 0; }
 .mic-wrap { text-align: center; }
 .mic { width: 6rem; height: 6rem; border-radius: 50%; padding: 0; display: inline-grid; place-items: center; box-shadow: 0 8px 20px #2e7d5b40; }
 .mic-on { background: #b4553f; animation: pulse 1.4s ease-in-out infinite; }
+/* The same mic on the other screens, and the sheet it opens. */
+.fab { position: fixed; z-index: 2; right: max(1rem, calc(50vw - 15rem)); bottom: calc(1rem + env(safe-area-inset-bottom)); width: 60px; height: 60px; padding: 0; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 6px 18px #2e7d5b59; }
+.fab.named { width: auto; padding: 0 1.1rem 0 0.8rem; border-radius: 30px; display: flex; align-items: center; gap: 0.4rem; }
+main:has(.fab) { padding-bottom: 7rem; }
+main:has(.fab) .toast { margin-right: 76px; }
+main:has(.named) .toast { margin-right: 0; margin-bottom: 76px; } main:has(.named) .done { right: max(1rem, calc(50vw - 15rem)); bottom: calc(1.4rem + 70px + env(safe-area-inset-bottom)); }
+main:has(.fab) :is(.settle, .pair) { scroll-margin-bottom: 11rem; }
+.done { position: fixed; z-index: 2; left: max(1rem, calc(50vw - 15rem)); right: calc(max(1rem, 50vw - 15rem) + 72px); bottom: calc(1.4rem + env(safe-area-inset-bottom)); pointer-events: none; }
+.done p { margin: 0; width: fit-content; background: #26215c; color: #fff; border-radius: 1rem; padding: 0.6rem 1rem; }
+.sheet { width: min(32rem, 100%); max-width: none; max-height: 88dvh; margin: auto auto 0; border: 0; border-radius: 1.6rem 1.6rem 0 0; background: var(--page); color: var(--ink); padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom)); overflow-y: auto; animation: rise 0.25s ease-out; }
+.sheet:focus { outline: none; }
+/* Always in reach, however many cards there are. */
+.sheet .speak > .pair { position: sticky; bottom: 0; background: var(--page); padding: 0.5rem 0; }
+.sheet::backdrop { background: #3b2f3a66; }
+.sheet h2 { flex: 1; } .sheet .round { color: var(--ink); padding: 0; }
+.sheet .example { margin: 0 0 0.75rem; } .sheet:has(.cards) .example { display: none; }
+html:has(.sheet) { overflow: hidden; }
+@keyframes rise { from { transform: translateY(40%); opacity: 0; } }
 @keyframes pulse { 50% { transform: scale(1.06); } }
 .type-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .type-row input { flex: 1; width: 9rem; }

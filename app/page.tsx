@@ -8,6 +8,7 @@ import { CATEGORIES, type Category } from "@/lib/items";
 import { Accounts } from "./Accounts";
 import { Family, ROLE_NAMES } from "./Family";
 import { FamilySetup } from "./FamilySetup";
+import { FloatingMic } from "./FloatingMic";
 import { Home } from "./Home";
 import { Login } from "./Login";
 import { Money } from "./Money";
@@ -137,6 +138,9 @@ export default function App() {
   }
   if (snap === null) return <>{alert}<FamilySetup key={invite} act={act} invite={invite} onLeave={leave} /></>;
 
+  // Home has its own big mic. An address that shows Home instead must not get a second one.
+  const seesAll = snap.me.role !== "member";
+  const away = ["plan", "spending", "requests", "family"].includes(screen) || (screen === "money" && snap.me.role === "head") || (["accounts", "repay"].includes(screen) && seesAll);
   const basket = CATEGORIES.includes(detail as Category) ? (detail as Category) : null;
   return (
     <>
@@ -159,6 +163,7 @@ export default function App() {
         : screen === "repay" && snap.me.role !== "member" ? <Repay snap={snap} act={act} />
         : screen === "family" ? <Family snap={snap} act={act} sample={sample !== null} />
         : <Home key={snap.me.id} snap={snap} act={act} />}
+      {away && <FloatingMic key={`${screen}/${detail}/${snap.me.id}`} snap={snap} act={act} named={screen === "requests" || (screen === "plan" && snap.me.role === "head")} problem={alert} />}
       {alert && <div className="toast">{alert}</div>}
     </>
   );

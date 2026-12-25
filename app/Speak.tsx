@@ -13,12 +13,12 @@ import { Listen } from "./Listen";
 import { MicButton } from "./MicButton";
 import { waysOf } from "./PaidWith";
 
-type Props = { snap: Snapshot; left: number; /** On the plan every card is a budget, and on the requests page every card is a request. */ only?: "budget" | "request"; hint: string; onSave: (rows: Row[], said: string | null) => Promise<boolean> };
+type Props = { snap: Snapshot; left: number; /** On the plan every card is a budget, and on the requests page every card is a request. */ only?: "budget" | "request"; hint: string; /** Record as soon as this appears. */ startNow?: boolean; onSave: (rows: Row[], said: string | null) => Promise<boolean> };
 
 const blank = (kind: Kind): Item => ({ kind, label: "", amount: null, category: "food", feeling: null });
 
 /** One mic for everything: speak or type, check the cards, then confirm. */
-export function Speak({ snap, left, only, hint, onSave }: Props) {
+export function Speak({ snap, left, only, hint, startNow = false, onSave }: Props) {
   const example = only === "budget" ? "Groceries 8,000" : only === "request" ? "New shoes 2,000" : "Auto 120, coffee 40";
   const [said, setSaid] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
@@ -59,6 +59,8 @@ export function Speak({ snap, left, only, hint, onSave }: Props) {
     setBusy(false);
   }
   const mic = useRecorder((clip) => run(sendAudio(clip), true), (message) => { setProblem(message); setTyping(true); });
+  const { start } = mic;
+  useEffect(() => { if (startNow) start(); }, [startNow, start]);
   const problemBox = useRef<HTMLParagraphElement>(null);
 
   // The mic sits low on a phone, so a message must bring itself into view or the button looks dead.
