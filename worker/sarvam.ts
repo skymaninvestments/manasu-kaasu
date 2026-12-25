@@ -1,5 +1,5 @@
 import { readItems, type Feeling, type Item } from "../lib/items";
-import { ITEMS_SCHEMA, SYSTEM_PROMPT } from "./prompt";
+import { SYSTEM_PROMPT } from "./prompt";
 
 const BASE = "https://api.sarvam.ai";
 
@@ -69,12 +69,13 @@ export async function understand(key: string, sentence: string) {
     model: "sarvam-105b",
     temperature: 0,
     max_tokens: 1200,
-    reasoning_effort: null,
+    // Thinking off. No response_format either: strict JSON mode sometimes pads the reply with
+    // blanks until it is cut off. parseReply checks every field instead.
+    reasoning_effort: "none",
     messages: [
       { role: "system", content: SYSTEM_PROMPT },
       { role: "user", content: JSON.stringify({ sentence }) },
     ],
-    response_format: { type: "json_schema", json_schema: { name: "family_budget_items", strict: true, schema: ITEMS_SCHEMA } },
   });
   // One retry, only when the reply itself was unusable.
   for (let attempt = 0; ; attempt++) {
