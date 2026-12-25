@@ -35,7 +35,7 @@ async function guard(request: Request, env: Env): Promise<string> {
     total: Number(env.DAILY_TOTAL),
   });
   if (verdict === "minute") throw new Friendly(429, "minute", "That was quick! Wait a minute and try again.");
-  if (verdict !== "ok") throw new Friendly(429, "daily", "Voice has reached today's limit. You can still type the amount.");
+  if (verdict !== "ok") throw new Friendly(429, "daily", "Voice has reached today's limit. You can still fill in a card yourself.");
   return env.SARVAM_API_KEY;
 }
 
@@ -60,7 +60,12 @@ async function read(request: Request, env: Env): Promise<Heard> {
 
 export default {
   async fetch(request, env): Promise<Response> {
-    const { pathname } = new URL(request.url);
+    // Phones allow the mic only on a secure address, and one address keeps people signed in.
+    const at = new URL(request.url);
+    if (at.hostname.endsWith("askmywallet.com") && (at.protocol === "http:" || at.hostname !== "askmywallet.com")) {
+      return Response.redirect(`https://askmywallet.com${at.pathname}${at.search}`, 301);
+    }
+    const { pathname } = at;
     try {
       if (request.method === "POST" && pathname === "/api/listen") return json(await listen(request, env));
       if (request.method === "POST" && pathname === "/api/understand") return json(await read(request, env));

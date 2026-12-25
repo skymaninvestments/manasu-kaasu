@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next build && wrangler dev --port 8795 --var DAILY_PER_PERSON:5000 --var DAILY_TOTAL:5000",
+    "dev": "next build && wrangler dev --port 8795 --host localhost:8795 --var DAILY_PER_PERSON:5000 --var DAILY_TOTAL:5000",
     "build": "next build",
     "typecheck": "tsc --noEmit && tsc --noEmit -p worker",
     "test": "vitest run",
