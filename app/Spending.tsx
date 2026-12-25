@@ -13,7 +13,7 @@ export function Spending({ snap, act, basket }: { snap: Snapshot; act: Act; bask
   const [editing, setEditing] = useState<string | null>(null);
   const list = snap.purchases.filter((p) => !basket || p.category === basket);
   const spent = basket ? snap.spent[basket] : sum(Object.values(snap.spent));
-  const left = basket ? sum([snap.budgets[basket], -spent]) : null;
+  const left = basket ? sum([snap.limits[basket], -spent]) : null;
   return (
     <>
       <header className="bar">

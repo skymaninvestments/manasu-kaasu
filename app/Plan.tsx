@@ -1,9 +1,10 @@
-import { IconArrowLeft, IconPigMoney, IconPlus, IconX } from "@tabler/icons-react";
+import { IconArrowLeft, IconChevronRight, IconPigMoney, IconPlus, IconX } from "@tabler/icons-react";
 import { type FormEvent, useState } from "react";
 import { CATEGORIES, CATEGORY_NAMES, type Category } from "@/lib/items";
 import { EVERYDAY, leftToAllocate, monthSoFar, readAmount, rupees, sum } from "@/lib/money";
 import { saveRows } from "@/lib/save";
 import type { Line, Member, Snapshot } from "@/lib/store";
+import { ROLE_NAMES } from "./Family";
 import { BasketIcon } from "./icons";
 import { MoneyField } from "./MoneyField";
 import type { Act } from "./page";
@@ -21,10 +22,14 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
   const budgets = { ...snap.budgets };
   for (const c of EVERYDAY) budgets[c] = now(c, snap.budgets[c]);
   if (seesAll) budgets.bills_other = sum(snap.bills.map((b) => now(b.id, b.amount)));
+  // Accepted requests belong to this month only, so they are shown apart from the standing amounts.
+  const extra = (c: Category) => sum([snap.limits[c], -snap.budgets[c]]);
+  const withRequests = { ...budgets };
+  for (const c of CATEGORIES) withRequests[c] = sum([budgets[c], extra(c)]);
   const goal = now("goal", snap.savingsGoal);
   const income = snap.income.map((i) => now(i.id, i.amount));
   const earned = sum(income);
-  const left = leftToAllocate(income, budgets, goal);
+  const left = leftToAllocate(income, withRequests, goal);
   const month = new Date(`${snap.date}T00:00:00Z`).toLocaleDateString("en-IN", { month: "long", timeZone: "UTC" });
 
   return (
@@ -32,18 +37,18 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
       <header className="bar">
         <a className="round" href="#" aria-label="Back to home"><IconArrowLeft size={24} stroke={1.75} aria-hidden /></a>
         <h1>{month} plan</h1>
-        <span className="tag">{snap.me.role[0].toUpperCase() + snap.me.role.slice(1)}</span>
+        <span className="tag">{ROLE_NAMES[snap.me.role]}</span>
       </header>
       {seesAll && <Hero left={left} earned={earned} />}
       {seesAll && (
         <div className="split" aria-hidden="true">
-          {CATEGORIES.map((c) => <span key={c} className={`c-${c}`} style={{ width: `${(budgets[c] / Math.max(1, earned, earned - left)) * 100}%` }} />)}
+          {CATEGORIES.map((c) => <span key={c} className={`c-${c}`} style={{ width: `${(withRequests[c] / Math.max(1, earned, earned - left)) * 100}%` }} />)}
           <span className="c-save" style={{ width: `${(goal / Math.max(1, earned, earned - left)) * 100}%` }} />
         </div>
       )}
       {head && (
-        <Speak snap={snap} left={monthSoFar(snap.budgets, snap.spent, snap.date).left} planning hint="Tap and fill a basket: “Groceries 8,000”"
-          onSave={(rows) => act((s) => saveRows(s, rows, snap))} />
+        <Speak snap={snap} left={monthSoFar(snap.limits, snap.spent, snap.date).left} only="budget" hint="Tap and fill a basket: “Groceries 8,000”"
+          onSave={(rows, said) => act((s) => saveRows(s, rows, snap, said))} />
       )}
 
       {seesAll && (
@@ -72,11 +77,11 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
         <h2>Baskets</h2>
         {EVERYDAY.map((c) => (
           <div className="line" key={c}>
-            <Name of={c} />
+            <Name of={c} extra={extra(c)} />
             {head ? <MoneyField label={CATEGORY_NAMES[c]} value={snap.budgets[c]} onDraft={draft(c)} onSave={(amount) => act((s) => s.setBudget(c, amount))} /> : <span className="fixed">{rupees(snap.budgets[c])}</span>}
           </div>
         ))}
-        <div className="line"><Name of="bills_other" /><span className="fixed">{rupees(budgets.bills_other)}</span></div>
+        <div className="line"><Name of="bills_other" extra={extra("bills_other")} /><span className="fixed">{rupees(budgets.bills_other)}</span></div>
       </section>
 
       {seesAll && (
@@ -96,6 +101,10 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
           </div>
         </section>
       )}
+      <a className="card line go" href="#family">
+        <span><strong>Family</strong><span className="note block">{snap.members.map((m) => m.name).join(", ")}</span></span>
+        <span className="note">{head ? "Invite or change" : "See"}</span><IconChevronRight size={20} stroke={1.75} aria-hidden />
+      </a>
       <button type="button" className="quiet" onClick={onLeave}>{snap.family.id === "sample" ? "Leave the sample" : "Sign out"}</button>
     </>
   );
@@ -112,8 +121,8 @@ function Hero({ left, earned }: { left: number; earned: number }) {
   );
 }
 
-const Name = ({ of }: { of: Category }) => (
-  <span className="name"><span className={`chip c-${of}`}><BasketIcon of={of} size={20} /></span>{CATEGORY_NAMES[of]}</span>
+const Name = ({ of, extra }: { of: Category; extra: number }) => (
+  <span className="name"><span className={`chip c-${of}`}><BasketIcon of={of} size={20} /></span><span>{CATEGORY_NAMES[of]}{extra > 0 && <span className="paid">+ {rupees(extra)} this month</span>}</span></span>
 );
 
 const Remove = ({ name, onClick }: { name: string; onClick: () => void }) => (

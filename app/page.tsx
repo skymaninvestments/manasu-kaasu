@@ -5,10 +5,12 @@ import { sampleStore } from "@/lib/sample";
 import { familyStore, Friendly, type Snapshot, type Store } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { CATEGORIES, type Category } from "@/lib/items";
+import { Family, ROLE_NAMES } from "./Family";
 import { FamilySetup } from "./FamilySetup";
 import { Home } from "./Home";
 import { Login } from "./Login";
 import { Plan } from "./Plan";
+import { Requests } from "./Requests";
 import { Spending } from "./Spending";
 
 /** Runs a change, reloads, then shows the result. `onSaved` runs in the same moment the new numbers appear. */
@@ -43,11 +45,17 @@ export default function App() {
   const store = useMemo(() => sample ?? (userId ? familyStore(supabase(), userId) : null), [sample, userId]);
   const current = useRef(store);
 
+  const asked = useRef(0);
+  const shown = useRef(0);
   const refresh = useCallback(async (onSaved?: () => void) => {
     if (!store) return;
+    const mine = ++asked.current;
     const next = await store.load();
     if (current.current !== store) return;
-    setSnap(next);
+    if (mine > shown.current) { // A slow, older answer must not replace a newer one.
+      shown.current = mine;
+      setSnap(next);
+    }
     setProblem("");
     onSaved?.();
   }, [store]);
@@ -63,21 +71,47 @@ export default function App() {
     return () => document.removeEventListener("visibilitychange", back);
   }, [store, refresh]);
 
+  // Someone else's change shows up here by itself. My own is already followed by a refresh, so it waits.
+  const saving = useRef(0);
+  const missed = useRef(false);
+  const familyId = snap?.family.id;
+  useEffect(() => {
+    if (!store || !familyId) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const stop = store.watch(familyId, () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (saving.current) missed.current = true;
+        else refresh().catch(() => {}); // The screen still shows the last good numbers.
+      }, 300);
+    });
+    return () => { clearTimeout(timer); stop(); };
+  }, [store, familyId, refresh]);
+
   const act: Act = async (change, onSaved) => {
     if (!store) return false;
     setProblem("");
+    saving.current++;
     try {
-      await change(store);
-    } catch (e) {
-      setProblem(message(e));
-      return false;
+      try {
+        await change(store);
+      } catch (e) {
+        setProblem(message(e));
+        return false;
+      }
+      try {
+        await refresh(onSaved);
+      } catch {
+        setProblem("Saved, but the screen could not be updated. Open the app again to see it.");
+      }
+      return true;
+    } finally {
+      saving.current--;
+      if (!saving.current && missed.current) {
+        missed.current = false;
+        refresh().catch(() => {});
+      }
     }
-    try {
-      await refresh(onSaved);
-    } catch {
-      setProblem("Saved, but the screen could not be updated. Open the app again to see it.");
-    }
-    return true;
   };
 
   function leave() {
@@ -86,8 +120,9 @@ export default function App() {
     else supabase().auth.signOut({ scope: "local" });
   }
 
+  const invite = screen === "join" ? (detail ?? "") : "";
   const alert = problem && <p className="problem" role="alert">{problem}</p>;
-  if (!store) return userId === undefined ? <p role="status">Opening…</p> : <Login onSample={() => { location.hash = ""; setSample(sampleStore()); }} />;
+  if (!store) return userId === undefined ? <p role="status">Opening…</p> : <Login key={invite} invited={invite !== ""} onSample={() => { location.hash = ""; setSample(sampleStore()); }} />;
   if (snap === undefined) {
     return (
       <>
@@ -97,20 +132,27 @@ export default function App() {
       </>
     );
   }
-  if (snap === null) return <>{alert}<FamilySetup act={act} onLeave={leave} /></>;
+  if (snap === null) return <>{alert}<FamilySetup key={invite} act={act} invite={invite} onLeave={leave} /></>;
 
   const basket = CATEGORIES.includes(detail as Category) ? (detail as Category) : null;
   return (
     <>
       {sample && (
-        <p className="sample-bar">
-          <span>Sample family. Nothing is saved.</span>
+        <div className="sample-bar">
+          <label>
+            Sample, seen by
+            <select value={snap.me.id} onChange={(e) => { sample.viewAs?.(e.target.value); refresh(); }}>
+              {snap.members.map((m) => <option key={m.id} value={m.id}>{m.name} ({ROLE_NAMES[m.role]})</option>)}
+            </select>
+          </label>
           <button type="button" className="quiet" onClick={leave}>Leave</button>
-        </p>
+        </div>
       )}
-      {screen === "plan" ? <Plan snap={snap} act={act} onLeave={leave} />
+      {screen === "plan" ? <Plan key={snap.me.id} snap={snap} act={act} onLeave={leave} />
         : screen === "spending" ? <Spending snap={snap} act={act} basket={basket} />
-        : <Home snap={snap} act={act} />}
+        : screen === "requests" ? <Requests key={snap.me.id} snap={snap} act={act} />
+        : screen === "family" ? <Family snap={snap} act={act} sample={sample !== null} />
+        : <Home key={snap.me.id} snap={snap} act={act} />}
       {alert && <div className="toast">{alert}</div>}
     </>
   );

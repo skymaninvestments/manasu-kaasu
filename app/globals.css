@@ -35,10 +35,21 @@ label input, label select { font-size: 1rem; color: var(--ink); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .bar h1 { font-size: 1.35rem; flex: 1; min-width: 0; }
-.round { width: 40px; height: 40px; border-radius: 50%; background: #f3e4de; display: grid; place-items: center; flex: none; }
+.round { position: relative; width: 40px; height: 40px; border-radius: 50%; background: #f3e4de; display: grid; place-items: center; flex: none; }
 .tag { background: #cecbf6; color: #26215c; border-radius: 1rem; padding: 0.2rem 0.8rem; font-size: 0.85rem; }
 .sample-bar { display: flex; justify-content: space-between; align-items: center; background: #cdeee0; color: #04342c; border-radius: 1rem; padding: 0.25rem 0.5rem 0.25rem 1rem; margin: 0; font-size: 0.9rem; }
 .sample-bar .quiet { color: inherit; }
+.sample-bar label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; color: inherit; flex: 1; min-width: 0; }
+.sample-bar select { width: auto; flex: 0 1 13rem; border-color: transparent; background-color: #ffffffa8; }
+.badge { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #26215c; color: #fff; font-size: 0.8rem; line-height: 20px; text-align: center; }
+.welcome { background: #e2e0fa; color: #26215c; border-radius: 1rem; padding: 0.75rem 1rem; }
+.status.rejected { background: #efe6e2; color: var(--ink); }
+.line .status { margin: 0; }
+.effect { margin: 0; border-radius: 0.9rem; padding: 0.4rem 0.85rem; background: #d8f0e4; color: #0b4a33; }
+.effect.short { background: #fbe6bf; color: #5a3500; }
+.go { text-decoration: none; flex-wrap: nowrap; }
+.invite { display: grid; justify-items: center; gap: 0.35rem; border-top: 1px solid var(--line); padding-top: 0.75rem; }
+.code { font-size: 1.6rem; letter-spacing: 0.12em; }
 .toast { position: sticky; bottom: 1rem; z-index: 3; }
 .toast .problem { margin: 0; box-shadow: 0 6px 18px #3b2f3a33; }
 

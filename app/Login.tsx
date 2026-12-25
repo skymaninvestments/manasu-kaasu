@@ -11,8 +11,8 @@ function explain(code: string | undefined) {
   return "That did not work. Check your connection and try again.";
 }
 
-export function Login({ onSample }: { onSample: () => void }) {
-  const [joining, setJoining] = useState(false);
+export function Login({ invited, onSample }: { invited: boolean; onSample: () => void }) {
+  const [joining, setJoining] = useState(invited);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
 
@@ -44,6 +44,7 @@ export function Login({ onSample }: { onSample: () => void }) {
         <h1>Ask My Wallet</h1>
         <p className="tagline">The family budget you can talk to.</p>
       </header>
+      {invited && <p className="welcome">You have been invited to a family. Create your account or sign in, and your code will be filled in.</p>}
       <form className="card stack" onSubmit={submit}>
         <h2>{joining ? "Create your account" : "Sign in"}</h2>
         <label>Email<input name="email" type="email" autoComplete="email" required /></label>

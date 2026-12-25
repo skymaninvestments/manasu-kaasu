@@ -1,9 +1,9 @@
 import { CATEGORIES, CATEGORY_NAMES, FEELINGS, KINDS, KIND_NAMES, type Category, type Feeling, type Item, type Kind } from "@/lib/items";
 import { readAmount } from "@/lib/money";
 
-type Props = { item: Item; index: number; planning: boolean; effect: string | null; onChange: (item: Item) => void; onRemove: () => void };
+type Props = { item: Item; index: number; only?: Kind; effect: string | null; onChange: (item: Item) => void; onRemove: () => void; forName: string; /** Only for a request made by someone who may ask for others. */ onForName?: (name: string) => void };
 
-export function ItemCard({ item, index, planning, effect, onChange, onRemove }: Props) {
+export function ItemCard({ item, index, only, effect, onChange, onRemove, forName, onForName }: Props) {
   const name = item.label || `Item ${index + 1}`;
   return (
     <li className={`card tint-${item.category}`}>
@@ -23,14 +23,15 @@ export function ItemCard({ item, index, planning, effect, onChange, onRemove }: 
             {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_NAMES[c]}</option>)}
           </select>
         </label>
-        {(!item.label || (planning && item.category === "bills_other")) && (
+        {(!item.label || (only === "budget" && item.category === "bills_other")) && (
           <label>
             What for?
             <input maxLength={60} defaultValue={item.label} placeholder="Optional" onBlur={(e) => onChange({ ...item, label: e.target.value.trim() })} />
           </label>
         )}
+        {onForName && <label>For someone else?<input maxLength={40} value={forName} placeholder="Their name" onChange={(e) => onForName(e.target.value)} /></label>}
       </div>
-      {!planning && (
+      {!only && (
         <details>
           <summary>{[KIND_NAMES[item.kind], item.feeling].filter(Boolean).join(" · ")}<span className="more">Change</span></summary>
           <div className="fields">

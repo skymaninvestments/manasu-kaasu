@@ -9,6 +9,13 @@ export const zero = (): Amounts => ({ food: 0, transport: 0, groceries: 0, shopp
 export const sum = (list: number[]) => list.reduce((total, n) => total + Math.round(n * 100), 0) / 100;
 const total = (a: Amounts, only: readonly Category[] = CATEGORIES) => sum(only.map((c) => a[c]));
 
+/** Basket by basket, such as the standing plan plus this month's accepted requests. */
+export function plus(a: Amounts, b: Amounts): Amounts {
+  const out = zero();
+  for (const c of CATEGORIES) out[c] = sum([a[c], b[c]]);
+  return out;
+}
+
 const format = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
 export const rupees = (n: number) => `${n < 0 ? "−" : ""}₹${format.format(Math.abs(n))}`;
 

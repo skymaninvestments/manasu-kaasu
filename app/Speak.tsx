@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { sendAudio, sendText } from "@/lib/api";
-import { CATEGORY_NAMES, ownFeelings, type Heard, type Item } from "@/lib/items";
+import { CATEGORY_NAMES, ownFeelings, type Heard, type Item, type Kind } from "@/lib/items";
 import { rupees, sum } from "@/lib/money";
 import { blocker, type Row } from "@/lib/save";
 import type { Snapshot } from "@/lib/store";
@@ -8,12 +8,13 @@ import { useRecorder } from "@/lib/useRecorder";
 import { ItemCard } from "./ItemCard";
 import { MicButton } from "./MicButton";
 
-type Props = { snap: Snapshot; left: number; planning?: boolean; hint: string; onSave: (rows: Row[]) => Promise<boolean> };
+type Props = { snap: Snapshot; left: number; /** On the plan every card is a budget, and on the requests page every card is a request. */ only?: "budget" | "request"; hint: string; onSave: (rows: Row[], said: string | null) => Promise<boolean> };
 
-const blank = (planning: boolean): Item => ({ kind: planning ? "budget" : "purchase", label: "", amount: null, category: "food", feeling: null });
+const blank = (kind: Kind): Item => ({ kind, label: "", amount: null, category: "food", feeling: null });
 
 /** One mic for everything: speak or type, check the cards, then confirm. */
-export function Speak({ snap, left, planning = false, hint, onSave }: Props) {
+export function Speak({ snap, left, only, hint, onSave }: Props) {
+  const example = only === "budget" ? "Groceries 8,000" : only === "request" ? "New shoes 2,000" : "Auto 120, coffee 40";
   const [said, setSaid] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
@@ -32,8 +33,7 @@ export function Speak({ snap, left, planning = false, hint, onSave }: Props) {
     try {
       const heard = await job;
       setSaid(heard.transcript);
-      // On the plan page every amount is a budget, however it was worded.
-      show(ownFeelings(heard).map((item) => ({ ...item, kind: planning ? "budget" : item.kind })));
+      show(ownFeelings(heard).map((item) => ({ ...item, kind: only ?? item.kind })));
       setText("");
     } catch (e) {
       setProblem(e instanceof Error ? e.message : "Something went wrong. Please try again.");
@@ -55,10 +55,11 @@ export function Speak({ snap, left, planning = false, hint, onSave }: Props) {
 
   const stop = rows.length ? blocker(rows, snap) : null;
   const buying = rows.length > 0 && rows.every((r) => r.item.kind === "ask");
+  const asking = rows.length > 0 && rows.every((r) => r.item.kind === "request");
   const costs = rows.filter((r) => r.item.kind === "purchase" || r.item.kind === "ask");
   const effect = (item: Item) => {
     if (item.kind !== "ask" || item.amount === null) return null;
-    const basket = sum([snap.budgets[item.category], -snap.spent[item.category], -item.amount]);
+    const basket = sum([snap.limits[item.category], -snap.spent[item.category], -item.amount]);
     const wallet = sum([left, -item.amount]);
     const tell = (n: number, where: string) => (n < 0 ? `${rupees(-n)} over in ${where}` : `${rupees(n)} left in ${where}`);
     return `If you buy it: ${tell(basket, CATEGORY_NAMES[item.category])}, ${tell(wallet, "the wallet")}.`;
@@ -73,10 +74,10 @@ export function Speak({ snap, left, planning = false, hint, onSave }: Props) {
           {!typing && <button type="button" className="quiet" onClick={() => setTyping(true)}>Type instead</button>}
           {typing && (
             <form className="type-row" onSubmit={(e) => { e.preventDefault(); if (text.trim()) run(sendText(text)); }}>
-              <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} aria-label={planning ? "Type a budget amount" : "Type what you spent"}
-                placeholder={planning ? "Groceries 8,000" : "Auto 120, coffee 40"} />
+              <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} aria-label={only === "budget" ? "Type a budget amount" : only === "request" ? "Type what you need" : "Type what you spent"}
+                placeholder={example} />
               <button type="submit" disabled={busy || !text.trim()}>Read it</button>
-              <button type="button" className="quiet" disabled={busy} onClick={() => { clear(); show([blank(planning)]); }}>Fill in a card myself</button>
+              <button type="button" className="quiet" disabled={busy} onClick={() => { clear(); show([blank(only ?? "purchase")]); }}>Fill in a card myself</button>
             </form>
           )}
         </>
@@ -88,9 +89,11 @@ export function Speak({ snap, left, planning = false, hint, onSave }: Props) {
       {rows.length > 0 && (
         <>
           <ul className="cards">
-            {rows.map(({ id, item }, i) => (
-              <ItemCard key={id} item={item} index={i} planning={planning} effect={effect(item)}
-                onChange={(next) => setRows((all) => all.map((r) => (r.id === id ? { id, item: next } : r)))}
+            {rows.map(({ id, item, forName }, i) => (
+              <ItemCard key={id} item={item} index={i} only={only} effect={effect(item)}
+                onChange={(next) => setRows((all) => all.map((r) => (r.id === id ? { ...r, item: next } : r)))}
+                forName={forName ?? ""}
+                onForName={item.kind === "request" && snap.me.role !== "member" ? (name) => setRows((all) => all.map((r) => (r.id === id ? { ...r, forName: name } : r))) : undefined}
                 onRemove={() => { setRows((all) => all.filter((r) => r.id !== id)); if (rows.length === 1) clear(); }} />
             ))}
           </ul>
@@ -101,10 +104,10 @@ export function Speak({ snap, left, planning = false, hint, onSave }: Props) {
             <button type="button" disabled={saving || stop !== null}
               onClick={async () => {
                 setSaving(true);
-                if (await onSave(rows)) clear();
+                if (await onSave(rows, said)) clear();
                 setSaving(false);
               }}>
-              {saving ? "Saving…" : buying ? "Buy" : planning ? "Set" : "Add"}
+              {saving ? "Saving…" : buying ? "Buy" : asking ? "Send request" : only === "budget" ? "Set" : "Add"}
             </button>
           </div>
         </>

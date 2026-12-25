@@ -91,7 +91,7 @@ describe("saving spoken cards", () => {
     const snap = (await sampleStore().load())!;
     expect(blocker([card({})], snap)).toBeNull();
     expect(blocker([card({ amount: null })], snap)).toMatch(/amount/);
-    expect(blocker([card({ kind: "request" })], snap)).toMatch(/requests/);
+    expect(blocker([card({ kind: "request" })], { ...snap, me: { ...snap.me, role: "member" } })).toBeNull();
     expect(blocker([card({ kind: "budget" })], { ...snap, me: { ...snap.me, role: "member" } })).toMatch(/head/);
   });
 });

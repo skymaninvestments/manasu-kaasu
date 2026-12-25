@@ -1,4 +1,4 @@
-import { IconCalendarDollar } from "@tabler/icons-react";
+import { IconCalendarDollar, IconMessageQuestion } from "@tabler/icons-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CATEGORIES, CATEGORY_NAMES, type Category } from "@/lib/items";
 import { fullness, monthSoFar, rupees, sum, zero } from "@/lib/money";
@@ -11,7 +11,8 @@ import { Speak } from "./Speak";
 import { calm, useGlide } from "./useGlide";
 
 export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
-  const month = monthSoFar(snap.budgets, snap.spent, snap.date);
+  const month = monthSoFar(snap.limits, snap.spent, snap.date);
+  const waiting = snap.requests.filter((r) => r.status === "waiting").length;
   const [coins, setCoins] = useState<Purchase[]>([]);
   const clasp = useRef<SVGGElement>(null);
   const baskets = useRef<Partial<Record<Category, HTMLElement | null>>>({});
@@ -24,13 +25,17 @@ export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
     <>
       <header className="bar">
         <h1>Ask My Wallet</h1>
+        <a className="round" href="#requests" aria-label={waiting ? `Family requests, ${waiting} waiting` : "Family requests"}>
+          <IconMessageQuestion size={24} stroke={1.75} aria-hidden />
+          {waiting > 0 && <span className="badge" aria-hidden="true">{waiting}</span>}
+        </a>
         <a className="round" href="#plan" aria-label="Monthly plan"><IconCalendarDollar size={24} stroke={1.75} aria-hidden /></a>
       </header>
-      <Purse month={month} budget={sum(Object.values(snap.budgets))} clasp={clasp} canPlan={snap.me.role === "head"} />
+      <Purse month={month} budget={sum(Object.values(snap.limits))} clasp={clasp} canPlan={snap.me.role === "head"} />
       <ul className="baskets">
         {CATEGORIES.map((c) => (
           <li key={c}>
-            <Basket category={c} spent={sum([snap.spent[c], -flying[c]])} budget={snap.budgets[c]} at={(el) => { baskets.current[c] = el; }} />
+            <Basket category={c} spent={sum([snap.spent[c], -flying[c]])} budget={snap.limits[c]} at={(el) => { baskets.current[c] = el; }} />
           </li>
         ))}
       </ul>
@@ -38,9 +43,11 @@ export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
         snap={snap}
         left={month.left}
         hint="Tap and say what you spent"
-        onSave={(rows) => {
+        onSave={(rows, said) => {
           let bought: Purchase[] = [];
-          return act(async (s) => { bought = await saveRows(s, rows, snap); }, () => { if (!calm()) setCoins((all) => [...all, ...bought]); });
+          return act(async (s) => { bought = await saveRows(s, rows, snap, said); }, () => {
+            if (rows.every((r) => r.item.kind === "request")) location.hash = "requests"; // Show where it went.
+            if (!calm()) setCoins((all) => [...all, ...bought]); });
         }}
       />
       {coins.map((coin, i) => (
