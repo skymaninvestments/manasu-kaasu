@@ -1,0 +1,98 @@
+/* The page people see before signing in. The app's own screens stay narrow. */
+main:has(.landing) { max-width: none; padding: 0; gap: 0; }
+/* A small script in the layout marks people who are probably signed in, so this page doesn't flash past them. */
+.opening { display: none; padding: 1.5rem 1rem; }
+.returning .opening { display: block; } .returning .landing.unsure { display: none; }
+
+.landing { --control: 46px; font-size: 1.15rem; line-height: 1.55; }
+.landing .wide { width: 100%; max-width: 70rem; margin: 0 auto; padding-inline: 1.25rem; }
+.landing > section { padding-block: clamp(3rem, 7vw, 5.5rem); scroll-margin-top: 3.5rem; }
+.landing h1 { font-size: clamp(2.6rem, 6.4vw, 4.4rem); line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; margin: 0.35rem 0 1rem; }
+.landing h2 { font-size: clamp(1.75rem, 3.6vw, 2.6rem); line-height: 1.18; letter-spacing: -0.01em; text-wrap: balance; max-width: 22em; }
+.landing h3 { margin: 0; font-size: 1.25rem; line-height: 1.35; }
+.landing p { margin: 0; }
+.landing .lead { font-size: 1.25rem; color: var(--soft); max-width: 36em; margin-top: 0.75rem; }
+.landing .tagline { font-size: 1.15rem; }
+.landing .note { font-size: 1rem; }
+.landing a.button, .landing button { font-weight: 600; padding-inline: 1.4rem; border-radius: 1.4rem; }
+.go-green { background: var(--green); color: #fff; }
+.plain { color: var(--ink); }
+
+.top { position: sticky; top: 0; z-index: 4; background: var(--page); border-bottom: 1px solid var(--line); }
+.top .wide { display: flex; align-items: center; gap: 0.25rem; padding-block: 0.5rem; }
+.top a.button { --control: 40px; padding-inline: 1.1rem; font-size: 1.05rem; white-space: nowrap; }
+.brand { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 1.2rem; margin-right: auto; white-space: nowrap; }
+.top nav { display: none; gap: 1.5rem; margin-right: 1rem; font-size: 1.05rem; }
+.top nav a { text-decoration: none; padding: 0.5rem 0; } .top nav a:hover { text-decoration: underline; }
+@media (min-width: 60rem) { .top nav { display: flex; } }
+@media (max-width: 24rem) { .top a.button { padding-inline: 0.7rem; } .top .wide { padding-inline: 0.8rem; } .brand { font-size: 1.05rem; } .brand svg { width: 26px; } }
+
+.opener { display: grid; gap: 2.5rem; align-items: center; padding-top: clamp(2rem, 5vw, 4rem) !important; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.75rem 0 1rem; }
+.picture { text-align: center; display: grid; justify-items: center; gap: 0.6rem; min-width: 0; }
+.phone { width: min(23rem, 100%); background: var(--card); border: 2px solid var(--line); border-radius: 2.4rem; padding: 1.75rem 1.25rem 1.5rem; box-shadow: 0 24px 50px #9935561f; font-size: 1rem; line-height: 1.5; display: grid; gap: 1.25rem; }
+.phone .status { margin-top: 0.6rem; }
+.tries { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.landing .tries button { background: var(--pale); color: var(--deep); border: 2px solid var(--c); padding-inline: 1rem; font-size: 1.05rem; }
+.landing .tries [aria-pressed="true"] { background: var(--c); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.band { background: #fbe9e0; } .band.pink { background: #f9dbe5; } .band.green { background: #d8f0e4; }
+.band .lead { color: inherit; }
+.talk { display: grid; gap: 2rem; align-items: center; }
+.langs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.5rem; }
+.landing .langs button { background: #ffffffa8; color: #4b1528; }
+.landing .langs [aria-pressed="true"] { background: #993556; color: #fff; }
+.chat { display: grid; gap: 0.9rem; min-width: 0; }
+.bubble { border-radius: 1.6rem; padding: 0.9rem 1.25rem; width: fit-content; max-width: 100%; overflow-wrap: anywhere; }
+.bubble.you { background: #26215c; color: #fff; justify-self: end; border-bottom-right-radius: 0.6rem; }
+.bubble.wallet { background: var(--card); border-bottom-left-radius: 0.6rem; display: grid; gap: 0.75rem; justify-items: start; }
+.bubble.wallet button { display: inline-flex; align-items: center; gap: 0.5rem; }
+
+.stories { display: grid; gap: 2.5rem 1.75rem; margin-top: 2.5rem; }
+.story p, .landing li p { color: var(--soft); margin-top: 0.35rem; }
+.scene { background: #fbe9e0; border-radius: 1.8rem; padding: 1.25rem; display: grid; gap: 0.6rem; align-content: center; margin-bottom: 1.1rem; min-height: 17rem; }
+.story .scene p { margin: 0; font-size: 1.05rem; } .story .bubble.you { color: #fff; } .story .effect { color: #0b4a33; justify-self: end; } .story .effect.short { color: #5a3500; justify-self: center; margin-top: 0.4rem; }
+.row { display: flex; align-items: center; gap: 0.7rem; background: var(--card); border-radius: 1.1rem; padding: 0.6rem 0.9rem 0.6rem 0.6rem; font-size: 1.05rem; line-height: 1.3; }
+.row > :nth-child(2) { flex: 1; min-width: 0; }
+.ways { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); }
+.ways span { background: var(--c); color: var(--deep); border-radius: 1.1rem; padding: 0.7rem 0.8rem; font-size: 1rem; line-height: 1.25; display: flex; align-items: center; gap: 0.5rem; } .ways svg { flex: none; }
+
+.landing ul, .landing ol { list-style: none; margin: 2.75rem 0 0; padding: 0; display: grid; gap: 2rem 2.5rem; }
+.extras li { display: flex; gap: 1rem; }
+.extras .round { width: 46px; height: 46px; } .band.green .round { background: #ffffffa8; }
+.band.green li p, .people li p { color: inherit; }
+.people li { background: var(--card); border-radius: 1.6rem; padding: 1.4rem; } .people h3 { margin-top: 0.8rem; } .people .tag { font-size: 1rem; }
+.steps { counter-reset: step; }
+.steps li { counter-increment: step; }
+.steps li::before { content: counter(step); display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 1rem 1rem 1.4rem 1.4rem; background: #fac775; color: #412402; font-weight: 700; font-size: 1.3rem; margin-bottom: 0.9rem; }
+.asked { margin-top: 1.75rem; max-width: 48rem; }
+.asked details { border-bottom: 1px solid var(--line); }
+.landing summary { font-size: 1.2rem; font-weight: 600; color: var(--ink); min-height: 3.4rem; margin: 0; border-radius: 0.6rem; }
+.landing summary::after { content: "+"; font-size: 1.6rem; font-weight: 400; color: var(--soft); } .landing [open] summary::after { content: "–"; }
+.asked p { padding-bottom: 1.1rem; color: var(--soft); max-width: 40em; }
+.closer { text-align: center; } .closer h2 { margin: 0 auto; } .closer .actions { justify-content: center; }
+.landing footer { border-top: 1px solid var(--line); padding-block: 1.75rem 2.5rem; font-size: 1rem; color: var(--soft); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 2rem; }
+.landing footer p { max-width: 40em; }
+
+@media (min-width: 46rem) {
+  .stories, .people, .steps { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .extras { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .talk { grid-template-columns: 1fr 1fr; gap: 3rem; }
+}
+@media (min-width: 56rem) { .opener { grid-template-columns: 1.15fr 1fr; gap: 3.5rem; } }
+@media (max-width: 30rem) { .actions > * { flex: 1 1 100%; } }
+.links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; }
+
+/* Policy pages. */
+main:has(.policy) { max-width: 46rem; padding: 1.25rem 1.25rem 4rem; }
+.policy { font-size: 1.15rem; line-height: 1.6; display: grid; gap: 2rem; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.policy .brand { text-decoration: none; justify-self: start; }
+.policy nav { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; }
+.policy h1 { font-size: 2.4rem; line-height: 1.15; } .policy h2 { font-size: 1.45rem; line-height: 1.3; margin-bottom: 0.4rem; } .policy h3 { margin: 0; font-size: 1.15rem; }
+.policy p { margin: 0 0 0.75rem; } .policy section > :last-child, .short-version > :last-child { margin-bottom: 0; }
+.policy ul, .policy ol { margin: 0 0 0.75rem; padding-left: 1.3rem; display: grid; gap: 0.4rem; }
+.short-version { padding: 1.1rem 1.25rem; border-radius: 1.4rem; }
+.data { background: var(--card); border: 2px solid var(--line); border-radius: 1.4rem; padding: 1rem 1.15rem; margin-top: 0.75rem; }
+.data p { margin: 0.15rem 0 0.6rem; }
+.data dl { margin: 0; display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.25rem 0.75rem; font-size: 1.05rem; } .data dt { color: var(--soft); } .data dd { margin: 0; }

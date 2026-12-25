@@ -67,6 +67,9 @@ export interface Store {
   cancelInvite(code: string): Promise<void>;
   setRole(memberId: string, role: Role): Promise<void>;
   removeMember(memberId: string): Promise<void>;
+  /** Neither can be undone. */
+  deleteAccount(): Promise<void>;
+  deleteFamily(): Promise<void>;
   addRequests(list: NewRequest[]): Promise<void>;
   removeRequest(id: string): Promise<void>;
   decide(id: string, decision: Decision): Promise<void>;
@@ -225,6 +228,8 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
     cancelInvite: (code) => change(db.from("invites").delete().eq("code", code).select("code")),
     setRole: (person, new_role) => call(db.rpc("set_role", { person, new_role })),
     removeMember: (person) => call(db.rpc("remove_member", { person })),
+    deleteAccount: () => call(db.rpc("delete_account")),
+    deleteFamily: () => call(db.rpc("delete_family")),
     async addRequests(list) {
       if (!list.length) return;
       const { error } = await db.from("requests").insert(

@@ -5,7 +5,7 @@ import { calm, useGlide } from "./useGlide";
 const WORDS = { on_track: "On track", too_fast: "Spending too fast", unplanned: "No plan yet" };
 const SHAPE = "M58 50 C20 70 8 122 26 150 Q36 168 62 168 H168 Q194 168 204 150 C222 122 210 70 172 50";
 
-type Props = { month: Month; budget: number; canPlan: boolean; clasp: RefObject<SVGGElement | null> };
+type Props = { month: Omit<Month, "basketLeft">; budget: number; canPlan: boolean; clasp: RefObject<SVGGElement | null> };
 
 export function Purse({ month, budget, canPlan, clasp }: Props) {
   const { left, status, safePerDay } = month;

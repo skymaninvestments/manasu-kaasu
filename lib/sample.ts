@@ -92,6 +92,8 @@ export function sampleStore(): Store {
       data.purchases = others(data.purchases);
       data.requests = others(data.requests);
     },
+    async deleteAccount() {},
+    async deleteFamily() {},
     async addRequests(list) {
       const fresh = list.filter((r) => !data.requests.some((x) => x.id === r.id));
       data.requests.push(...fresh.map((r): FamilyRequest => ({ ...r, userId: viewer, status: "waiting" })));

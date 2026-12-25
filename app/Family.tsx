@@ -1,6 +1,7 @@
 import { IconArrowLeft, IconShare2 } from "@tabler/icons-react";
 import { useState } from "react";
 import type { Invite, InviteRole, Member, Role, Snapshot, Store } from "@/lib/store";
+import { DeleteAccount } from "./DeleteAccount";
 import type { Act } from "./page";
 
 export const ROLE_NAMES: Record<Role, string> = { head: "Head", partner: "Partner", member: "Member" };
@@ -11,7 +12,7 @@ const CAN: Record<Role, string> = {
 };
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
-export function Family({ snap, act, sample }: { snap: Snapshot; act: Act; sample: boolean }) {
+export function Family({ snap, act, sample, onGone }: { snap: Snapshot; act: Act; sample: boolean; onGone: () => void }) {
   const [role, setRole] = useState<InviteRole>("partner");
   const [busy, setBusy] = useState(false);
   const head = snap.me.role === "head";
@@ -46,6 +47,7 @@ export function Family({ snap, act, sample }: { snap: Snapshot; act: Act; sample
           {snap.invites.map((i) => <Code key={i.code} invite={i} sample={sample} busy={busy} onCancel={() => run((s) => s.cancelInvite(i.code))} />)}
         </section>
       )}
+      <DeleteAccount snap={snap} sample={sample} act={act} onGone={onGone} />
     </>
   );
 }

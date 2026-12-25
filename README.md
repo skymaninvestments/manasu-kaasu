@@ -2,7 +2,7 @@
 
 **The family budget you can talk to,** in Tamil, Hindi and English.
 
-[Open the app](https://manasu-kaasu.skymaninvestments.workers.dev) (`manasu-kaasu` is the project's internal name)
+[Open the app](https://askmywallet.com) (`manasu-kaasu` is the project's internal name)
 
 A family plans its month together, everyone can ask for what they need, and the app says before the money is spent whether the family can afford it.
 
@@ -20,6 +20,8 @@ Other commands: `npm test`, `npm run typecheck`, and `npm run eval` (sends 40 te
 
 ## How it works
 
+- **First page:** explains the app before sign-up. Its picture and voice clips are ready-made, so visitors use no Sarvam credits until they try the sample family.
+- **Your data:** privacy, data and deletion pages at `/privacy`, `/data-policy` and `/delete-data`. People can delete their own account in the app, and the head can delete the whole family.
 - **Speech to text:** Saaras (`saaras:v4`)
 - **Understanding:** Sarvam 105B turns the sentence into a list of items. Code checks every field and does all the maths.
 - **Borrowed money:** when a plan runs short, the head chooses where the money comes from. Cards, loans and family or friends each get a pay-back date, and each month's plan keeps that money aside once. The app never asks for a card number.

@@ -16,6 +16,7 @@ import { Plan } from "./Plan";
 import { Repay } from "./Repay";
 import { Requests } from "./Requests";
 import { Spending } from "./Spending";
+import { Welcome } from "./Welcome";
 
 /** Runs a change, reloads, then shows the result. `onSaved` runs in the same moment the new numbers appear. */
 export type Act = (change: (store: Store) => Promise<unknown>, onSaved?: () => void) => Promise<boolean>;
@@ -120,13 +121,20 @@ export default function App() {
 
   function leave() {
     location.hash = "";
+    window.scrollTo(0, 0);
     if (sample) setSample(null);
     else supabase().auth.signOut({ scope: "local" });
   }
 
   const invite = screen === "join" ? (detail ?? "") : "";
+  const entering = screen === "signin" || screen === "signup";
+  useEffect(() => { if (store && entering) location.replace("#"); }, [store, entering]);
   const alert = problem && <p className="problem" role="alert">{problem}</p>;
-  if (!store) return userId === undefined ? <p role="status">Opening…</p> : <Login key={invite} invited={invite !== ""} onSample={() => { location.hash = ""; setSample(sampleStore()); }} />;
+  if (!store) {
+    const trySample = () => { location.hash = ""; window.scrollTo(0, 0); setSample(sampleStore()); };
+    if (!invite && !entering) return <><p className="opening" role="status">Opening…</p><Welcome unsure={userId === undefined} onSample={trySample} /></>;
+    return userId === undefined ? <p role="status">Opening…</p> : <Login key={`${screen}/${invite}`} invited={invite !== ""} fresh={screen === "signup"} onSample={trySample} />;
+  }
   if (snap === undefined) {
     return (
       <>
@@ -161,7 +169,7 @@ export default function App() {
         : screen === "money" && snap.me.role === "head" ? <Money key={detail} snap={snap} act={act} forPurse={detail === "wallet"} />
         : screen === "accounts" && snap.me.role !== "member" ? <Accounts snap={snap} act={act} />
         : screen === "repay" && snap.me.role !== "member" ? <Repay snap={snap} act={act} />
-        : screen === "family" ? <Family snap={snap} act={act} sample={sample !== null} />
+        : screen === "family" ? <Family snap={snap} act={act} sample={sample !== null} onGone={leave} />
         : <Home key={snap.me.id} snap={snap} act={act} />}
       {away && <FloatingMic key={`${screen}/${detail}/${snap.me.id}`} snap={snap} act={act} named={screen === "requests" || (screen === "plan" && snap.me.role === "head")} problem={alert} />}
       {alert && <div className="toast">{alert}</div>}

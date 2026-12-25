@@ -68,7 +68,9 @@ export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
   );
 }
 
-function Basket({ category, spent, budget, at }: { category: Category; spent: number; budget: number; at: (el: HTMLElement | null) => void }) {
+/** `still` is the picture on the welcome page, which leads nowhere. */
+export function Basket({ category, spent, budget, at, still }: { category: Category; spent: number; budget: number; at?: (el: HTMLElement | null) => void; still?: boolean }) {
+  const Box = still ? "div" : "a";
   const shown = useGlide(spent);
   const over = spent > budget;
   const pot = useRef<HTMLSpanElement>(null);
@@ -78,8 +80,8 @@ function Basket({ category, spent, budget, at }: { category: Category; spent: nu
     before.current = spent;
   }, [spent]);
   return (
-    <a href={`#spending/${category}`} className={`basket c-${category}${over ? " over" : ""}`}>
-      <span className="pot" ref={(el) => { pot.current = el; at(el); }}>
+    <Box href={still ? undefined : `#spending/${category}`} className={`basket c-${category}${over ? " over" : ""}`}>
+      <span className="pot" ref={(el) => { pot.current = el; at?.(el); }}>
         <span className="handle" />
         <span className="heap" />
         <span className="body">
@@ -90,7 +92,7 @@ function Basket({ category, spent, budget, at }: { category: Category; spent: nu
       <span className="basket-name">{CATEGORY_NAMES[category]}</span>
       <strong>{rupees(shown)}</strong>
       <span className="note">{over ? `${rupees(sum([spent, -budget]))} over` : `of ${rupees(budget)}`}</span>
-    </a>
+    </Box>
   );
 }
 

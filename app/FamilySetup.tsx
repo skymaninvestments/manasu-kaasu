@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from "react";
+import { DeleteAccount } from "./DeleteAccount";
 import type { Act } from "./page";
 
 /** Join with a code, or start a new family. An invite link fills in the code. */
@@ -28,6 +29,7 @@ export function FamilySetup({ act, invite, onLeave }: { act: Act; invite: string
       </form>
       <button type="button" className="soft" onClick={() => setJoining(!joining)}>{joining ? "Start a new family instead" : "I have an invite code"}</button>
       <button type="button" className="quiet" onClick={onLeave}>Sign out</button>
+      <DeleteAccount snap={null} sample={false} act={act} onGone={onLeave} />
     </>
   );
 }

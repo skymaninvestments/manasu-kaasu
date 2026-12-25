@@ -1,3 +1,4 @@
+import { IconArrowLeft } from "@tabler/icons-react";
 import { type FormEvent, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
@@ -11,8 +12,8 @@ function explain(code: string | undefined) {
   return "That did not work. Check your connection and try again.";
 }
 
-export function Login({ invited, onSample }: { invited: boolean; onSample: () => void }) {
-  const [joining, setJoining] = useState(invited);
+export function Login({ invited, fresh, onSample }: { invited: boolean; /** They chose to start, not to sign in. */ fresh: boolean; onSample: () => void }) {
+  const [joining, setJoining] = useState(invited || fresh);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
 
@@ -40,9 +41,10 @@ export function Login({ invited, onSample }: { invited: boolean; onSample: () =>
 
   return (
     <>
-      <header>
+      <header className={invited ? undefined : "bar"}>
+        {!invited && <a className="round" href="#" aria-label="Back to the first page"><IconArrowLeft size={24} stroke={1.75} aria-hidden /></a>}
         <h1>Ask My Wallet</h1>
-        <p className="tagline">The family budget you can talk to.</p>
+        {invited && <p className="tagline">The family budget you can talk to.</p>}
       </header>
       {invited && <p className="welcome">You have been invited to a family. Create your account or sign in, and your code will be filled in.</p>}
       <form className="card stack" onSubmit={submit}>
@@ -60,7 +62,7 @@ export function Login({ invited, onSample }: { invited: boolean; onSample: () =>
       </form>
       <button type="button" className="soft" onClick={onSample}>Try a sample family</button>
       <p className="note">
-        Your budget is stored in our database in Mumbai. When you speak or type to the wallet, those words go to Sarvam to be understood. When it reads an answer aloud, the amounts in that answer go to Sarvam too.
+        Your budget is stored in our database in Mumbai. When you speak or type to the wallet, those words go to Sarvam to be understood. When it reads an answer aloud, the amounts in that answer go to Sarvam too. {joining && "By creating an account, you agree to this. "}Read the <a href="/privacy">privacy policy</a>, <a href="/data-policy">data policy</a> and <a href="/delete-data">how to delete your data</a>.
       </p>
     </>
   );
