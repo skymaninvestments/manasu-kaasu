@@ -4,7 +4,7 @@ type Props = { state: RecorderState; busy: boolean; hint?: string; onStart: () =
 
 export function MicButton({ state, busy, hint = "Tap and speak", onStart, onStop }: Props) {
   const recording = state === "recording";
-  const label = busy ? "Understanding" : recording ? "Tap when you're done" : hint;
+  const label = busy ? "Understanding…" : state === "starting" ? "Allow the microphone if your phone asks" : recording ? "Tap when you're done" : hint;
   return (
     <div className="mic-wrap">
       <button

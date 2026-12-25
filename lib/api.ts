@@ -3,8 +3,9 @@ import type { Heard } from "./items";
 async function send(path: string, init: RequestInit): Promise<Heard> {
   let res: Response;
   try {
-    res = await fetch(path, { method: "POST", ...init });
-  } catch {
+    res = await fetch(path, { method: "POST", signal: AbortSignal.timeout(30_000), ...init });
+  } catch (e) {
+    if (e instanceof Error && e.name === "TimeoutError") throw new Error("That took too long. Please try again.");
     throw new Error("No internet connection. Please try again.");
   }
   const body = await res.json().catch(() => null);

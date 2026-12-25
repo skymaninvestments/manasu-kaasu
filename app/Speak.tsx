@@ -41,7 +41,13 @@ export function Speak({ snap, left, planning = false, hint, onSave }: Props) {
     }
     setBusy(false);
   }
-  const mic = useRecorder((clip) => run(sendAudio(clip)), setProblem);
+  const mic = useRecorder((clip) => run(sendAudio(clip)), (message) => { setProblem(message); setTyping(true); });
+  const problemBox = useRef<HTMLParagraphElement>(null);
+
+  // The mic sits low on a phone, so a message must bring itself into view or the button looks dead.
+  useEffect(() => {
+    if (problem) problemBox.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [problem]);
 
   useEffect(() => {
     if (rows.length) confirmBox.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -60,6 +66,7 @@ export function Speak({ snap, left, planning = false, hint, onSave }: Props) {
 
   return (
     <section className="speak">
+      {problem && <p className="problem" role="alert" ref={problemBox}>{problem}</p>}
       {rows.length === 0 && (
         <>
           <MicButton state={mic.state} busy={busy} hint={hint} onStart={() => { setProblem(""); setSaid(null); mic.start(); }} onStop={mic.stop} />
@@ -74,7 +81,6 @@ export function Speak({ snap, left, planning = false, hint, onSave }: Props) {
           )}
         </>
       )}
-      {problem && <p className="problem" role="alert">{problem}</p>}
       <div aria-live="polite">
         {said && <p className="heard">“{said}”</p>}
         {said && rows.length === 0 && !busy && <p>No amounts in that. Try again, with the amount.</p>}
