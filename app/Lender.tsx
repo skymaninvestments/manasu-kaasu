@@ -26,7 +26,7 @@ export function LenderFields({ kind, draft: d, date, onChange, askOwed }: Props)
   return (
     <div className="stack">
       <div className="fields">
-        <label>{kind === "card" ? "Card nickname" : kind === "loan" ? "Loan name" : "Who lent it?"}<input value={d.name} maxLength={40} onChange={set("name")} /></label>
+        <label className="full">{kind === "card" ? "Card nickname" : kind === "loan" ? "Loan name" : "Who lent it?"}<input value={d.name} name="called" autoComplete="off" maxLength={40} onChange={set("name")} /></label>
         {kind === "card" && days("statementDay", "Statement comes on")}
         {kind === "card" && days("dueDay", "Payment is due on")}
         {kind === "card" && askOwed && owed("Bill you owe now (₹)", "If any")}

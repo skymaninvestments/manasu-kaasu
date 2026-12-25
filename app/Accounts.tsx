@@ -6,6 +6,7 @@ import { CATEGORY_NAMES } from "@/lib/items";
 import { dayMonth, readAmount, rupees, sum } from "@/lib/money";
 import type { Snapshot } from "@/lib/store";
 import type { Act } from "./page";
+import { intoView } from "./PaidWith";
 import { useGlide } from "./useGlide";
 
 /** What is in each bank account. The wallet is the month's budget; this is where the money sits. */
@@ -108,7 +109,7 @@ function useSave(act: Act, onDone: () => void) {
   return { busy, note, setNote, save };
 }
 const Buttons = ({ busy, text, onCancel }: { busy: boolean; text: string; onCancel: () => void }) => (
-  <div className="pair"><button type="button" className="soft" disabled={busy} onClick={onCancel}>Cancel</button><button type="submit" disabled={busy}>{busy ? "Saving…" : text}</button></div>
+  <div className="pair" ref={intoView}><button type="button" className="soft" disabled={busy} onClick={onCancel}>Cancel</button><button type="submit" disabled={busy}>{busy ? "Saving…" : text}</button></div>
 );
 const field = (e: FormEvent<HTMLFormElement>, name: string) => String(new FormData(e.currentTarget).get(name) ?? "");
 
@@ -140,13 +141,14 @@ function Correct({ account: a, act, onDone }: { account: Account; act: Act; onDo
   const { busy, note, setNote, save } = useSave(act, onDone);
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const read = readAccount(a.bank, a.name, field(e, "actual"));
+    const read = readAccount(a.bank, a.name, (new FormData(e.currentTarget).has("below") ? "-" : "") + field(e, "actual"));
     if (typeof read === "string") return setNote("Enter the balance your bank shows.");
     save((s) => s.correctBalance(a.id, read.opening));
   }
   return (
     <form className="stack" onSubmit={submit}>
-      <label>What does your bank show now? (₹)<input name="actual" inputMode="text" autoFocus required defaultValue={a.balance} /></label>
+      <label>What does your bank show now? (₹)<input name="actual" inputMode="decimal" autoFocus required defaultValue={Math.abs(a.balance)} onFocus={(e) => e.target.select()} /></label>
+      <label className="check"><input type="checkbox" name="below" defaultChecked={a.balance < 0} /> It is below zero</label>
       {note && <p className="problem" role="alert">{note}</p>}
       <Buttons busy={busy} text="Correct it" onCancel={onDone} />
     </form>
@@ -159,22 +161,22 @@ function Change({ account: a, main, closing, act, onClose, onDone }: { account: 
     return (
       <div className="stack">
         <p>Close {a.name}?{a.balance !== 0 && ` It still shows ${rupees(a.balance)}.`} Its history stays, and you can open it again.</p>
-        <div className="pair"><button type="button" className="soft" disabled={busy} onClick={onDone}>Keep it</button><button type="button" disabled={busy} onClick={() => save((s) => s.closeAccount(a.id, true))}>Close it</button></div>
+        <div className="pair" ref={intoView}><button type="button" className="soft" disabled={busy} onClick={onDone}>Keep it</button><button type="button" disabled={busy} onClick={() => save((s) => s.closeAccount(a.id, true))}>Close it</button></div>
         <button type="button" className="quiet" disabled={busy} onClick={() => save((s) => s.removeAccount(a.id))}>Added by mistake? Remove it</button>
       </div>
     );
   }
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const read = readAccount(field(e, "bank"), field(e, "name"), "0");
+    const read = readAccount(field(e, "bank"), field(e, "called"), "0");
     if (typeof read === "string") return setNote(read);
     save((s) => s.editAccount(a.id, { bank: read.bank, name: read.name }));
   }
   return (
     <form className="stack" onSubmit={submit}>
       <div className="fields">
-        <label>Bank<input name="bank" maxLength={40} defaultValue={a.bank} required /></label>
-        <label>Your name for it<input name="name" maxLength={40} defaultValue={a.name} /></label>
+        <label className="full">Bank<input name="bank" autoComplete="off" maxLength={40} defaultValue={a.bank} required /></label>
+        <label className="full">What do you call it?<input name="called" autoComplete="off" maxLength={40} defaultValue={a.name} /></label>
       </div>
       {note && <p className="problem" role="alert">{note}</p>}
       <Buttons busy={busy} text="Save" onCancel={onDone} />
@@ -189,7 +191,7 @@ function AddAccount({ act, onDone }: { act: Act; onDone: () => void }) {
   const { busy, note, setNote, save } = useSave(act, onDone);
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const read = readAccount(field(e, "bank"), field(e, "name"), field(e, "balance"));
+    const read = readAccount(field(e, "bank"), field(e, "called"), field(e, "balance"));
     if (typeof read === "string") return setNote(read);
     save((s) => s.addAccount({ id, ...read }));
   }
@@ -197,9 +199,9 @@ function AddAccount({ act, onDone }: { act: Act; onDone: () => void }) {
     <form className="card stack" onSubmit={submit}>
       <h2>New account</h2>
       <div className="fields">
-        <label>Bank<input name="bank" maxLength={40} placeholder="HDFC" autoFocus required /></label>
-        <label>Your name for it<input name="name" maxLength={40} placeholder="Salary account" /></label>
-        <label>Balance today (₹)<input name="balance" inputMode="decimal" required /></label>
+        <label className="full">Bank<input name="bank" autoComplete="off" maxLength={40} placeholder="HDFC" autoFocus required /></label>
+        <label className="full">What do you call it?<input name="called" autoComplete="off" maxLength={40} placeholder="Salary account" /></label>
+        <label className="full">Balance today (₹)<input name="balance" inputMode="decimal" required /></label>
       </div>
       <p className="note">Never enter an account number.</p>
       {note && <p className="problem" role="alert">{note}</p>}

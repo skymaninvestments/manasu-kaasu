@@ -7,7 +7,7 @@ import { duesOf } from "@/lib/snap";
 import type { Snapshot } from "@/lib/store";
 import { LENDER_ICONS, LENDER_NAMES, LenderFields, ordinal } from "./Lender";
 import type { Act } from "./page";
-import { PaidWith } from "./PaidWith";
+import { intoView, PaidWith } from "./PaidWith";
 import { useGlide } from "./useGlide";
 
 /** What to pay back, and when. The head marks it as paid; the partner can see it. */
@@ -94,7 +94,7 @@ function DueCard({ due: d, snap, act }: { due: Due; snap: Snapshot; act: Act }) 
           {accounts.length > 0 && <PaidWith ways={{ accounts, cards: [] }} value={paid} onChange={setPaid} label="Paid from" />}
           {purse > 0 && <p className="effect short">{rupees(purse)} of this comes out of the wallet, because this month&apos;s plan had not kept it aside.</p>}
           {note && <p className="problem" role="alert">{note}</p>}
-          <div className="pair">
+          <div className="pair" ref={intoView}>
             <button type="button" className="soft" disabled={busy} onClick={() => setOpen(false)}>Cancel</button>
             <button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Paid"}</button>
           </div>
@@ -121,7 +121,7 @@ function AddLender({ kind, snap, act, onDone }: { kind: LenderKind; snap: Snapsh
       <div className="name"><Chip kind={kind} /><strong>{LENDER_NAMES[kind]}</strong></div>
       <LenderFields kind={kind} draft={draft} date={snap.date} askOwed onChange={(d) => { setNote(""); setDraft(d); }} />
       {note && <p className="problem" role="alert">{note}</p>}
-      <div className="pair">
+      <div className="pair" ref={intoView}>
         <button type="button" className="soft" disabled={busy} onClick={onDone}>Cancel</button>
         <button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Add"}</button>
       </div>
@@ -163,7 +163,7 @@ function LenderCard({ lender: l, snap, act }: { lender: Lender; snap: Snapshot; 
         <>
           <LenderFields kind={l.kind} draft={draft} date={l.dueOn && l.dueOn < snap.date ? l.dueOn : snap.date} askOwed onChange={(d) => { setNote(""); setDraft(d); }} />
           {note && <p className="problem" role="alert">{note}</p>}
-          <div className="pair">
+          <div className="pair" ref={intoView}>
             <button type="button" className="soft" disabled={busy} onClick={() => setMode("")}>Cancel</button>
             <button type="button" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</button>
           </div>
@@ -178,7 +178,7 @@ function LenderCard({ lender: l, snap, act }: { lender: Lender; snap: Snapshot; 
       {mode === "sure" && (
         <>
           <p>Remove {l.name}? Its repayments, and any money it added to a plan, are removed too.</p>
-          <div className="pair">
+          <div className="pair" ref={intoView}>
             <button type="button" className="soft" disabled={busy} onClick={() => setMode("")}>Keep it</button>
             <button type="button" disabled={busy} onClick={() => run((s) => s.removeLender(l.id))}>Remove</button>
           </div>

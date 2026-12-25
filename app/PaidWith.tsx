@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { calm } from "./useGlide";
 import { type Account, mainAccount, openAccounts, type Paid } from "@/lib/accounts";
 import type { Lender } from "@/lib/borrow";
 import { cardsOf } from "@/lib/save";
@@ -30,6 +31,9 @@ export function PaidWith({ ways, value, onChange, label = "Paid with" }: { ways:
   );
 }
 
+/** Give this to the buttons of anything that opens. Safari's floating bar covers the bottom of the page and takes the taps there. */
+export const intoView = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
+
 /** "Mark as paid" for a bill, or "Mark as received" for an income. Asks which account only when there is a choice. */
 export function Settle({ snap, name, received, onSave }: { snap: Snapshot; name: string; received?: boolean; onSave: (paid: Paid) => Promise<unknown> }) {
   const ways = received ? { accounts: openAccounts(snap.accounts), cards: [] } : waysOf(snap);
@@ -40,7 +44,7 @@ export function Settle({ snap, name, received, onSave }: { snap: Snapshot; name:
   const start = { lenderId: null, accountId: mainAccount(snap.accounts) };
   if (!paid) return <button type="button" className="quiet small" disabled={busy} aria-label={`Mark ${name} as ${verb}`} onClick={() => (received ? ways.accounts.length > 1 : anyWay(ways)) ? setPaid(start) : save(start)}>Mark as {verb}</button>;
   return (
-    <span className="settle">
+    <span className="settle" ref={intoView}>
       {received
         ? <label>Into<select value={paid.accountId ?? ""} onChange={(e) => setPaid({ lenderId: null, accountId: e.target.value })}>{ways.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
         : <PaidWith ways={ways} value={paid} onChange={setPaid} label="Paid from" />}

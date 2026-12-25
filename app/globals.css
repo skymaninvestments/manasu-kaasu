@@ -31,6 +31,8 @@ input[type="date"] { appearance: none; display: block; }
 input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 @supports (-webkit-touch-callout: none) { input.empty::before { content: "Choose"; color: var(--soft); } }
 :focus-visible { outline: 3px solid #2f6fb0; outline-offset: 2px; }
+/* Inside the box, so it never covers the name above it. */
+input:focus-visible, select:focus-visible { outline-width: 2px; outline-offset: -2px; }
 .soft { background: #f3e4de; color: var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; }
 button.small { min-height: 2rem; padding: 0; font-size: 0.85rem; display: block; }
 .icon { background: transparent; color: var(--soft); padding: 0; width: var(--control); display: grid; place-items: center; }
@@ -81,6 +83,11 @@ button.pick.wide { width: 100%; flex-wrap: nowrap; }
 .chips [aria-pressed="true"] { background: #cecbf6; color: #26215c; }
 .plus { color: var(--green); }
 .settle { display: grid; gap: 0.5rem; margin-top: 0.4rem; }
+.settle, .pair { scroll-margin: 5rem 0 6.5rem; }
+/* While choosing the account: name and amount on one line, the choice below them at full width. */
+.line:has(.settle) > :first-child { display: contents; }
+.line > :first-child > .settle { order: 1; flex: 1 1 100%; }
+.line:has(.settle) > .end { margin-left: auto; }
 .next { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.4rem; margin-top: -0.75rem; }
 .next .status { margin: 0; }
 a.due { background: #e6f1fb; color: #0c447c; }
