@@ -1,5 +1,6 @@
 import { type FamilyRequest, Friendly, type Line, type Member, type Purchase, type Snapshot, type Store } from "./store";
-import { plus, sum, today, zero } from "./money";
+import type { Lender } from "./borrow";
+import { noCash, plus, sum, today, zero } from "./money";
 import { CATEGORIES } from "./items";
 
 /** A made-up family that lives only in this tab, so anyone can try the app without an account. */
@@ -12,8 +13,9 @@ export function sampleStore(): Store {
   const member: Member = { id: "sample-member", name: "Divya", role: "member" };
   let viewer = head.id;
   const bills: Line[] = [["Rent", 18000], ["EMI", 6000], ["School fees", 4000]].map(([label, amount]) => ({ id: id(), label: String(label), amount: Number(amount) }));
-  const bought = (label: string, amount: number, category: Purchase["category"], feeling: Purchase["feeling"], days: number, by = head, billId: string | null = null): Purchase =>
-    ({ id: id(), userId: by.id, label, amount, category, feeling, date: ago(days), billId });
+  const card: Lender = { id: id(), kind: "card", name: "Credit card", statementDay: 15, dueDay: 5, owed: 0, emi: null, dueOn: null, finished: false };
+  const bought = (label: string, amount: number, category: Purchase["category"], feeling: Purchase["feeling"], days: number, by = head, billId: string | null = null, lenderId: string | null = null): Purchase =>
+    ({ id: id(), userId: by.id, label, amount, category, feeling, date: ago(days), billId, lenderId, nextStatement: false });
   const data: Snapshot = {
     date, me: head,
     family: { id: "sample", name: "Sample family" },
@@ -25,12 +27,13 @@ export function sampleStore(): Store {
     savingsGoal: 7000,
     budgets: { food: 6000, transport: 4000, groceries: 9000, shopping: 2000, fun: 1000, bills_other: 0 },
     limits: zero(), spent: zero(), bills, invites: [],
+    cash: noCash(), lenders: [card], topUps: [], repayments: [], cardBuys: [],
     purchases: [
       bought("Auto", 120, "transport", "calm", 0, member),
       bought("Swiggy", 450, "food", "tired", 1, partner),
       bought("Vegetables", 850, "groceries", null, 2),
       bought("Movie", 600, "fun", "happy", 4, member),
-      bought("Petrol", 1500, "transport", null, 6, partner),
+      bought("Petrol", 1500, "transport", null, 6, partner, null, card.id),
       bought("Rent", 18000, "bills_other", null, 20, head, bills[0].id),
     ],
     requests: [
@@ -54,13 +57,19 @@ export function sampleStore(): Store {
       const extra = zero();
       for (const r of data.requests) if (r.status === "accepted") extra[r.category] = sum([extra[r.category], r.amount]);
       data.limits = plus(data.budgets, extra);
+      const onCard = data.purchases.filter((p) => p.lenderId);
+      data.cardBuys = onCard.map((p) => ({ id: p.id, lenderId: p.lenderId!, amount: p.amount, date: p.date, nextStatement: p.nextStatement }));
+      data.cash = {
+        cardPlanned: sum(data.topUps.filter((t) => t.source === "card").map((t) => t.amount)), cardSpent: sum(onCard.map((p) => p.amount)),
+        fromPurse: sum(data.repayments.map((r) => r.fromPurse)), added: sum(data.topUps.filter((t) => t.intoPurse).map((t) => t.amount)),
+      };
       data.me = data.members.find((m) => m.id === viewer)!;
       const seen = structuredClone(data);
       if (data.me.role !== "head") seen.invites = [];
       if (data.me.role !== "member") return seen;
       // What the database would hide from a Member.
       const own = (x: { userId: string }) => x.userId === viewer;
-      return { ...seen, income: [], savingsGoal: 0, bills: [], purchases: seen.purchases.filter(own), requests: seen.requests.filter(own) };
+      return { ...seen, income: [], savingsGoal: 0, bills: [], purchases: seen.purchases.filter(own), requests: seen.requests.filter(own), lenders: [], topUps: [], repayments: [], cardBuys: [] };
     },
     async createFamily() {},
     async joinFamily() {},
@@ -102,5 +111,25 @@ export function sampleStore(): Store {
       drop(data.bills, key);
       for (const p of data.purchases) if (p.billId === key) p.billId = null;
     },
+    async addMoney(lenders, sources) {
+      if (sources.some((s) => data.topUps.some((t) => t.id === s.id)) || lenders.some((l) => data.lenders.some((x) => x.id === l.id))) return;
+      data.lenders.push(...lenders.map((l) => ({ ...l, finished: false })));
+      data.topUps.push(...sources);
+    },
+    async removeTopUp(t) {
+      drop(data.topUps, t.id);
+      if (t.source !== "loan" && t.source !== "person") return;
+      data.lenders = data.lenders.filter((l) => l.id !== t.lenderId);
+      data.repayments = data.repayments.filter((r) => r.lenderId !== t.lenderId);
+    },
+    async editLender(lender) { edit(data.lenders, lender.id, lender); },
+    async removeLender(key) {
+      if (data.purchases.some((p) => p.lenderId === key)) throw new Friendly("This card has purchases on it. Change how those were paid first, or stop using the card instead.");
+      data.lenders = data.lenders.filter((l) => l.id !== key);
+      data.topUps = data.topUps.filter((t) => t.lenderId !== key);
+      data.repayments = data.repayments.filter((r) => r.lenderId !== key);
+    },
+    async addRepayment(r) { if (!data.repayments.some((x) => x.id === r.id)) data.repayments.unshift({ ...r, paidOn: date }); },
+    async removeRepayment(key) { drop(data.repayments, key); },
   };
 }

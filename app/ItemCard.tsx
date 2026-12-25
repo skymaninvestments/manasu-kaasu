@@ -1,9 +1,12 @@
 import { CATEGORIES, CATEGORY_NAMES, FEELINGS, KINDS, KIND_NAMES, type Category, type Feeling, type Item, type Kind } from "@/lib/items";
+import type { Lender } from "@/lib/borrow";
 import { readAmount } from "@/lib/money";
 
-type Props = { item: Item; index: number; only?: Kind; effect: string | null; onChange: (item: Item) => void; onRemove: () => void; forName: string; /** Only for a request made by someone who may ask for others. */ onForName?: (name: string) => void };
+type Props = { item: Item; index: number; only?: Kind; effect: string | null; onChange: (item: Item) => void; onRemove: () => void; forName: string; /** Only for a request made by someone who may ask for others. */ onForName?: (name: string) => void; cards: Lender[]; /** The sentence mentioned a card, so show plainly what each thing was paid with. */ saidCard: boolean; lenderId: string | null; onLender: (id: string | null) => void };
 
-export function ItemCard({ item, index, only, effect, onChange, onRemove, forName, onForName }: Props) {
+export function ItemCard({ item, index, only, effect, onChange, onRemove, forName, onForName, cards, saidCard, lenderId, onLender }: Props) {
+  const buys = item.kind === "purchase" || item.kind === "ask";
+  const paidWith = buys && cards.length > 0 && <PaidWith cards={cards} value={lenderId} onChange={onLender} />;
   const name = item.label || `Item ${index + 1}`;
   return (
     <li className={`card tint-${item.category}`}>
@@ -30,10 +33,11 @@ export function ItemCard({ item, index, only, effect, onChange, onRemove, forNam
           </label>
         )}
         {onForName && <label>For someone else?<input maxLength={40} value={forName} placeholder="Their name" onChange={(e) => onForName(e.target.value)} /></label>}
+        {saidCard && paidWith}
       </div>
       {!only && (
         <details>
-          <summary>{[KIND_NAMES[item.kind], item.feeling].filter(Boolean).join(" · ")}<span className="more">Change</span></summary>
+          <summary>{[KIND_NAMES[item.kind], item.feeling, !saidCard && buys && cards.find((c) => c.id === lenderId)?.name].filter(Boolean).join(" · ")}<span className="more">Change</span></summary>
           <div className="fields">
             <label>
               Type
@@ -42,6 +46,7 @@ export function ItemCard({ item, index, only, effect, onChange, onRemove, forNam
               </select>
             </label>
             <FeelingField value={item.feeling} onChange={(feeling) => onChange({ ...item, feeling })} />
+            {!saidCard && paidWith}
           </div>
         </details>
       )}
@@ -57,6 +62,18 @@ export function FeelingField({ value, onChange }: { value: Feeling | null; onCha
       <select value={value ?? ""} onChange={(e) => onChange((e.target.value || null) as Feeling | null)}>
         <option value="">Not said</option>
         {FEELINGS.map((f) => <option key={f} value={f}>{f[0].toUpperCase() + f.slice(1)}</option>)}
+      </select>
+    </label>
+  );
+}
+
+export function PaidWith({ cards, value, onChange }: { cards: Lender[]; value: string | null; onChange: (id: string | null) => void }) {
+  return (
+    <label>
+      Paid with
+      <select value={value ?? ""} onChange={(e) => onChange(e.target.value || null)}>
+        <option value="">Wallet</option>
+        {cards.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
       </select>
     </label>
   );

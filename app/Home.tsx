@@ -1,8 +1,9 @@
 import { IconCalendarDollar, IconMessageQuestion } from "@tabler/icons-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CATEGORIES, CATEGORY_NAMES, type Category } from "@/lib/items";
-import { fullness, monthSoFar, rupees, sum, zero } from "@/lib/money";
+import { dayMonth, fullness, rupees, sum, zero } from "@/lib/money";
 import { saveRows } from "@/lib/save";
+import { duesOf, purseOf } from "@/lib/snap";
 import type { Purchase, Snapshot } from "@/lib/store";
 import { BasketIcon, MoodIcon } from "./icons";
 import type { Act } from "./page";
@@ -11,8 +12,11 @@ import { Speak } from "./Speak";
 import { calm, useGlide } from "./useGlide";
 
 export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
-  const month = monthSoFar(snap.limits, snap.spent, snap.date);
+  const month = purseOf(snap);
   const waiting = snap.requests.filter((r) => r.status === "waiting").length;
+  const due = duesOf(snap).find((d) => d.left > 0); // Earliest first, so one that was missed comes before the next.
+  const head = snap.me.role === "head";
+  const heads = snap.members.filter((m) => m.role === "head").map((m) => m.name).join(" or ");
   const [coins, setCoins] = useState<Purchase[]>([]);
   const clasp = useRef<SVGGElement>(null);
   const baskets = useRef<Partial<Record<Category, HTMLElement | null>>>({});
@@ -31,7 +35,13 @@ export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
         </a>
         <a className="round" href="#plan" aria-label="Monthly plan"><IconCalendarDollar size={24} stroke={1.75} aria-hidden /></a>
       </header>
-      <Purse month={month} budget={sum(Object.values(snap.limits))} clasp={clasp} canPlan={snap.me.role === "head"} />
+      <Purse month={month} budget={sum(Object.values(snap.limits))} clasp={clasp} canPlan={head} />
+      {(month.left < 0 || due) && (
+        <div className="next">
+          {month.left < 0 && (head ? <a className="status unplanned" href="#money/wallet">Where will this money come from?</a> : <span className="note">Ask {heads} before you spend more</span>)}
+          {due && <a className="status due" href="#repay">{due.dueOn < snap.date ? `${rupees(due.left)} was due ${dayMonth(due.dueOn)}` : `Pay back ${rupees(due.left)} by ${dayMonth(due.dueOn)}`}</a>}
+        </div>
+      )}
       <ul className="baskets">
         {CATEGORIES.map((c) => (
           <li key={c}>

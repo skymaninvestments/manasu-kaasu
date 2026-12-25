@@ -42,9 +42,14 @@ export type Month = { left: number; status: Status; safePerDay: number; basketLe
 /** A little over an even pace is normal, such as a big grocery trip on the 1st. */
 const CUSHION = 0.1;
 
-export function monthSoFar(budgets: Amounts, spent: Amounts, date: string): Month {
+/** Money that moved outside the baskets this month. */
+export type Cash = { cardPlanned: number; cardSpent: number; /** Repayments the plan had not set aside. */ fromPurse: number; /** Brought in to cover overspending. */ added: number };
+export const noCash = (): Cash => ({ cardPlanned: 0, cardSpent: 0, fromPurse: 0, added: 0 });
+
+export function monthSoFar(budgets: Amounts, spent: Amounts, date: string, cash: Cash = noCash()): Month {
   const budget = total(budgets);
-  const left = sum([budget, -total(spent)]);
+  // A card purchase fills its basket but leaves the purse alone. The part planned on a card was never in the purse.
+  const left = sum([budget, -total(spent), cash.cardSpent, -cash.cardPlanned, -cash.fromPurse, cash.added]);
   const basketLeft = zero();
   for (const c of CATEGORIES) basketLeft[c] = sum([budgets[c], -spent[c]]);
 
@@ -53,7 +58,10 @@ export function monthSoFar(budgets: Amounts, spent: Amounts, date: string): Mont
   const days = daysInMonth(date);
   const everydayBudget = total(budgets, EVERYDAY);
   const everydaySpent = total(spent, EVERYDAY);
-  const free = sum([everydayBudget, -everydaySpent, Math.min(0, basketLeft.bills_other)]);
+  const free = Math.min(
+    sum([everydayBudget, -everydaySpent, Math.min(0, basketLeft.bills_other)]),
+    sum([left, -Math.max(0, basketLeft.bills_other)]), // Never more than the purse really holds.
+  );
   const safePerDay = Math.max(0, Math.floor(free / (days - day + 1)));
 
   const status: Status =
@@ -74,3 +82,7 @@ export function readAmount(text: string): number | null {
   const n = Math.round(Number(clean) * 100) / 100;
   return n <= 100_000_000 ? n : null;
 }
+
+export const monthName = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-IN", { month: "long", timeZone: "UTC" });
+/** 5 Feb */
+export const dayMonth = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });

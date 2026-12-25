@@ -9,7 +9,9 @@ import { Family, ROLE_NAMES } from "./Family";
 import { FamilySetup } from "./FamilySetup";
 import { Home } from "./Home";
 import { Login } from "./Login";
+import { Money } from "./Money";
 import { Plan } from "./Plan";
+import { Repay } from "./Repay";
 import { Requests } from "./Requests";
 import { Spending } from "./Spending";
 
@@ -151,6 +153,8 @@ export default function App() {
       {screen === "plan" ? <Plan key={snap.me.id} snap={snap} act={act} onLeave={leave} />
         : screen === "spending" ? <Spending snap={snap} act={act} basket={basket} />
         : screen === "requests" ? <Requests key={snap.me.id} snap={snap} act={act} />
+        : screen === "money" && snap.me.role === "head" ? <Money key={detail} snap={snap} act={act} forPurse={detail === "wallet"} />
+        : screen === "repay" && snap.me.role !== "member" ? <Repay snap={snap} act={act} />
         : screen === "family" ? <Family snap={snap} act={act} sample={sample !== null} />
         : <Home key={snap.me.id} snap={snap} act={act} />}
       {alert && <div className="toast">{alert}</div>}

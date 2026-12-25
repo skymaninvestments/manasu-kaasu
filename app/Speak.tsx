@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { sendAudio, sendText } from "@/lib/api";
 import { CATEGORY_NAMES, ownFeelings, type Heard, type Item, type Kind } from "@/lib/items";
 import { rupees, sum } from "@/lib/money";
-import { blocker, type Row } from "@/lib/save";
+import { blocker, cardsOf, ownKind, type Row, saysCard, spokenCard } from "@/lib/save";
 import { answerFor, langOf } from "@/lib/say";
 import type { Snapshot } from "@/lib/store";
 import { useRecorder } from "@/lib/useRecorder";
@@ -34,7 +34,8 @@ export function Speak({ snap, left, only, hint, onSave }: Props) {
 
   // iPhones open the keyboard only if the box is focused within the tap itself.
   function openTyping() { flushSync(() => setTyping(true)); textBox.current?.focus(); }
-  const show = (items: Item[]) => setRows(items.map((item) => ({ id: crypto.randomUUID(), item })));
+  const cards = cardsOf(snap);
+  const show = (items: Item[], sentence = "") => setRows(items.map((item) => ({ id: crypto.randomUUID(), item, lenderId: spokenCard(sentence, snap) })));
   function clear() { setSaid(null); setRows([]); setProblem(""); setAloud(false); }
 
   async function run(job: Promise<Heard>, spoken = false) {
@@ -44,9 +45,9 @@ export function Speak({ snap, left, only, hint, onSave }: Props) {
       const heard = await job;
       const lang = spoken ? langOf(heard.language) : null;
       if (lang) saveLang(lang); // Answer in the language of the question.
-      const items = ownFeelings(heard).map((item) => ({ ...item, kind: only ?? item.kind }));
+      const items = ownFeelings(heard).map((item) => ({ ...item, kind: only ?? ownKind(item.kind, heard.transcript, snap.me.role) }));
       setSaid(heard.transcript);
-      show(items);
+      show(items, heard.transcript);
       setAloud(spoken && items.every((i) => i.amount !== null));
       setText("");
     } catch (e) {
@@ -72,12 +73,16 @@ export function Speak({ snap, left, only, hint, onSave }: Props) {
   const asking = rows.length > 0 && rows.every((r) => r.item.kind === "request");
   const costs = rows.filter((r) => r.item.kind === "purchase" || r.item.kind === "ask");
   const answer = buying && rows.every((r) => r.item.amount !== null)
-    ? answerFor(rows.map(({ item }) => ({ category: item.category, amount: item.amount! })), snap.limits, snap.spent, left) : null;
-  const effect = (item: Item) => {
+    ? answerFor(rows.map(({ item, lenderId }) => ({ category: item.category, amount: item.amount!, byCard: !!lenderId })), snap.limits, snap.spent, left) : null;
+  const heads = snap.members.filter((m) => m.role === "head").map((m) => m.name).join(" or ");
+  // Someone else decides where more money comes from.
+  const askHead = snap.me.role !== "head" && costs.length > 0 && sum([left, ...costs.filter((r) => !r.lenderId).map((r) => -(r.item.amount ?? 0))]) < 0;
+  const noCard = said && saysCard(said) && cards.length === 0 && costs.length > 0 && snap.me.role !== "member";
+  const effect = (item: Item, byCard: boolean) => {
     // One question is answered in full below its card.
     if (item.kind !== "ask" || item.amount === null || (answer && rows.length === 1)) return null;
     const basket = sum([snap.limits[item.category], -snap.spent[item.category], -item.amount]);
-    const wallet = sum([left, -item.amount]);
+    const wallet = byCard ? left : sum([left, -item.amount]);
     const tell = (n: number, where: string) => (n < 0 ? `${rupees(-n)} over in ${where}` : `${rupees(n)} left in ${where}`);
     return `If you buy it: ${tell(basket, CATEGORY_NAMES[item.category])}, ${tell(wallet, "the wallet")}.`;
   };
@@ -106,8 +111,9 @@ export function Speak({ snap, left, only, hint, onSave }: Props) {
       {rows.length > 0 && (
         <>
           <ul className="cards">
-            {rows.map(({ id, item, forName }, i) => (
-              <ItemCard key={id} item={item} index={i} only={only} effect={effect(item)}
+            {rows.map(({ id, item, forName, lenderId }, i) => (
+              <ItemCard key={id} item={item} index={i} only={only} effect={effect(item, !!lenderId)}
+                cards={cards} saidCard={!!said && saysCard(said)} lenderId={lenderId ?? null} onLender={(card) => { setAloud(false); setRows((all) => all.map((r) => (r.id === id ? { ...r, lenderId: card } : r))); }}
                 onChange={(next) => { setAloud(false); setRows((all) => all.map((r) => (r.id === id ? { ...r, item: next } : r))); }}
                 forName={forName ?? ""}
                 onForName={item.kind === "request" && snap.me.role !== "member" ? (name) => setRows((all) => all.map((r) => (r.id === id ? { ...r, forName: name } : r))) : undefined}
@@ -116,6 +122,8 @@ export function Speak({ snap, left, only, hint, onSave }: Props) {
           </ul>
           {costs.length > 1 && <p className="total">In total: {rupees(sum(costs.map((r) => r.item.amount ?? 0)))}</p>}
           {answer && <Listen say={answer} auto={aloud} />}
+          {askHead && <p className="effect short">This is more than the wallet has. Ask {heads} first.</p>}
+          {noCard && <p className="note">This will come out of the wallet. To pay by card instead, {snap.me.role === "head" ? <a href="#repay">add your card</a> : `ask ${heads} to add the card`} first.</p>}
           {stop && <p className="note" role="status">{stop}</p>}
           <div className="pair" ref={confirmBox}>
             <button type="button" className="soft" disabled={saving} onClick={clear}>{buying ? "Skip" : "Cancel"}</button>

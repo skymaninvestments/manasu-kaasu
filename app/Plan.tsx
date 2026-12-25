@@ -1,12 +1,15 @@
 import { IconArrowLeft, IconChevronRight, IconPigMoney, IconPlus, IconX } from "@tabler/icons-react";
 import { type FormEvent, useState } from "react";
 import { CATEGORIES, CATEGORY_NAMES, type Category } from "@/lib/items";
-import { EVERYDAY, leftToAllocate, monthSoFar, readAmount, rupees, sum } from "@/lib/money";
+import { broughtIn, dueThisMonth, nextDue, owedInAll, planLeft } from "@/lib/borrow";
+import { dayMonth, EVERYDAY, monthName, readAmount, rupees, sum } from "@/lib/money";
 import { saveRows } from "@/lib/save";
+import { duesOf, purseOf } from "@/lib/snap";
 import type { Line, Member, Snapshot } from "@/lib/store";
 import { ROLE_NAMES } from "./Family";
 import { BasketIcon } from "./icons";
 import { Listen } from "./Listen";
+import { SAVINGS_NAMES, SOURCE_NAMES } from "./Money";
 import { MoneyField } from "./MoneyField";
 import type { Act } from "./page";
 import { Speak } from "./Speak";
@@ -30,8 +33,14 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
   const goal = now("goal", snap.savingsGoal);
   const income = snap.income.map((i) => now(i.id, i.amount));
   const earned = sum(income);
-  const left = leftToAllocate(income, withRequests, goal);
-  const month = new Date(`${snap.date}T00:00:00Z`).toLocaleDateString("en-IN", { month: "long", timeZone: "UTC" });
+  const dues = duesOf(snap);
+  const due = dueThisMonth(dues, snap.date);
+  const next = nextDue(dues, snap.date);
+  const extraMoney = broughtIn({ goal, topUps: snap.topUps });
+  const owed = owedInAll(snap);
+  const left = planLeft({ income, limits: withRequests, goal, topUps: snap.topUps, due });
+  const month = monthName(snap.date);
+  const share = (n: number) => ({ width: `${(n / Math.max(1, sum([earned, extraMoney]), sum([earned, extraMoney, -left]))) * 100}%` });
 
   return (
     <>
@@ -40,16 +49,17 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
         <h1>{month} plan</h1>
         <span className="tag">{ROLE_NAMES[snap.me.role]}</span>
       </header>
-      {seesAll && <Hero left={left} earned={earned} />}
-      {seesAll && (earned > 0 || left < 0) && <Listen say={{ type: "month", left, waiting: snap.requests.filter((r) => r.status === "waiting").length }} />}
+      {seesAll && <Hero left={left} earned={earned} extra={extraMoney} head={head} />}
+      {seesAll && (earned > 0 || left < 0) && <Listen say={{ type: "month", left, waiting: snap.requests.filter((r) => r.status === "waiting").length, next: next && { amount: next.left, date: next.dueOn } }} />}
       {seesAll && (
         <div className="split" aria-hidden="true">
-          {CATEGORIES.map((c) => <span key={c} className={`c-${c}`} style={{ width: `${(withRequests[c] / Math.max(1, earned, earned - left)) * 100}%` }} />)}
-          <span className="c-save" style={{ width: `${(goal / Math.max(1, earned, earned - left)) * 100}%` }} />
+          {CATEGORIES.map((c) => <span key={c} className={`c-${c}`} style={share(withRequests[c])} />)}
+          <span className="s-card" style={share(due)} />
+          <span className="c-save" style={share(goal)} />
         </div>
       )}
       {head && (
-        <Speak snap={snap} left={monthSoFar(snap.limits, snap.spent, snap.date).left} only="budget" hint="Tap and fill a basket: “Groceries 8,000”"
+        <Speak snap={snap} left={purseOf(snap).left} only="budget" hint="Tap and fill a basket: “Groceries 8,000”"
           onSave={(rows, said) => act((s) => saveRows(s, rows, snap, said))} />
       )}
 
@@ -72,6 +82,26 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
           })}
           <AddLine button="Add income" placeholder="Salary" people={head ? snap.members.filter((m) => m.role !== "member") : [snap.me]}
             onAdd={(label, amount, userId) => act((s) => s.addIncome(userId, label, amount))} />
+        </section>
+      )}
+
+      {seesAll && snap.topUps.length > 0 && (
+        <section className="card stack">
+          <h2>Extra money this month</h2>
+          {snap.topUps.map((t) => {
+            const name = t.takenFrom ? SAVINGS_NAMES[t.takenFrom] : snap.lenders.find((l) => l.id === t.lenderId)?.name ?? SOURCE_NAMES[t.source];
+            const about = [t.takenFrom && "Taken from past savings", t.source === "card" && "Planned on the card", (t.source === "loan" || t.source === "person") && "Borrowed", t.intoPurse && "Covered overspending"].filter(Boolean).join(" · ");
+            return (
+              <div className="line" key={t.id}>
+                <span>{name}{about && <span className="note block">{about}</span>}</span>
+                <span className="end">
+                  <span className="fixed">{rupees(t.amount)}</span>
+                  {/* Borrowed money that is already being paid back is changed under Repayments. */}
+                  {head && !(t.source !== "card" && snap.repayments.some((r) => r.lenderId === t.lenderId)) && <Remove name={name} onClick={() => act((s) => s.removeTopUp(t))} />}
+                </span>
+              </div>
+            );
+          })}
         </section>
       )}
 
@@ -103,6 +133,12 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
           </div>
         </section>
       )}
+      {seesAll && (
+        <a className="card line go" href="#repay">
+          <span><strong>Repayments</strong><span className="note block">{next ? `Next: ${rupees(next.left)} by ${dayMonth(next.dueOn)}` : owed ? `You owe ${rupees(owed)}` : "Cards, loans, family or friends"}</span></span>
+          {due > 0 && <span className="fixed">{rupees(due)}<span className="note block">this month</span></span>}<IconChevronRight size={20} stroke={1.75} aria-hidden />
+        </a>
+      )}
       <a className="card line go" href="#family">
         <span><strong>Family</strong><span className="note block">{snap.members.map((m) => m.name).join(", ")}</span></span>
         <span className="note">{head ? "Invite or change" : "See"}</span><IconChevronRight size={20} stroke={1.75} aria-hidden />
@@ -112,13 +148,14 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
   );
 }
 
-function Hero({ left, earned }: { left: number; earned: number }) {
+function Hero({ left, earned, extra, head }: { left: number; earned: number; extra: number; head: boolean }) {
   const shown = useGlide(Math.abs(left));
   return (
     <section className={`hero${left < 0 ? " short" : ""}`} aria-live="polite">
       <span>{left < 0 ? "Short by" : "Left to allocate"}</span>
       <strong>{rupees(shown)}</strong>
-      <span>{left < 0 ? "Lower a basket, a bill or the savings goal" : earned === 0 ? "Add your income to begin" : left === 0 ? "Every rupee has a place" : `from ${rupees(earned)} family income`}</span>
+      <span>{left < 0 ? (head ? "Lower an amount, or bring in more money" : "More is planned than you have") : earned === 0 ? "Add your income to begin" : left === 0 ? "Every rupee has a place" : `from ${rupees(earned)} income${extra ? ` and ${rupees(extra)} extra` : ""}`}</span>
+      {left < 0 && head && <a href="#money/plan">Where will this money come from?</a>}
     </section>
   );
 }
@@ -143,7 +180,7 @@ function Bill({ bill, snap, act, onDraft }: { bill: Line; snap: Snapshot; act: A
           <button type="button" className="quiet small" disabled={busy} aria-label={`Mark ${bill.label} as paid`}
             onClick={async () => {
               setBusy(true);
-              await act((s) => s.addPurchases([{ id: crypto.randomUUID(), label: bill.label, amount: bill.amount, category: "bills_other", feeling: null, date: snap.date, billId: bill.id }]));
+              await act((s) => s.addPurchases([{ id: crypto.randomUUID(), label: bill.label, amount: bill.amount, category: "bills_other", feeling: null, date: snap.date, billId: bill.id, lenderId: null, nextStatement: false }]));
               setBusy(false);
             }}>Mark as paid</button>
         )}

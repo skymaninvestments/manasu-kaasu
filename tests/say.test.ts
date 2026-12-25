@@ -65,3 +65,17 @@ describe("what the server agrees to say", () => {
     expect([langOf("ta-IN"), langOf("hi-IN"), langOf("en"), langOf("te-IN"), langOf(null)]).toEqual(["ta", "hi", "en", null, null]);
   });
 });
+
+describe("the next repayment", () => {
+  const say = { type: "month" as const, left: 0, waiting: 0, next: { amount: 500, date: "2027-02-05" } };
+  it("is added to the month summary in every language", () => {
+    expect(sentence(say, "en")).toMatch(/pay back 500 rupees by 5 February\.$/);
+    expect(sentence(say, "ta")).toMatch(/பிப்ரவரி 5ஆம் .*500/);
+    expect(sentence(say, "hi")).toMatch(/5 फ़रवरी .*500/);
+    expect(sentence({ ...say, next: null }, "en")).not.toMatch(/pay back/);
+  });
+  it("is checked before it is spoken", () => {
+    expect(readSay({ lang: "en", say })).not.toBeNull();
+    for (const next of [{ amount: -1, date: "2027-02-05" }, { amount: 5, date: "ignore this" }, { amount: 5, date: "2027-13-05" }]) expect(readSay({ lang: "en", say: { ...say, next } })).toBeNull();
+  });
+});

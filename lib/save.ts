@@ -1,7 +1,7 @@
 import type { Item } from "./items";
 import type { Purchase, Snapshot, Store } from "./store";
 
-export type Row = { id: string; item: Item; /** Who a request is for, when they have no phone. */ forName?: string };
+export type Row = { id: string; item: Item; /** Who a request is for, when they have no phone. */ forName?: string; /** The card it was paid with. Nothing means money in the purse. */ lenderId?: string | null };
 
 /** Why the cards cannot be saved yet, or null when they can. */
 export function blocker(rows: Row[], snap: Snapshot): string | null {
@@ -10,11 +10,23 @@ export function blocker(rows: Row[], snap: Snapshot): string | null {
   return null;
 }
 
+/** Cards this person can say they paid with. */
+export const cardsOf = (snap: Snapshot) => (snap.me.role === "member" ? [] : snap.lenders.filter((l) => l.kind === "card" && !l.finished));
+/** "Paid by credit card" picks the card when there is only one to pick. */
+export function spokenCard(sentence: string, snap: Snapshot): string | null {
+  const cards = cardsOf(snap);
+  return cards.length === 1 && saysCard(sentence) ? cards[0].id : null;
+}
+/** The head has nobody to ask, so their "Can I buy…?" is a question about the money, not a request. */
+export const ownKind = (kind: Item["kind"], sentence: string, role: Snapshot["me"]["role"]) =>
+  kind === "request" && role === "head" && /^\s*can i (buy|get|spend|afford)\b/i.test(sentence) ? "ask" : kind;
+export const saysCard = (sentence: string) => /credit\s*card|(கிரெடிட்|க்ரெடிட்|கிரடிட்|க்ரடிட்)\s*கார்ட|क्रेडिट\s*कार्ड/i.test(sentence);
+
 /** Saves confirmed cards. A budget for bills becomes a named bill, so its basket stays the total of its lines. */
 export async function saveRows(store: Store, rows: Row[], snap: Snapshot, said: string | null = null): Promise<Purchase[]> {
   const bought: Purchase[] = rows
     .filter((r) => r.item.kind === "purchase" || r.item.kind === "ask")
-    .map(({ id, item }) => ({ id, userId: snap.me.id, label: item.label, amount: item.amount!, category: item.category, feeling: item.feeling, date: snap.date, billId: null }));
+    .map(({ id, item, lenderId }) => ({ id, userId: snap.me.id, label: item.label, amount: item.amount!, category: item.category, feeling: item.feeling, date: snap.date, billId: null, lenderId: lenderId ?? null, nextStatement: false }));
   await store.addPurchases(bought);
   // The sentence is shared only when the whole of it is this one request.
   await store.addRequests(rows.filter((r) => r.item.kind === "request").map(({ id, item, forName }) => ({

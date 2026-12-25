@@ -1,8 +1,9 @@
 import { IconArrowLeft } from "@tabler/icons-react";
 import { useState } from "react";
 import { CATEGORY_NAMES } from "@/lib/items";
-import { leftToAllocate, monthSoFar, rupees, sum } from "@/lib/money";
+import { rupees, sum } from "@/lib/money";
 import { saveRows } from "@/lib/save";
+import { leftInPlan, purseOf } from "@/lib/snap";
 import type { Decision, FamilyRequest, Snapshot } from "@/lib/store";
 import { BasketIcon } from "./icons";
 import type { Act } from "./page";
@@ -14,15 +15,15 @@ export function Requests({ snap, act }: { snap: Snapshot; act: Act }) {
   const seesPlan = snap.me.role !== "member";
   const waiting = snap.requests.filter((r) => r.status === "waiting");
   const answered = snap.requests.filter((r) => r.status !== "waiting").reverse();
-  const left = leftToAllocate(snap.income.map((i) => i.amount), snap.limits, snap.savingsGoal);
+  const left = leftInPlan(snap);
   return (
     <>
       <header className="bar">
         <a className="round" href="#" aria-label="Back to home"><IconArrowLeft size={24} stroke={1.75} aria-hidden /></a>
         <h1>Requests</h1>
       </header>
-      {seesPlan && <Left left={left} asked={sum(waiting.map((r) => r.amount))} count={waiting.length} />}
-      <Speak snap={snap} left={monthSoFar(snap.limits, snap.spent, snap.date).left} only="request" hint="Tap and ask: “New shoes, 2,000”"
+      {seesPlan && <Left left={left} asked={sum(waiting.map((r) => r.amount))} count={waiting.length} head={snap.me.role === "head"} />}
+      <Speak snap={snap} left={purseOf(snap).left} only="request" hint="Tap and ask: “New shoes, 2,000”"
         onSave={(rows, said) => act((s) => saveRows(s, rows, snap, said))} />
       <section className="stack" aria-live="polite">
         <h2>Waiting</h2>
@@ -39,7 +40,7 @@ export function Requests({ snap, act }: { snap: Snapshot; act: Act }) {
   );
 }
 
-function Left({ left, asked, count }: { left: number; asked: number; count: number }) {
+function Left({ left, asked, count, head }: { left: number; asked: number; count: number; head: boolean }) {
   const shown = useGlide(Math.abs(left));
   const after = sum([left, -asked]);
   return (
@@ -47,6 +48,7 @@ function Left({ left, asked, count }: { left: number; asked: number; count: numb
       <span>{left < 0 ? "Short by" : "Left to allocate"}</span>
       <strong>{rupees(shown)}</strong>
       {count > 1 && <span>If all {count} are accepted: {after < 0 ? `${rupees(-after)} short` : `${rupees(after)} left`}</span>}
+      {left < 0 && head && <a href="#money/plan">Where will this money come from?</a>}
     </section>
   );
 }
