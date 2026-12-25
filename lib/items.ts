@@ -75,3 +75,10 @@ export function readItems(raw: unknown): { items: Item[]; feeling: Feeling | nul
   }
   return { items, feeling: oneOf(FEELINGS, body.feeling) };
 }
+
+/** "Auto 120, coffee 40, Swiggy 450, so stressed" does not say which one was stressful, so none of them is marked. */
+export function ownFeelings({ items, feeling }: Pick<Heard, "items" | "feeling">): Item[] {
+  if (items.length === 1) return [{ ...items[0], feeling: items[0].feeling ?? feeling }];
+  const spread = items.every((i) => i.feeling === items[0].feeling);
+  return spread ? items.map((i) => ({ ...i, feeling: null })) : items;
+}

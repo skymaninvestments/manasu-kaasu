@@ -1,10 +1,10 @@
 import type { RecorderState } from "@/lib/useRecorder";
 
-type Props = { state: RecorderState; busy: boolean; onStart: () => void; onStop: () => void };
+type Props = { state: RecorderState; busy: boolean; hint?: string; onStart: () => void; onStop: () => void };
 
-export function MicButton({ state, busy, onStart, onStop }: Props) {
+export function MicButton({ state, busy, hint = "Tap and speak", onStart, onStop }: Props) {
   const recording = state === "recording";
-  const label = busy ? "Understanding" : recording ? "Tap when you're done" : "Tap and speak";
+  const label = busy ? "Understanding" : recording ? "Tap when you're done" : hint;
   return (
     <div className="mic-wrap">
       <button

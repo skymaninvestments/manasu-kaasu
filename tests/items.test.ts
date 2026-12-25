@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineAmount, readItems } from "../lib/items";
+import { lineAmount, ownFeelings, readItems } from "../lib/items";
 import phrases from "../lib/phrases.json";
 import { score, type Phrase } from "../lib/score";
 import { parseReply } from "../worker/sarvam";
@@ -21,6 +21,14 @@ describe("reading the AI's reply", () => {
   it("drops unknown types, and puts unknown categories in bills and other", () => {
     const out = readItems({ items: [{ ...item, kind: "delete_all" }, { ...item, category: "yacht" }, null], feeling: "x" });
     expect(out.items.map((i) => i.category)).toEqual(["bills_other"]);
+  });
+  it("keeps a feeling only when it is clear which purchase it belongs to", () => {
+    const feel = (...list: (string | null)[]) => list.map((feeling) => ({ ...item, amount: 1, feeling })) as never;
+    const after = (items: never, feeling: string | null) => ownFeelings({ items, feeling: feeling as never }).map((i) => i.feeling);
+    expect(after(feel(null), "sad")).toEqual(["sad"]);
+    expect(after(feel("stressed", "stressed"), "stressed")).toEqual([null, null]);
+    expect(after(feel("happy", "angry"), "angry")).toEqual(["happy", "angry"]);
+    expect(after(feel(), "sad")).toEqual([]);
   });
   it("accepts an empty list but not a missing one", () => {
     expect(readItems({ items: [], feeling: "stressed" })).toEqual({ items: [], feeling: "stressed" });

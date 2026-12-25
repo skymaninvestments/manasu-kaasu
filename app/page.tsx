@@ -1,82 +1,117 @@
 "use client";
 
-import { useState } from "react";
-import { sendAudio, sendText } from "@/lib/api";
-import type { Heard, Item } from "@/lib/items";
-import { useRecorder } from "@/lib/useRecorder";
-import { ItemCard } from "./ItemCard";
-import { MicButton } from "./MicButton";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { sampleStore } from "@/lib/sample";
+import { familyStore, Friendly, type Snapshot, type Store } from "@/lib/store";
+import { supabase } from "@/lib/supabase";
+import { CATEGORIES, type Category } from "@/lib/items";
+import { FamilySetup } from "./FamilySetup";
+import { Home } from "./Home";
+import { Login } from "./Login";
+import { Plan } from "./Plan";
+import { Spending } from "./Spending";
 
-const rupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2, minimumFractionDigits: 0 });
-type Row = { id: number; item: Item };
+/** Runs a change, reloads, then shows the result. `onSaved` runs in the same moment the new numbers appear. */
+export type Act = (change: (store: Store) => Promise<unknown>, onSaved?: () => void) => Promise<boolean>;
 
-export default function Speak() {
-  const [heard, setHeard] = useState<Heard | null>(null);
-  const [rows, setRows] = useState<Row[]>([]);
-  const [busy, setBusy] = useState(false);
+const message = (e: unknown) => (e instanceof Friendly ? e.message : "Something went wrong. Check your connection and try again.");
+
+/** The screen is kept in the address, so the phone's back button works. */
+function useScreen() {
+  const [hash, setHash] = useState("");
+  useEffect(() => {
+    const read = () => { setHash(location.hash.slice(1)); window.scrollTo(0, 0); };
+    read();
+    addEventListener("hashchange", read);
+    return () => removeEventListener("hashchange", read);
+  }, []);
+  return hash.split("/");
+}
+
+export default function App() {
+  const [userId, setUserId] = useState<string | null | undefined>(undefined);
+  const [sample, setSample] = useState<Store | null>(null);
+  const [snap, setSnap] = useState<Snapshot | null | undefined>(undefined);
   const [problem, setProblem] = useState("");
-  const [text, setText] = useState("");
+  const [screen, detail] = useScreen();
 
-  async function run(job: Promise<Heard>) {
-    setBusy(true);
+  useEffect(() => {
+    const { data } = supabase().auth.onAuthStateChange((_event, session) => setUserId(session?.user.id ?? null));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  const store = useMemo(() => sample ?? (userId ? familyStore(supabase(), userId) : null), [sample, userId]);
+  const current = useRef(store);
+
+  const refresh = useCallback(async (onSaved?: () => void) => {
+    if (!store) return;
+    const next = await store.load();
+    if (current.current !== store) return;
+    setSnap(next);
+    setProblem("");
+    onSaved?.();
+  }, [store]);
+
+  useEffect(() => {
+    current.current = store;
+    setSnap(undefined);
+    setProblem("");
+    const load = () => refresh().catch((e) => setProblem(message(e)));
+    load();
+    const back = () => document.visibilityState === "visible" && load();
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [store, refresh]);
+
+  const act: Act = async (change, onSaved) => {
+    if (!store) return false;
     setProblem("");
     try {
-      const result = await job;
-      setHeard(result);
-      setRows(result.items.map((item, id) => ({ id, item })));
-      setText("");
+      await change(store);
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : "Something went wrong. Please try again.");
-    } finally {
-      setBusy(false);
+      setProblem(message(e));
+      return false;
     }
+    try {
+      await refresh(onSaved);
+    } catch {
+      setProblem("Saved, but the screen could not be updated. Open the app again to see it.");
+    }
+    return true;
+  };
+
+  function leave() {
+    location.hash = "";
+    if (sample) setSample(null);
+    else supabase().auth.signOut({ scope: "local" });
   }
 
-  const mic = useRecorder((clip) => run(sendAudio(clip)), setProblem);
-  const spent = rows.filter((r) => r.item.kind === "purchase").reduce((sum, r) => sum + Math.round((r.item.amount ?? 0) * 100), 0) / 100;
+  const alert = problem && <p className="problem" role="alert">{problem}</p>;
+  if (!store) return userId === undefined ? <p role="status">Opening…</p> : <Login onSample={() => { location.hash = ""; setSample(sampleStore()); }} />;
+  if (snap === undefined) {
+    return (
+      <>
+        {alert || <p role="status">Opening your wallet…</p>}
+        {problem && <button type="button" onClick={() => { setProblem(""); refresh().catch((e) => setProblem(message(e))); }}>Try again</button>}
+        {problem && <button type="button" className="quiet" onClick={leave}>Sign out</button>}
+      </>
+    );
+  }
+  if (snap === null) return <>{alert}<FamilySetup act={act} onLeave={leave} /></>;
 
+  const basket = CATEGORIES.includes(detail as Category) ? (detail as Category) : null;
   return (
     <>
-      <header>
-        <h1>Ask My Wallet</h1>
-        <p className="tagline">The family budget you can talk to.</p>
-        <p>Say what you spent, need or plan. Tamil, Hindi, English or a mix.</p>
-      </header>
-
-      <MicButton state={mic.state} busy={busy} onStart={mic.start} onStop={mic.stop} />
-
-      <form
-        className="type-row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (text.trim()) run(sendText(text));
-        }}
-      >
-        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Or type: auto 120" aria-label="Type what you spent" />
-        <button type="submit" disabled={busy || !text.trim()}>Read it</button>
-      </form>
-
-      {problem && <p className="problem" role="alert">{problem}</p>}
-
-      {heard && (
-        <section aria-live="polite">
-          <p className="heard">“{heard.transcript}”</p>
-          {rows.length === 0 && <p>No amounts to add from that.</p>}
-          <ul className="cards">
-            {rows.map(({ id, item }, i) => (
-              <ItemCard
-                key={id}
-                item={item}
-                index={i}
-                onChange={(next) => setRows((all) => all.map((r) => (r.id === id ? { id, item: next } : r)))}
-                onRemove={() => setRows((all) => all.filter((r) => r.id !== id))}
-              />
-            ))}
-          </ul>
-          {spent > 0 && <p className="total">Spent in total: {rupees.format(spent)}</p>}
-        </section>
+      {sample && (
+        <p className="sample-bar">
+          <span>Sample family. Nothing is saved.</span>
+          <button type="button" className="quiet" onClick={leave}>Leave</button>
+        </p>
       )}
-      <p className="note">Your voice and words go to Sarvam to be understood. Nothing is saved yet.</p>
+      {screen === "plan" ? <Plan snap={snap} act={act} onLeave={leave} />
+        : screen === "spending" ? <Spending snap={snap} act={act} basket={basket} />
+        : <Home snap={snap} act={act} />}
+      {alert && <div className="toast">{alert}</div>}
     </>
   );
 }

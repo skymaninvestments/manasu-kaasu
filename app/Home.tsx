@@ -1,0 +1,103 @@
+import { IconCalendarDollar } from "@tabler/icons-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { CATEGORIES, CATEGORY_NAMES, type Category } from "@/lib/items";
+import { fullness, monthSoFar, rupees, sum, zero } from "@/lib/money";
+import { saveRows } from "@/lib/save";
+import type { Purchase, Snapshot } from "@/lib/store";
+import { BasketIcon, MoodIcon } from "./icons";
+import type { Act } from "./page";
+import { Purse } from "./Purse";
+import { Speak } from "./Speak";
+import { calm, useGlide } from "./useGlide";
+
+export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
+  const month = monthSoFar(snap.budgets, snap.spent, snap.date);
+  const [coins, setCoins] = useState<Purchase[]>([]);
+  const clasp = useRef<SVGGElement>(null);
+  const baskets = useRef<Partial<Record<Category, HTMLElement | null>>>({});
+
+  // A basket fills only when its coin lands. The purchase itself is already saved by then.
+  const flying = zero();
+  for (const c of coins) flying[c.category] = sum([flying[c.category], c.amount]);
+
+  return (
+    <>
+      <header className="bar">
+        <h1>Ask My Wallet</h1>
+        <a className="round" href="#plan" aria-label="Monthly plan"><IconCalendarDollar size={24} stroke={1.75} aria-hidden /></a>
+      </header>
+      <Purse month={month} budget={sum(Object.values(snap.budgets))} clasp={clasp} canPlan={snap.me.role === "head"} />
+      <ul className="baskets">
+        {CATEGORIES.map((c) => (
+          <li key={c}>
+            <Basket category={c} spent={sum([snap.spent[c], -flying[c]])} budget={snap.budgets[c]} at={(el) => { baskets.current[c] = el; }} />
+          </li>
+        ))}
+      </ul>
+      <Speak
+        snap={snap}
+        left={month.left}
+        hint="Tap and say what you spent"
+        onSave={(rows) => {
+          let bought: Purchase[] = [];
+          return act(async (s) => { bought = await saveRows(s, rows, snap); }, () => { if (!calm()) setCoins((all) => [...all, ...bought]); });
+        }}
+      />
+      {coins.map((coin, i) => (
+        <Coin key={coin.id} coin={coin} delay={i * 180} from={clasp.current} to={baskets.current[coin.category]}
+          onLand={() => setCoins((all) => all.filter((c) => c.id !== coin.id))} />
+      ))}
+    </>
+  );
+}
+
+function Basket({ category, spent, budget, at }: { category: Category; spent: number; budget: number; at: (el: HTMLElement | null) => void }) {
+  const shown = useGlide(spent);
+  const over = spent > budget;
+  const pot = useRef<HTMLSpanElement>(null);
+  const before = useRef(spent);
+  useEffect(() => {
+    if (spent > before.current && !calm()) pot.current?.animate([{ transform: "scale(1)" }, { transform: "scale(1.08, .94)" }, { transform: "scale(1)" }], 400);
+    before.current = spent;
+  }, [spent]);
+  return (
+    <a href={`#spending/${category}`} className={`basket c-${category}${over ? " over" : ""}`}>
+      <span className="pot" ref={(el) => { pot.current = el; at(el); }}>
+        <span className="handle" />
+        <span className="heap" />
+        <span className="body">
+          <span className="level" style={{ height: `${fullness(spent, budget) * 100}%` }} />
+          <BasketIcon of={category} size={38} />
+        </span>
+      </span>
+      <span className="basket-name">{CATEGORY_NAMES[category]}</span>
+      <strong>{rupees(shown)}</strong>
+      <span className="note">{over ? `${rupees(sum([spent, -budget]))} over` : `of ${rupees(budget)}`}</span>
+    </a>
+  );
+}
+
+function Coin({ coin, delay, from, to, onLand }: { coin: Purchase; delay: number; from: Element | null; to: Element | null | undefined; onLand: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const land = useRef(onLand);
+  useEffect(() => { land.current = onLand; });
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || !from || !to) return land.current();
+    from.scrollIntoView({ block: "nearest" });
+    const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+    const w = el.offsetWidth / 2, h = el.offsetHeight / 2;
+    const x0 = a.left + a.width / 2 - w, y0 = a.top + a.height / 2 - h, x1 = b.left + b.width / 2 - w, y1 = b.top + b.height / 2 - h;
+    const path = Array.from({ length: 21 }, (_, i) => {
+      const p = i / 20;
+      return { transform: `translate(${x0 + (x1 - x0) * p}px, ${Math.max(4, y0 + (y1 - y0) * p - 160 * p * (1 - p))}px) scale(${1.15 - 0.35 * p})`, opacity: p > 0.95 ? 0.3 : 1 };
+    });
+    const pop = from.animate([{ transform: "translateY(0)" }, { transform: "translateY(-10px)" }, { transform: "translateY(0)" }], { duration: 600, delay });
+    const flight = el.animate(path, { duration: 1100, delay, easing: "ease-in-out", fill: "both" });
+    flight.onfinish = () => land.current();
+    return () => { pop.cancel(); flight.cancel(); };
+    // A coin's path is set once, when it leaves the purse.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return <div ref={box} className={`coin c-${coin.category}`} aria-hidden="true">{coin.feeling && <MoodIcon of={coin.feeling} />}{rupees(coin.amount)}</div>;
+}
