@@ -56,8 +56,10 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
             return (
               <div className="line" key={i.id}>
                 <span>{name}</span>
-                {mine ? <MoneyField label={name} value={i.amount} onDraft={draft(i.id)} onSave={(amount) => act((s) => s.editIncome(i.id, { label: i.label, amount }))} /> : <span className="fixed">{rupees(i.amount)}</span>}
-                {mine && <Remove name={name} onClick={() => act((s) => s.removeIncome(i.id))} />}
+                <span className="end">
+                  {mine ? <MoneyField label={name} value={i.amount} onDraft={draft(i.id)} onSave={(amount) => act((s) => s.editIncome(i.id, { label: i.label, amount }))} /> : <span className="fixed">{rupees(i.amount)}</span>}
+                  {mine && <Remove name={name} onClick={() => act((s) => s.removeIncome(i.id))} />}
+                </span>
               </div>
             );
           })}
@@ -135,8 +137,10 @@ function Bill({ bill, snap, act, onDraft }: { bill: Line; snap: Snapshot; act: A
             }}>Mark as paid</button>
         )}
       </span>
-      {head ? <MoneyField label={bill.label} value={bill.amount} onDraft={onDraft} onSave={(amount) => act((s) => s.editBill(bill.id, { label: bill.label, amount }))} /> : <span className="fixed">{rupees(bill.amount)}</span>}
-      {head && <Remove name={bill.label} onClick={() => act((s) => s.removeBill(bill.id))} />}
+      <span className="end">
+        {head ? <MoneyField label={bill.label} value={bill.amount} onDraft={onDraft} onSave={(amount) => act((s) => s.editBill(bill.id, { label: bill.label, amount }))} /> : <span className="fixed">{rupees(bill.amount)}</span>}
+        {head && <Remove name={bill.label} onClick={() => act((s) => s.removeBill(bill.id))} />}
+      </span>
     </div>
   );
 }
