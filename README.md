@@ -2,33 +2,109 @@
 
 **The family budget you can talk to,** in Tamil, Hindi and English.
 
-[Open the app](https://askmywallet.com) (`manasu-kaasu` is the project's internal name)
+### [Open the app: askmywallet.com](https://askmywallet.com)
 
-A family plans its month together, everyone can ask for what they need, and the app says before the money is spent whether the family can afford it.
+![Ask My Wallet: Can we afford it? Just ask.](app/opengraph-image.png)
 
-Being built for the Sarvam Year-End Hackathon, December 25–30, 2026 (Save More Money track). Setup steps and a live link will be added as the app takes shape.
+Most money apps tell you what you spent after it is gone. Ask My Wallet answers first. Ask "2,500 ரூபாக்கு ஷூ வாங்கலாமா?" (shall I buy shoes for 2,500 rupees?) and it says aloud what that would leave in the shopping basket and in the family's wallet.
+
+Built for the Sarvam Year-End Hackathon 2026, Save More Money track. `manasu-kaasu` is the project's internal name.
+
+## Try it in one minute
+
+No sign-up needed. Open [askmywallet.com](https://askmywallet.com) on a phone, tap **Try a sample family**, then:
+
+1. Tap the big mic and say **"Auto 120, coffee 40"**. Two cards appear, each in the right basket. Tap **Add**.
+2. Tap the mic again and ask **"2,500 ரூபாக்கு ஷூ வாங்கலாமா?"**, **"2500 के जूते ले लूँ क्या?"** or **"Should I buy shoes for 2,500?"** The answer is spoken.
+3. Tap **Still using Netflix?** to see what a forgotten subscription costs in a year.
+4. Open **Requests** (top right) and accept or reject what the family asked for. Use the list at the top to see the app as Meena, Arun or Divya.
+
+You can type instead of speaking anywhere there is a mic.
+
+## What it does
+
+- **Plan together.** Income, six baskets, bills and a savings goal. The purse shows what is left and how much a day is safe.
+- **Ask before buying.** The answer covers both the basket and the whole wallet. It gives the numbers, not advice.
+- **Family requests.** A child or partner asks by voice. The head sees what saying yes does to the plan, then accepts or rejects.
+- **Subscriptions.** Shows the yearly cost, asks "Still using it?" before each renewal, and keeps a list to cancel. It cannot cancel anything itself.
+- **Borrowed money.** When a plan runs short, choose where the money comes from. Cards, loans, and family or friends each get a pay-back date.
+- **Bank accounts.** Give an opening balance, and spending, income and repayments move it. The app is not connected to any bank.
+- **Private inside the family.** Members see only their own purchases and requests, never income, accounts or subscriptions.
+
+## How Sarvam is used
+
+| Product | Model | What it does here |
+|---|---|---|
+| Speech to text | Saaras, `saaras:v4` | Hears mixed Tamil, Hindi and English, with shop names and money words given as hints |
+| Language model | Sarvam 105B, `sarvam-105b` | Turns one sentence into a list: bought, thinking of buying, request, or budget |
+| Text to speech | Bulbul, `bulbul:v4-flash` | Speaks the answer and the month summary in everyday language |
+
+```mermaid
+flowchart LR
+  A[You speak] --> B[Saaras: words]
+  B --> C[Sarvam 105B: items]
+  C --> D[Code: checks and maths]
+  D --> E[You confirm]
+  D --> F[Bulbul: spoken answer]
+```
+
+**The model never does the maths.** It only reads the sentence. Code checks every field, works out every amount and date, and fills the numbers into fixed sentences, so the voice always matches the screen. Nothing is saved until you confirm.
+
+## How well it works
+
+- **Understanding:** 36 of 40 typed test sentences are read fully right, and 22 of 24 others kept aside to check the prompt was not tuned to the first set. Most mistakes are Tamil or Hindi number words typed in English letters. Run it yourself with `npm run eval`.
+- **Speech:** the [`/test` page](https://askmywallet.com/test) scores 40 spoken phrases on a real phone.
+- **Money rules:** 76 automated tests cover the sums, dates, repayments and wording.
+- **Privacy rules:** `supabase/tests` holds 197 database checks on who can see and change what.
 
 ## Run it on your computer
 
-You need Node 24 and a [Sarvam](https://indus.sarvam.ai) API key.
+You need Node 24 and a [Sarvam API key](https://indus.sarvam.ai/key-management).
 
-1. `npm install`
+1. Get the code and install it:
+   ```bash
+   git clone https://github.com/skymaninvestments/manasu-kaasu.git
+   cd manasu-kaasu
+   npm install
+   ```
 2. Copy `.dev.vars.example` to `.dev.vars` and put your key in it. Git ignores that file.
-3. `npm run dev`, then open http://localhost:8795
+   ```bash
+   cp .dev.vars.example .dev.vars
+   ```
+3. Start it, then open http://localhost:8795 and tap **Try a sample family**.
+   ```bash
+   npm run dev
+   ```
 
-Other commands: `npm test`, `npm run typecheck`, and `npm run eval` (sends 40 test sentences to the running app; uses a few credits).
+The sample family needs no database. `npm run dev` serves a finished build, so run it again after changing the code.
 
-## How it works
+| Command | What it does |
+|---|---|
+| `npm test` | Runs the automated tests |
+| `npm run typecheck` | Checks types in the app and the server |
+| `npm run eval` | Sends the 40 test sentences to the running app; uses a few credits |
 
-- **First page:** explains the app before sign-up. Its picture and voice clips are ready-made, so visitors use no Sarvam credits until they try the sample family.
-- **Your data:** privacy, data and deletion pages at `/privacy`, `/data-policy` and `/delete-data`. People can delete their own account in the app, and the head can delete the whole family.
-- **Speech to text:** Saaras (`saaras:v4`)
-- **Understanding:** Sarvam 105B turns the sentence into a list of items. Code checks every field and does all the maths.
-- **Borrowed money:** when a plan runs short, the head chooses where the money comes from. Cards, loans and family or friends each get a pay-back date, and each month's plan keeps that money aside once. The app never asks for a card number.
-- **Bank accounts:** each account has a name you choose and an opening balance. Purchases, bills, income and repayments move the balance, which is always worked out from the entries. The app is not connected to any bank and never asks for an account number.
-- **Subscriptions:** say "Netflix 649 every month on the 12th". The app adds up the yearly cost and asks "Still using it?" a few days before each renewal. Code works out the dates; it cannot cancel anything itself.
-- **A mic on every screen:** Home has the big one. Everywhere else a small floating mic opens a sheet, records, and leaves you on the same page.
-- **Voice:** Bulbul (`bulbul:v4-flash`) reads answers and the month summary. The phone sends only numbers; the server writes the sentence from fixed wording.
-- **Server:** one Cloudflare Worker serves the app, keeps the key secret and limits use per minute and per day.
+### Your own accounts and database
 
-The `/test` page scores 40 spoken phrases in Tamil, Hindi and English on a real phone.
+Sign-in uses the project's own Supabase database. To use yours, create a free [Supabase](https://supabase.com) project, run the files in `supabase/migrations` in number order in its SQL editor, then put your project's address and publishable key in `lib/supabase.ts`.
+
+### Put it online
+
+The app runs as one Cloudflare Worker. In `wrangler.jsonc`, change `name` and remove `routes`, which point to askmywallet.com. Then:
+
+```bash
+npx wrangler secret put SARVAM_API_KEY
+```
+```bash
+npx next build && npx wrangler deploy
+```
+
+## How it is built
+
+- **App:** Next.js and TypeScript, built as static files. `app` holds the screens and `lib` the money rules.
+- **Server:** `worker` holds the Cloudflare Worker. It keeps the Sarvam key secret and limits use per minute and per day, so a public link cannot drain the credits.
+- **Data:** Supabase (Postgres) in Mumbai. The database itself decides what each family member can see.
+
+## Your data
+
+The app never asks for a card number, account number, expiry date or CVV. People can delete their own account, and the head can delete the whole family. Read the [privacy](https://askmywallet.com/privacy), [data](https://askmywallet.com/data-policy) and [deletion](https://askmywallet.com/delete-data) pages.
