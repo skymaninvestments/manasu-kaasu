@@ -9,6 +9,7 @@ main { max-width: 30rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; display: gri
 main > *, section, .card { min-width: 0; }
 h1 { margin: 0; font-size: 1.6rem; }
 header p, p { margin: 0.25rem 0; }
+.tagline { font-weight: 600; color: var(--green); }
 .note { color: var(--soft); font-size: 0.9rem; }
 button, input, select { font: inherit; color: inherit; border-radius: 1rem; min-height: 2.75rem; }
 button { border: 0; padding: 0.5rem 1.1rem; background: var(--green); color: #fff; cursor: pointer; }

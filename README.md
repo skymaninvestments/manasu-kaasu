@@ -1,6 +1,8 @@
-# Manasu Kaasu
+# Ask My Wallet
 
-A family budget planner you can talk to, in Tamil, Hindi and English.
+**The family budget you can talk to,** in Tamil, Hindi and English.
+
+[Open the app](https://manasu-kaasu.skymaninvestments.workers.dev) (`manasu-kaasu` is the project's internal name)
 
 A family plans its month together, everyone can ask for what they need, and the app says before the money is spent whether the family can afford it.
 

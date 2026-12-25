@@ -38,7 +38,8 @@ export default function Speak() {
   return (
     <>
       <header>
-        <h1>Manasu Kaasu</h1>
+        <h1>Ask My Wallet</h1>
+        <p className="tagline">The family budget you can talk to.</p>
         <p>Say what you spent, need or plan. Tamil, Hindi, English or a mix.</p>
       </header>
 
