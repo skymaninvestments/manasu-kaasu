@@ -27,9 +27,9 @@ select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%236b5b68' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
 }
 /* iPhones give date boxes their own width, and leave an empty one blank. */
-input[type="date"] { appearance: none; display: block; }
+input[type="date"] { appearance: none; display: flex; align-items: center; }
 input[type="date"]::-webkit-date-and-time-value { text-align: left; }
-@supports (-webkit-touch-callout: none) { input.empty::before { content: "Choose"; color: var(--soft); } }
+@supports (-webkit-touch-callout: none) { input.empty::before { content: "Choose"; flex: none; color: var(--soft); } }
 :focus-visible { outline: 3px solid #2f6fb0; outline-offset: 2px; }
 /* Inside the box, so it never covers the name above it. */
 input:focus-visible, select:focus-visible { outline-width: 2px; outline-offset: -2px; }
@@ -200,3 +200,6 @@ html:has(.sheet) { overflow: hidden; }
 
 /* One question about a subscription. */
 .nudge { background: #eeedfe; border-color: #cecbf6; } .nudge p { margin: 0; }
+.ask { min-height: 0; background: #e2e0fa; color: #26215c; font-weight: 400; text-decoration: underline; overflow-wrap: anywhere; }
+/* The floating mic would sit on the Add button. */
+body:has(.sub-form) .fab { display: none; }

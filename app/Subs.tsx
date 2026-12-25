@@ -144,7 +144,7 @@ function SubForm({ draft: d, snap, text, bare, onCancel, onSave }: { draft: Draf
     setBusy(false);
   }
   return (
-    <form ref={box} className={bare ? "stack" : "card stack"} onSubmit={submit} noValidate>
+    <form ref={box} className={`sub-form ${bare ? "stack" : "card stack"}`} onSubmit={submit} noValidate>
       <div className="fields">
         <label className="full">Name<input name="called" autoComplete="off" maxLength={40} defaultValue={d.name} placeholder="Netflix" /></label>
         <label>Amount (₹)<input name="amount" inputMode="decimal" autoComplete="off" defaultValue={d.amount} /></label>

@@ -19,6 +19,8 @@ export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
   const due = duesOf(snap).find((d) => d.left > 0); // Earliest first, so one that was missed comes before the next.
   const head = snap.me.role === "head";
   const nudge = nudgesOf(snap.subs, snap.date)[0];
+  const asked = nudge && `${nudge.sub.id}${nudge.kind}${nudge.on}`;
+  const [open, setOpen] = useState(""); // Which question is open. A small button until then, so the mic stays on screen.
   const heads = snap.members.filter((m) => m.role === "head").map((m) => m.name).join(" or ");
   const [coins, setCoins] = useState<Purchase[]>([]);
   const clasp = useRef<SVGGElement>(null);
@@ -39,13 +41,14 @@ export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
         <a className="round" href="#plan" aria-label="Monthly plan"><IconCalendarDollar size={24} stroke={1.75} aria-hidden /></a>
       </header>
       <Purse month={month} budget={sum(Object.values(snap.limits))} clasp={clasp} canPlan={head} />
-      {(month.left < 0 || due) && (
+      {(month.left < 0 || due || nudge) && (
         <div className="next">
           {month.left < 0 && (head ? <a className="status unplanned" href="#money/wallet">Where will this money come from?</a> : <span className="note">Ask {heads} before you spend more</span>)}
           {due && <a className="status due" href="#repay">{due.dueOn < snap.date ? `${rupees(due.left)} was due ${dayMonth(due.dueOn)}` : `Pay back ${rupees(due.left)} by ${dayMonth(due.dueOn)}`}</a>}
+          {nudge && open !== asked && <button type="button" className="status ask" aria-expanded={false} onClick={() => setOpen(asked!)}>{nudge.kind === "check" ? `Still using ${nudge.sub.name}?` : nudge.kind === "cancel" ? `Cancel ${nudge.sub.name} before ${dayMonth(nudge.on)}` : `Did you pay for ${nudge.sub.name}?`}</button>}
         </div>
       )}
-      {nudge && <NudgeCard key={`${nudge.sub.id}${nudge.kind}${nudge.on}`} nudge={nudge} snap={snap} act={act} />}
+      {nudge && open === asked && <NudgeCard key={asked} nudge={nudge} snap={snap} act={act} />}
       <ul className="baskets">
         {CATEGORIES.map((c) => (
           <li key={c}>
