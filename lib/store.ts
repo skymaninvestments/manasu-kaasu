@@ -5,6 +5,7 @@ import type { Category, Feeling } from "./items";
 import type { Skip } from "./kept";
 import { monthBefore, type MonthData } from "./report";
 import type { NewSub, Sub } from "./subs";
+import type { ToPay } from "./topay";
 import { type Amounts, type Cash, monthStart, nextMonth, noCash, plus, today, zero } from "./money";
 
 export type Role = "head" | "partner" | "member";
@@ -57,6 +58,10 @@ export type Snapshot = {
   skips: Skip[];
   /** The whole family's total of those. */
   kept: number;
+  /** Bills not paid yet. A Member sees only their own. */
+  toPay: ToPay[];
+  /** The whole family's bills due this month or late, by basket. */
+  aside: Amounts;
 };
 export type NewAccount = Pick<Account, "id" | "bank" | "name" | "opening">;
 export type NewLender = Omit<Lender, "finished">;
@@ -90,6 +95,10 @@ export interface Store {
   addSkips(list: Skip[]): Promise<void>;
   /** One that is already gone is fine. */
   removeSkips(ids: string[]): Promise<void>;
+  addToPay(bill: ToPay): Promise<void>;
+  editToPay(id: string, edit: Omit<ToPay, "id">): Promise<void>;
+  /** One that is already gone is fine. */
+  removeToPay(ids: string[]): Promise<void>;
   setBudget(category: Category, amount: number): Promise<void>;
   setSavingsGoal(amount: number): Promise<void>;
   addIncome(userId: string, label: string, amount: number): Promise<void>;
@@ -200,7 +209,7 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
       const mine = members.find((m) => m.user_id === userId);
       if (!mine) return null;
       family = mine.family_id;
-      const [families, plans, income, budgets, bills, purchases, totals, requests, extra, invites, cash, lenders, topUps, repayments, cardBuys, accounts, balances, moves, subs, skips, kept] = await Promise.all([
+      const [families, plans, income, budgets, bills, purchases, totals, requests, extra, invites, cash, lenders, topUps, repayments, cardBuys, accounts, balances, moves, subs, skips, kept, toPay, asideRows] = await Promise.all([
         read(db.from("families").select("id, name")),
         read(db.from("plans").select("savings_goal")),
         read(db.from("income").select("id, user_id, label, amount").order("created_at")),
@@ -225,10 +234,14 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
         read(db.from("subscriptions").select("id, name, amount, every, first_on, settled_on, checked_on, stopping, used_by, category, lender_id, account_id").order("created_at")),
         read(db.from("skips").select("id, label, amount, category, skipped_on").gte("skipped_on", monthStart(date)).order("created_at", { ascending: false })),
         read(db.rpc("month_kept", { month_start: monthStart(date) }) as PromiseLike<Reply<number>>),
+        read(db.from("to_pay").select("id, label, amount, category, due_on").order("due_on").order("created_at")),
+        read(db.rpc("month_to_pay", { month_start: monthStart(date) }) as PromiseLike<Reply<{ category: Category; total: number }[]>>),
       ]);
       const people: Member[] = members.map((m) => ({ id: m.user_id, name: m.display_name, role: m.role }));
       const spent = zero();
       for (const t of totals) spent[t.category] = Number(t.total);
+      const aside = zero();
+      for (const t of asideRows) aside[t.category] = Number(t.total);
       return {
         date, budgets, spent, limits: plus(budgets, extra),
         me: people.find((p) => p.id === userId)!,
@@ -256,6 +269,9 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
         subs: subs.map((s) => ({ id: s.id, name: s.name, amount: Number(s.amount), every: s.every, firstOn: s.first_on, settledOn: s.settled_on, checkedOn: s.checked_on, stopping: s.stopping, usedBy: s.used_by, category: s.category, lenderId: s.lender_id, accountId: s.account_id })),
         skips: skips.map((s) => ({ id: s.id, label: s.label, amount: Number(s.amount), category: s.category, date: s.skipped_on })),
         kept: Number(kept),
+        // Paid on another phone a moment ago: the purchase has the same id.
+        toPay: toPay.filter((b) => !purchases.some((p) => p.id === b.id)).map((b) => ({ id: b.id, label: b.label, amount: Number(b.amount), category: b.category, dueOn: b.due_on })),
+        aside,
       };
     },
     async report(month) {
@@ -311,6 +327,15 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
     },
     async removeSkips(ids) {
       const { error } = await db.from("skips").delete().in("id", ids);
+      if (error) throw new Friendly("That could not be saved. Check your connection and try again.");
+    },
+    async addToPay(b) {
+      const { error } = await db.from("to_pay").insert({ id: b.id, family_id: family, label: b.label, amount: b.amount, category: b.category, due_on: b.dueOn });
+      if (error && error.code !== "23505") throw new Friendly("That could not be saved. Check your connection and try again."); // 23505: the first try did arrive.
+    },
+    editToPay: (id, b) => change(db.from("to_pay").update({ label: b.label, amount: b.amount, category: b.category, due_on: b.dueOn }).eq("id", id).select("id")),
+    async removeToPay(ids) {
+      const { error } = await db.from("to_pay").delete().in("id", ids);
       if (error) throw new Friendly("That could not be saved. Check your connection and try again.");
     },
     setBudget: (category, budget) => change(db.from("baskets").update({ budget }).eq("family_id", family).eq("category", category).select("category")),

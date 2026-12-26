@@ -243,3 +243,12 @@ body:has(.sub-form) .fab { display: none; }
   table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 3mm; }
   th, td { text-align: left; padding: 1.5mm 2mm; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; } th:last-child, td:last-child { text-align: right; white-space: nowrap; }
 }
+/* Bills waiting to be paid. */
+.pay-hero { background: #dcebfb; color: #0c447c; }
+.near { border-color: #85b7eb; } .late { color: #7a4a00; font-size: 0.85rem; }
+.status.due { display: inline-flex; gap: 0.3rem; max-width: 100%; white-space: nowrap; }
+button.status.due { min-height: 0; line-height: inherit; font-weight: inherit; padding: 0.25rem 0.9rem; border-radius: 1rem; text-decoration: underline; }
+.status.due.close { background: #fbe6bf; color: #5a3500; }
+.cut { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@media (max-width: 480px) { .next .cut { max-width: 5.5rem; } }
+.pay-by { display: flex; align-items: center; justify-content: space-between; gap: 1rem; } .pay-by input { width: auto; flex: 0 1 12rem; }

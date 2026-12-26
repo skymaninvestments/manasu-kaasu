@@ -6,6 +6,7 @@ import { daysInMonth, monthStart, noCash, nextMonth, plus, sum, today, zero } fr
 import { monthBefore, ownMoods } from "./report";
 import { CATEGORIES } from "./items";
 import type { Skip } from "./kept";
+import type { ToPay } from "./topay";
 
 /** A made-up family that lives only in this tab, so anyone can try the app without an account. */
 export function sampleStore(): Store {
@@ -35,7 +36,7 @@ export function sampleStore(): Store {
     limits: zero(), spent: zero(), bills, invites: [],
     cash: noCash(), lenders: [card], topUps: [], repayments: [], cardBuys: [], accounts, moves: [],
     subs: [renews("Netflix", 649, "month", 2, "Everyone"), renews("Music app", 119, "month", 11, "Divya"), renews("Kids' learning app", 499, "month", 17, "Kavin", false), renews("Amazon Prime", 1499, "year", 74)],
-    skips: [], kept: 0,
+    skips: [], kept: 0, toPay: [], aside: zero(),
     purchases: [],
     requests: [
       { id: id(), userId: member.id, forName: null, label: "New shoes", said: "Enakku pudhu shoe venum, 2,000 rupees", amount: 2000, category: "shopping", status: "waiting" },
@@ -64,6 +65,9 @@ export function sampleStore(): Store {
   let skips: (Skip & { userId: string })[] = ([
     ["Handbag", 1400, "shopping", 2, head], ["Dinner out", 1200, "food", 5, head], ["Headphones", 900, "shopping", 3, member],
   ] as const).map(([label, amount, category, days, by]) => ({ id: id(), userId: by.id, label, amount, category, date: lately(days) }));
+  let toPay: (ToPay & { userId: string })[] = ([
+    ["Electricity", 2340, "bills_other", 4], ["School bus", 1200, "transport", 13],
+  ] as const).map(([label, amount, category, days]) => ({ id: id(), userId: head.id, label, amount, category, dueOn: ahead(days) }));
   let past: Purchase[] = [
     ...month(last, [...fixed,
       ["Swiggy", 620, "food", "stressed", 4], ["Biryani", 480, "food", "stressed", 11], ["Pizza", 540, "food", "stressed", 18], ["Bakery", 160, "food", "stressed", 25],
@@ -108,6 +112,9 @@ export function sampleStore(): Store {
       data.me = data.members.find((m) => m.id === viewer)!;
       data.skips = skips.filter((s) => s.userId === viewer);
       data.kept = sum(skips.map((s) => s.amount));
+      data.toPay = toPay.filter((b) => data.me.role !== "member" || b.userId === viewer).sort((a, b) => a.dueOn.localeCompare(b.dueOn));
+      data.aside = zero();
+      for (const b of toPay) if (b.dueOn < nextMonth(date)) data.aside[b.category] = sum([data.aside[b.category], b.amount]);
       const seen = structuredClone(data);
       seen.purchases = ownMoods(seen.purchases, viewer);
       if (data.me.role !== "head") seen.invites = [];
@@ -139,6 +146,7 @@ export function sampleStore(): Store {
       data.purchases = others(data.purchases);
       past = others(past);
       skips = others(skips);
+      toPay = others(toPay);
       data.requests = others(data.requests);
     },
     async deleteAccount() {},
@@ -158,6 +166,9 @@ export function sampleStore(): Store {
     async removePurchase(key) { drop(data.purchases, key); },
     async addSkips(list) { skips = [...list.filter((s) => !skips.some((x) => x.id === s.id)).map((s) => ({ ...s, userId: viewer })), ...skips]; },
     async removeSkips(ids) { skips = skips.filter((s) => s.userId !== viewer || !ids.includes(s.id)); },
+    async addToPay(b) { if (!toPay.some((x) => x.id === b.id)) toPay.push({ ...b, userId: viewer }); },
+    async editToPay(key, next) { edit(toPay, key, next); },
+    async removeToPay(ids) { toPay = toPay.filter((b) => !ids.includes(b.id)); },
     async setBudget(category, amount) { data.budgets[category] = amount; },
     async setSavingsGoal(amount) { data.savingsGoal = amount; },
     async addIncome(userId, label, amount) { data.income.push({ id: id(), userId, label, amount }); },

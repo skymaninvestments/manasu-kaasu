@@ -6,6 +6,7 @@ import { rupees, sum } from "@/lib/money";
 import { type Row, saveRows } from "@/lib/save";
 import { purseOf } from "@/lib/snap";
 import type { Snapshot } from "@/lib/store";
+import { keepBill, keptText } from "@/lib/topay";
 import { wakeVoice } from "@/lib/voice";
 import type { Act } from "./page";
 import { intoView } from "./PaidWith";
@@ -18,7 +19,8 @@ export function FloatingMic({ snap, act, problem }: { snap: Snapshot; act: Act; 
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [done, setDone] = useState<Row[] | null>(null);
-  const [kept, setKept] = useState(false);
+  /** What to say instead of "Added". */
+  const [told, setTold] = useState("");
   const left = purseOf(snap).left;
 
   // An iPhone keyboard pushes the page behind the sheet, so put it back afterwards.
@@ -40,7 +42,7 @@ export function FloatingMic({ snap, act, problem }: { snap: Snapshot; act: Act; 
   return (
     <>
       <div className="done" role="status">
-        {done && <p>{kept ? `${rupees(sum(done.map((r) => r.item.amount ?? 0)))} stays in your wallet.` : all("request") ? "Request sent." : all("budget") ? "Plan updated." : `Added. ${left < 0 ? `${rupees(-left)} over this month.` : `${rupees(left)} left in the wallet.`}`}</p>}
+        {done && <p>{told ? told : all("request") ? "Request sent." : all("budget") ? "Plan updated." : `Added. ${left < 0 ? `${rupees(-left)} over this month.` : `${rupees(left)} left in the wallet.`}`}</p>}
       </div>
       {/* Drawn within the tap itself, so phones let the mic and the spoken answer start. */}
       {!open && <button type="button" className="fab" aria-label="Say what you spent, or ask" onClick={() => { place.current = window.scrollY; wakeVoice(); flushSync(() => { setDone(null); setFailed(false); setOpen(true); }); }}><IconMicrophone size={28} stroke={2} aria-hidden /></button>}
@@ -55,13 +57,19 @@ export function FloatingMic({ snap, act, problem }: { snap: Snapshot; act: Act; 
             onKeep={async (rows) => {
               setFailed(false);
               const saved = await act((s) => keepRows(s, rows, snap));
-              if (saved) { setKept(true); setDone(rows); close(); } else setFailed(true);
+              if (saved) { setTold(`${rupees(sum(rows.map((r) => r.item.amount ?? 0)))} stays in your wallet.`); setDone(rows); close(); } else setFailed(true);
+              return saved;
+            }}
+            onLater={async (bill) => {
+              setFailed(false);
+              const saved = await act((s) => keepBill(s, bill, snap));
+              if (saved) { setTold(keptText(bill.amount, bill.dueOn, snap.date)); setDone([]); close(); } else setFailed(true);
               return saved;
             }}
             onSave={async (rows, said) => {
               setFailed(false);
               const saved = await act((s) => saveRows(s, rows, snap, said));
-              if (saved) { setKept(false); setDone(rows); close(); } else setFailed(true);
+              if (saved) { setTold(""); setDone(rows); close(); } else setFailed(true);
               return saved;
             }} />
           {failed && problem && <div ref={intoView}>{problem}</div>}

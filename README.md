@@ -33,6 +33,7 @@ You can type instead of speaking anywhere there is a mic.
 - **Ask about your money.** What is left, what was spent this month or last month, how much a day is safe, and what is set aside for savings. If it has no answer, it says so.
 - **Kept by asking first.** Tap "Not buying" after asking, and the amount joins the month's total. It counts only if the wallet could have paid, asking twice counts once, and buying it later takes it off. Each person sees only their own list; the family shares one total.
 - **Snap a bill.** Take a photo, and the shop, amount, date and basket are filled in for you to check. If the last date to pay is still ahead, it shows whether the bill fits before you pay. The photo is not kept by the app.
+- **Bills to pay.** Tap "Pay later" and the bill waits with its last date. If it is due this month, "a day is safe" leaves that money out at once, so paying it changes nothing. The nearest payment stays on the home screen and asks "Paid?" when the date is close. Reminders show inside the app only.
 - **Family requests.** A child or partner asks by voice. The head sees what saying yes does to the plan, then accepts or rejects.
 - **Your month.** Any month so far: each basket against its budget and the month before, the biggest purchases, and how you felt when you spent. Listen to a summary in six languages, or download a PDF or spreadsheet. Your moods are yours: the database gives them to nobody else, not even the head.
 - **Subscriptions.** Shows the yearly cost, asks "Still using it?" before each renewal, and keeps a list to cancel. It cannot cancel anything itself.
@@ -70,8 +71,8 @@ flowchart LR
 - **Speech:** the [`/test` page](https://askmywallet.com/test) scores 40 spoken phrases on a real phone.
 - **Questions about money:** 36 of 36 typed questions and look-alikes in six languages are sorted correctly (`npm run eval:look`).
 - **Bills:** eight made-up bills, in English, Tamil, Hindi, Telugu, Kannada and Malayalam and one of them a dim, tilted photo, all gave the right amount and basket, most in about four seconds. One Telugu shop name came back with one vowel different. Crumpled and handwritten bills have not been tested.
-- **Money rules:** 212 automated tests cover the sums, dates, repayments, reports and wording.
-- **Privacy rules:** `supabase/tests` holds 223 database checks on who can see and change what.
+- **Money rules:** 221 automated tests cover the sums, dates, repayments, reports and wording.
+- **Privacy rules:** `supabase/tests` holds 239 database checks on who can see and change what.
 
 ## Run it on your computer
 

@@ -3,9 +3,9 @@ import type { Paid } from "@/lib/accounts";
 import { readAmount } from "@/lib/money";
 import { anyWay, paidName, PaidWith, type Ways } from "./PaidWith";
 
-type Props = { item: Item; index: number; only?: Kind; effect: string | null; onChange: (item: Item) => void; onRemove: () => void; forName: string; /** Only for a request made by someone who may ask for others. */ onForName?: (name: string) => void; ways: Ways; paid: Paid; /** The sentence said how it was paid, so show that plainly on each card. */ saidPaid: boolean; onPaid: (paid: Paid) => void };
+type Props = { item: Item; index: number; only?: Kind; effect: string | null; onChange: (item: Item) => void; onRemove: () => void; forName: string; /** Only for a request made by someone who may ask for others. */ onForName?: (name: string) => void; ways: Ways; paid: Paid; /** The sentence said how it was paid, so show that plainly on each card. */ saidPaid: boolean; onPaid: (paid: Paid) => void; /** A bill that is kept for later. */ unpaid?: boolean };
 
-export function ItemCard({ item, index, only, effect, onChange, onRemove, forName, onForName, ways, paid, saidPaid, onPaid }: Props) {
+export function ItemCard({ item, index, only, effect, onChange, onRemove, forName, onForName, ways, paid, saidPaid, onPaid, unpaid }: Props) {
   const buys = item.kind === "purchase" || item.kind === "ask";
   const paidWith = buys && anyWay(ways) && <PaidWith ways={ways} value={paid} onChange={onPaid} />;
   const name = item.label || `Item ${index + 1}`;
@@ -38,7 +38,7 @@ export function ItemCard({ item, index, only, effect, onChange, onRemove, forNam
       </div>
       {!only && (
         <details>
-          <summary>{[KIND_NAMES[item.kind], item.feeling, !saidPaid && buys && anyWay(ways) && paidName(ways, paid)].filter(Boolean).join(" · ")}<span className="more">Change</span></summary>
+          <summary>{[unpaid ? "Not paid yet" : KIND_NAMES[item.kind], item.feeling, !saidPaid && buys && anyWay(ways) && paidName(ways, paid)].filter(Boolean).join(" · ")}<span className="more">Change</span></summary>
           <div className="fields">
             <label>
               Type

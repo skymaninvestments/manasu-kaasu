@@ -22,7 +22,7 @@ export default function Privacy() {
         <ul>
           <li><strong>Your account:</strong> your email address, and your password in a scrambled form that we cannot read.</li>
           <li><strong>Your family:</strong> the family&apos;s name, the name each person chooses to show, and each person&apos;s role.</li>
-          <li><strong>Your budget:</strong> income, bills, baskets, purchases, requests, things you chose not to buy, savings goal, bank and card names, balances you enter, borrowed money, repayments and subscriptions.</li>
+          <li><strong>Your budget:</strong> income, bills, baskets, purchases, requests, things you chose not to buy, bills to pay, savings goal, bank and card names, balances you enter, borrowed money, repayments and subscriptions.</li>
           <li><strong>Feelings, only if you add or say them:</strong> for example, that you were tired when you bought something.</li>
         </ul>
         <p>The <a href="/data-policy">data policy</a> lists each item and why we need it.</p>

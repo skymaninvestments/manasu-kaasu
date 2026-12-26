@@ -20,6 +20,7 @@ import { Requests } from "./Requests";
 import { Spending } from "./Spending";
 import { StoreContext } from "./StoreContext";
 import { Subs } from "./Subs";
+import { ToPayList } from "./ToPay";
 import { Welcome } from "./Welcome";
 
 /** Runs a change, reloads, then shows the result. `onSaved` runs in the same moment the new numbers appear. */
@@ -152,7 +153,7 @@ export default function App() {
 
   // Home has its own big mic. An address that shows Home instead must not get a second one.
   const seesAll = snap.me.role !== "member";
-  const away = ["plan", "spending", "report", "requests", "family", "kept"].includes(screen) || (screen === "money" && snap.me.role === "head") || (["accounts", "repay", "subscriptions"].includes(screen) && seesAll);
+  const away = ["plan", "spending", "report", "requests", "family", "kept", "topay"].includes(screen) || (screen === "money" && snap.me.role === "head") || (["accounts", "repay", "subscriptions"].includes(screen) && seesAll);
   const basket = CATEGORIES.includes(detail as Category) ? (detail as Category) : null;
   const ownMic = ["requests", "subscriptions"].includes(screen) || (screen === "plan" && snap.me.role === "head"); // One mic on a screen is enough.
   return (
@@ -173,6 +174,7 @@ export default function App() {
         : screen === "report" ? <Report key={snap.me.id} snap={snap} store={store} />
         : screen === "requests" ? <Requests key={snap.me.id} snap={snap} act={act} />
         : screen === "kept" ? <Kept key={snap.me.id} snap={snap} act={act} />
+        : screen === "topay" ? <ToPayList key={snap.me.id} snap={snap} act={act} />
         : screen === "money" && snap.me.role === "head" ? <Money key={detail} snap={snap} act={act} forPurse={detail === "wallet"} />
         : screen === "accounts" && snap.me.role !== "member" ? <Accounts snap={snap} act={act} />
         : screen === "repay" && snap.me.role !== "member" ? <Repay snap={snap} act={act} />

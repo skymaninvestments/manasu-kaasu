@@ -146,6 +146,10 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
           {open.length > 0 && <span className="fixed">{rupees(sum(open.map((a) => a.balance)))}</span>}<IconChevronRight size={20} stroke={1.75} aria-hidden />
         </a>
       )}
+      <a className="card line go" href="#topay">
+        <span><strong>To pay</strong><span className="note block">{snap.toPay.length ? snap.toPay.map((b) => b.label).join(", ") : "Bills with a last date, so none is forgotten"}</span></span>
+        {snap.toPay.length > 0 && <span className="fixed">{rupees(sum(snap.toPay.map((b) => b.amount)))}</span>}<IconChevronRight size={20} stroke={1.75} aria-hidden />
+      </a>
       {seesAll && (
         <a className="card line go" href="#repay">
           <span><strong>Repayments</strong><span className="note block">{next ? `Next: ${rupees(next.left)} by ${dayMonth(next.dueOn)}` : owed ? `You owe ${rupees(owed)}` : "Cards, loans, family or friends"}</span></span>
