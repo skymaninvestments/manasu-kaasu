@@ -8,7 +8,7 @@ const BASE = "https://api.sarvam.ai";
 // Words this app hears often. They nudge recognition and do not force a match.
 const KEYTERMS = [
   "Swiggy", "Zomato", "Amazon", "Myntra", "Flipkart", "Uber", "Ola", "Rapido", "Blinkit", "Zepto",
-  "auto", "petrol", "recharge", "EMI", "school fees", "current bill", "rooba", "rupees",
+  "auto", "petrol", "coffee", "recharge", "EMI", "school fees", "current bill", "rooba", "rupees",
   "Netflix", "Hotstar", "JioHotstar", "Spotify", "Amazon Prime", "YouTube Premium", "subscription",
 ];
 
