@@ -1,4 +1,5 @@
 import { readItems, type Feeling, type Item } from "../lib/items";
+import { readPlain } from "../lib/plain";
 import type { Lang } from "../lib/say";
 import { readHeardSubs } from "../lib/subs";
 import { SUBSCRIPTION_PROMPT, SYSTEM_PROMPT } from "./prompt";
@@ -40,7 +41,7 @@ export function busyWait(attempt: number, retryAfter: string | null, random = Ma
   return Math.max(BUSY_WAITS[attempt], asked) + Math.round(random * 500);
 }
 
-export async function call(path: string, key: string, init: { body: BodyInit; json?: boolean }): Promise<unknown> {
+export async function call(path: string, key: string, init: { body: BodyInit; json?: boolean; hurry?: boolean }): Promise<unknown> {
   for (let attempt = 0; ; attempt++) {
     let res: Response;
     try {
@@ -54,7 +55,7 @@ export async function call(path: string, key: string, init: { body: BodyInit; js
       throw new Friendly(504, "timeout", "That took too long. Please try again.");
     }
     if (res.ok) return res.json();
-    const wait = res.status === 429 ? busyWait(attempt, res.headers.get("retry-after")) : null;
+    const wait = res.status === 429 && !init.hurry ? busyWait(attempt, res.headers.get("retry-after")) : null;
     // Status only: never log what a person said.
     console.error("sarvam", path, res.status, wait === null ? "gave up" : `retry in ${wait} ms`);
     if (wait === null) throw explain(res.status);
@@ -102,10 +103,20 @@ function json(text: string): unknown {
 }
 export const parseReply = (text: string, sentence?: string): { items: Item[]; feeling: Feeling | null } => readItems(json(text), sentence);
 
-export const understand = (key: string, sentence: string) => ask(key, SYSTEM_PROMPT, sentence, (text) => parseReply(text, sentence));
+/** Sarvam reads every sentence. If it can't answer and the sentence is simple, our own reader does, so nobody waits. */
+export async function understand(key: string, sentence: string): Promise<{ items: Item[]; feeling: Feeling | null }> {
+  const plain = readPlain(sentence);
+  try {
+    return await ask(key, SYSTEM_PROMPT, sentence, (text) => parseReply(text, sentence), plain !== null);
+  } catch (e) {
+    if (!plain) throw e;
+    console.error("sarvam", "used the backup reader");
+    return plain;
+  }
+}
 export const understandSubs = async (key: string, sentence: string) => ({ items: await ask(key, SUBSCRIPTION_PROMPT, sentence, (text) => readHeardSubs(json(text))) });
 
-async function ask<T>(key: string, system: string, sentence: string, parse: (text: string) => T): Promise<T> {
+async function ask<T>(key: string, system: string, sentence: string, parse: (text: string) => T, hurry = false): Promise<T> {
   const body = JSON.stringify({
     model: "sarvam-105b",
     temperature: 0,
@@ -120,7 +131,7 @@ async function ask<T>(key: string, system: string, sentence: string, parse: (tex
   });
   // One retry, only when the reply itself was unusable.
   for (let attempt = 0; ; attempt++) {
-    const out = (await call("/v2/chat/completions", key, { body, json: true })) as {
+    const out = (await call("/v2/chat/completions", key, { body, json: true, hurry })) as {
       choices?: { message?: { content?: string | null } }[];
     };
     try {
