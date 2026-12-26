@@ -11,6 +11,8 @@ import { Listen } from "./Listen";
 
 const longDay = (weekday: number) => new Date(Date.UTC(2023, 0, 1 + weekday)).toLocaleDateString("en-IN", { weekday: "long", timeZone: "UTC" });
 const shortDay = (date: string) => `${longDay(new Date(`${date}T00:00:00Z`).getUTCDay()).slice(0, 3)} ${dayMonth(date)}`;
+/** iPhones and iPads have no "Save as PDF". Their print screen has a Share button instead. */
+const apple = () => /iPhone|iPad/.test(navigator.userAgent) || (navigator.userAgent.includes("Mac") && navigator.maxTouchPoints > 1);
 const openSheet = (el: HTMLDialogElement | null) => { if (el && !el.open) { el.showModal(); el.focus(); } };
 
 export function Report({ snap, store }: { snap: Snapshot; store: Store }) {
@@ -37,6 +39,12 @@ export function Report({ snap, store }: { snap: Snapshot; store: Store }) {
   }, [store, month, thisMonth, snap, again]);
 
   const name = `${monthName(month)} ${month.slice(0, 4)}`;
+  // Phones and computers name the PDF after the page. An iPhone reads it late, so it stays while this screen is open.
+  useEffect(() => {
+    const before = document.title;
+    document.title = `Ask My Wallet ${name}`;
+    return () => { document.title = before; };
+  }, [name]);
   const data = got?.month === month ? got.data : null;
   const first = got?.data.first ?? null;
   const report = data && reportOf(data, snap.me, month, snap.date);
@@ -50,9 +58,6 @@ export function Report({ snap, store }: { snap: Snapshot; store: Store }) {
   function printIt() {
     hush();
     flushSync(() => setSheet(false)); // The sheet must be gone before the page is drawn on paper.
-    const before = document.title;
-    document.title = `Ask My Wallet ${name}`; // Phones and computers use it as the file's name.
-    addEventListener("afterprint", () => { document.title = before; }, { once: true });
     window.print();
   }
   function saveSheet() {
@@ -61,7 +66,7 @@ export function Report({ snap, store }: { snap: Snapshot; store: Store }) {
     link.href = url;
     link.download = `ask-my-wallet-${month.slice(0, 7)}.csv`;
     link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    setTimeout(() => URL.revokeObjectURL(url), 600_000); // An iPhone asks first, and people may take their time.
     setSheet(false);
   }
 
@@ -165,7 +170,7 @@ export function Report({ snap, store }: { snap: Snapshot; store: Store }) {
             <button type="button" className="round" aria-label="Close" onClick={() => setSheet(false)}><IconX size={20} stroke={1.75} aria-hidden /></button>
           </div>
           <div className="stack save-as">
-            <button type="button" className="card" onClick={printIt}><span className="round"><IconFileText size={22} stroke={1.75} aria-hidden /></span><span>PDF report<span className="note block">Print it, or choose “Save as PDF”</span></span></button>
+            <button type="button" className="card" onClick={printIt}><span className="round"><IconFileText size={22} stroke={1.75} aria-hidden /></span><span>PDF report<span className="note block">{apple() ? "Then tap Share to save or send it" : "Print it, or choose “Save as PDF”"}</span></span></button>
             <button type="button" className="card" onClick={saveSheet}><span className="round"><IconTable size={22} stroke={1.75} aria-hidden /></span><span>Spreadsheet<span className="note block">Every purchase in a row</span></span></button>
             <label className="check"><input type="checkbox" checked={moods} onChange={(e) => setMoods(e.target.checked)} />Add my moods</label>
             <p className="note">Your moods are left out unless you add them.</p>
