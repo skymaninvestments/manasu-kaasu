@@ -1,6 +1,7 @@
 import { IconArrowLeft } from "@tabler/icons-react";
 import { type FormEvent, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { Logo } from "./Logo";
 
 function explain(code: string | undefined) {
   if (code === "invalid_credentials") return "That email and password don't match.";
@@ -43,7 +44,7 @@ export function Login({ invited, fresh, onSample }: { invited: boolean; /** They
     <>
       <header className={invited ? undefined : "bar"}>
         {!invited && <a className="round" href="#" aria-label="Back to the first page"><IconArrowLeft size={24} stroke={1.75} aria-hidden /></a>}
-        <h1>Ask My Wallet</h1>
+        <h1><Logo /></h1>
         {invited && <p className="tagline">The family budget you can talk to.</p>}
       </header>
       {invited && <p className="welcome">You have been invited to a family. Create your account or sign in, and your code will be filled in.</p>}

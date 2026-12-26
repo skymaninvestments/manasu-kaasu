@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   openGraph: { type: "website", url: "/", siteName: "Ask My Wallet", title: "Can we afford it? Just ask.", description: "The family budget you can talk to, in Tamil, Hindi, Telugu, Kannada, Malayalam and English." },
   twitter: { card: "summary_large_image" },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#fff6ee" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f5faf7" };
 
 // Runs before the page is drawn. Someone who is signed in, or opening an invite, should not see the welcome page flash past.
 const RETURNING = `try{if(/^#(join|signin|signup|access_token)/.test(location.hash)||Object.keys(localStorage).some(function(k){return /^sb-.*-auth-token$/.test(k)}))document.documentElement.classList.add("returning")}catch(e){}`;

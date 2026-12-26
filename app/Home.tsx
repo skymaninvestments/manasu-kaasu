@@ -11,6 +11,7 @@ import { purseOf } from "@/lib/snap";
 import { receivedText, saveMoves } from "@/lib/upi";
 import { nudgesOf } from "@/lib/subs";
 import type { Purchase, Snapshot } from "@/lib/store";
+import { Logo } from "./Logo";
 import { BigCard } from "./Ahead";
 import { BasketIcon, MoodIcon } from "./icons";
 import type { Act } from "./page";
@@ -54,7 +55,7 @@ export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
   return (
     <>
       <header className="bar">
-        <h1>Ask My Wallet</h1>
+        <h1><Logo /></h1>
         <a className="round" href="#requests" aria-label={waiting ? `Family requests, ${waiting} waiting` : "Family requests"}>
           <IconMessageQuestion size={24} stroke={1.75} aria-hidden />
           {waiting > 0 && <span className="badge" aria-hidden="true">{waiting}</span>}

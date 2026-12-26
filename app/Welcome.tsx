@@ -43,7 +43,7 @@ export function Welcome({ unsure, onSample }: { unsure: boolean; onSample: () =>
     <div className={`landing${unsure ? " unsure" : ""}`}>
       <header className="top">
         <div className="wide">
-          <span className="brand"><Logo />Ask My Wallet</span>
+          <span className="brand"><Logo /></span>
           <nav aria-label="On this page">
             <a href="#what" onClick={jump}>What it does</a>
             <a href="#family" onClick={jump}>For the family</a>

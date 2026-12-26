@@ -24,15 +24,15 @@ export function Purse({ month, budget, canPlan, clasp, saving, still }: Props) {
         <svg viewBox="0 0 230 176" aria-hidden="true">
           <defs><clipPath id="purse-shape"><path d={`${SHAPE} Z`} /></clipPath></defs>
           <g clipPath="url(#purse-shape)">
-            <rect width="230" height="176" fill="#f7d3df" />
-            <rect className="purse-level" y="48" width="230" height="130" fill="#ed93b1" style={{ transform: `translateY(${130 * (1 - full)}px)` }} />
+            <rect width="230" height="176" fill="#dcf3e1" />
+            <rect className="purse-level" y="48" width="230" height="130" fill="#8fd9a2" style={{ transform: `translateY(${130 * (1 - full)}px)` }} />
           </g>
-          <path d={SHAPE} fill="none" stroke="#993556" strokeWidth="3" strokeLinecap="round" />
-          <g ref={clasp} stroke="#854f0b" strokeWidth="2">
-            <rect x="50" y="38" width="130" height="16" rx="8" fill="#ef9f27" />
-            <circle cx="106" cy="27" r="10" fill="#fac775" /><circle cx="124" cy="27" r="10" fill="#fac775" />
+          <path d={SHAPE} fill="none" stroke="#071a35" strokeWidth="3" strokeLinecap="round" />
+          <g ref={clasp} stroke="#071a35" strokeWidth="2">
+            <rect x="50" y="38" width="130" height="16" rx="8" fill="#071a35" />
+            <circle cx="106" cy="27" r="10" fill="#00a32a" /><circle cx="124" cy="27" r="10" fill="#00a32a" />
           </g>
-          <g className="tear" fill="none" stroke="#72243e" strokeWidth="4" strokeLinecap="round">
+          <g className="tear" fill="none" stroke="#b4553f" strokeWidth="4" strokeLinecap="round">
             {["M186 92 Q176 108 188 122 Q196 136 184 152", "M174 104 Q184 108 194 104", "M176 122 Q188 126 200 120", "M176 140 Q186 144 196 138"].map((d) => <path key={d} pathLength={1} d={d} />)}
           </g>
         </svg>

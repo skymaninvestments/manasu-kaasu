@@ -13,7 +13,7 @@ export function PolicyLinks({ now }: { now?: string }) {
 export function Policy({ at, title, short, children }: { at: string; title: string; short: ReactNode; children: ReactNode }) {
   return (
     <article className="policy">
-      <a className="brand" href="/"><Logo />Ask My Wallet</a>
+      <a className="brand" href="/"><Logo /></a>
       <nav aria-label="Policies"><PolicyLinks now={at} /></nav>
       <header>
         <h1>{title}</h1>
