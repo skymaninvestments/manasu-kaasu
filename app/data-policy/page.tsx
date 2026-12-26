@@ -36,7 +36,7 @@ export default function DataPolicy() {
         <h2>What passes through and isn&apos;t kept by us</h2>
         <Data name="Voice recordings" why="To turn speech into words" who="Sarvam" kept="Not kept by us. Sarvam follows its own policy">Up to 25 seconds, recorded only after you tap the mic.</Data>
         <Data name="Photos of bills" why="To read the shop, total and dates" who="Sarvam" kept="Not kept by us. Sarvam says it keeps documents for 8 days">One photo at a time, only after you choose it. Location details are left out before it is sent.</Data>
-        <Data name="Screenshots of your UPI history" why="To list the payments, so you can choose which to add" who="Sarvam" kept="Not kept by us. Sarvam says it keeps documents for 8 days">One screenshot at a time, only after you choose it. It can show names of people you paid. Only the payments you tick are saved, as purchases. Phone numbers and UPI IDs are left out.</Data>
+        <Data name="Screenshots of your UPI history" why="To list the payments, so you can choose which to add" who="Sarvam" kept="Not kept by us. Sarvam says it keeps documents for 8 days">One screenshot at a time, only after you choose it. It can show names of people you paid. Only the ones you tick are saved, as purchases or as money received in an account. Phone numbers and UPI IDs are left out.</Data>
         <Data name="Sentences you say or type" why="To find the items and amounts" who="Sarvam" kept="Not kept by us, except in a family request">Your words, without your name or email address attached.</Data>
         <Data name="Spoken answers" why="To read the answer aloud" who="Sarvam" kept="Not kept by us">Only the language, basket names, amounts and dates in the answer.</Data>
       </section>

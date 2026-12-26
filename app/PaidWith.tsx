@@ -15,14 +15,15 @@ export const anyWay = (w: Ways) => w.accounts.length + w.cards.length > 0;
 export const paidName = (w: Ways, p: Paid) =>
   w.cards.find((c) => c.id === p.lenderId)?.name ?? w.accounts.find((a) => a.id === p.accountId)?.name ?? (w.accounts.length ? "Cash" : "Wallet");
 
-export function PaidWith({ ways, value, onChange, label = "Paid with" }: { ways: Ways; value: Paid; onChange: (paid: Paid) => void; label?: string }) {
+export function PaidWith({ ways, value, onChange, label = "Paid with" }: { ways: Ways; value: /** null asks for a choice first. */ Paid | null; onChange: (paid: Paid) => void; label?: string }) {
   return (
     <label className="full">
       {label}
-      <select value={value.lenderId ?? value.accountId ?? ""} onChange={(e) => {
+      <select value={value ? value.lenderId ?? value.accountId ?? "" : "?"} onChange={(e) => {
         const id = e.target.value;
         onChange({ lenderId: ways.cards.some((c) => c.id === id) ? id : null, accountId: ways.accounts.some((a) => a.id === id) ? id : null });
       }}>
+        {!value && <option value="?" disabled>Choose</option>}
         {ways.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         <option value="">{ways.accounts.length ? "Cash" : "Wallet"}</option>
         {ways.cards.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

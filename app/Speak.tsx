@@ -20,10 +20,11 @@ import { MicButton } from "./MicButton";
 import { waysOf } from "./PaidWith";
 import { StoreContext } from "./StoreContext";
 import { type Sorted, sortPayments } from "@/lib/upi";
+import type { NewMove } from "@/lib/accounts";
 import { PaymentList, PickList } from "./Upi";
 import { asideNow, readToPay, type ToPay } from "@/lib/topay";
 
-type Props = { snap: Snapshot; left: number; /** On the plan every card is a budget, and on the requests page every card is a request. */ only?: "budget" | "request"; hint: string; /** Record as soon as this appears. */ startNow?: boolean; /** Sentences to tap, for someone who has not used the mic yet. */ examples?: readonly string[]; /** They asked, and chose not to buy. */ onKeep?: (rows: Row[]) => Promise<boolean>; /** A bill to pay later. */ onLater?: (bill: ToPay) => Promise<boolean>; onSave: (rows: Row[], said: string | null) => Promise<boolean> };
+type Props = { snap: Snapshot; left: number; /** On the plan every card is a budget, and on the requests page every card is a request. */ only?: "budget" | "request"; hint: string; /** Record as soon as this appears. */ startNow?: boolean; /** Sentences to tap, for someone who has not used the mic yet. */ examples?: readonly string[]; /** They asked, and chose not to buy. */ onKeep?: (rows: Row[]) => Promise<boolean>; /** A bill to pay later. */ onLater?: (bill: ToPay) => Promise<boolean>; onSave: (rows: Row[], said: string | null, /** Money received, from a UPI history. */ moves?: NewMove[]) => Promise<boolean> };
 
 const blank = (kind: Kind): Item => ({ kind, label: "", amount: null, category: "food", feeling: null });
 
@@ -181,7 +182,7 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
   return (
     <section className="speak">
       {problem && <p className="problem" role="alert" ref={problemBox}>{problem}</p>}
-      {upi && <PaymentList found={upi} snap={snap} onCancel={clear} onAdd={async (next) => { if (await onSave(next, null)) clear(); }} />}
+      {upi && <PaymentList found={upi} snap={snap} onCancel={clear} onAdd={async (next, moves) => { if (await onSave(next, null, moves)) clear(); }} />}
       {rows.length === 0 && !upi && (
         <>
           <MicButton state={mic.state} busy={busy} doing={reading === "bill" ? "Reading your bill…" : reading === "list" ? "Reading your payments… it can take half a minute" : undefined} hint={hint} onStart={() => { setProblem(""); setSaid(null); wakeVoice(); mic.start(); }} onStop={mic.stop} />

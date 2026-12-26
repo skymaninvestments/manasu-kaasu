@@ -8,6 +8,7 @@ import { dayMonth, fullness, rupees, sum, zero } from "@/lib/money";
 import { saveRows } from "@/lib/save";
 import { savingNow } from "@/lib/look";
 import { purseOf } from "@/lib/snap";
+import { receivedText, saveMoves } from "@/lib/upi";
 import { nudgesOf } from "@/lib/subs";
 import type { Purchase, Snapshot } from "@/lib/store";
 import { BigCard } from "./Ahead";
@@ -88,10 +89,11 @@ export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
         examples={learning ? EXAMPLES : undefined}
         onKeep={(rows) => act((s) => keepRows(s, rows, snap), () => setStays(`${rupees(sum(rows.map((r) => r.item.amount!)))} stays in your wallet.`))}
         onLater={(bill) => act((s) => keepBill(s, bill, snap), () => setStays(keptText(bill.amount, bill.dueOn, snap.date)))}
-        onSave={(rows, said) => {
+        onSave={(rows, said, moves = []) => {
           let bought: Purchase[] = [];
-          return act(async (s) => { bought = await saveRows(s, rows, snap, said); }, () => {
-            if (rows.every((r) => r.item.kind === "request")) location.hash = "requests"; // Show where it went.
+          return act(async (s) => { await saveMoves(s, moves); bought = await saveRows(s, rows, snap, said); }, () => {
+            if (moves.length) setStays(receivedText(moves, snap));
+            if (rows.length && rows.every((r) => r.item.kind === "request")) location.hash = "requests"; // Show where it went.
             if (!calm()) setCoins((all) => [...all, ...bought]); });
         }}
       />

@@ -7,6 +7,7 @@ import { type Row, saveRows } from "@/lib/save";
 import { purseOf } from "@/lib/snap";
 import type { Snapshot } from "@/lib/store";
 import { keepBill, keptText } from "@/lib/topay";
+import { receivedText, saveMoves } from "@/lib/upi";
 import { wakeVoice } from "@/lib/voice";
 import type { Act } from "./page";
 import { intoView } from "./PaidWith";
@@ -66,10 +67,10 @@ export function FloatingMic({ snap, act, problem }: { snap: Snapshot; act: Act; 
               if (saved) { setTold(keptText(bill.amount, bill.dueOn, snap.date)); setDone([]); close(); } else setFailed(true);
               return saved;
             }}
-            onSave={async (rows, said) => {
+            onSave={async (rows, said, moves = []) => {
               setFailed(false);
-              const saved = await act((s) => saveRows(s, rows, snap, said));
-              if (saved) { setTold(""); setDone(rows); close(); } else setFailed(true);
+              const saved = await act(async (s) => { await saveMoves(s, moves); await saveRows(s, rows, snap, said); });
+              if (saved) { setTold(receivedText(moves, snap)); setDone(rows); close(); } else setFailed(true);
               return saved;
             }} />
           {failed && problem && <div ref={intoView}>{problem}</div>}

@@ -1,8 +1,9 @@
 // What a screenshot of a UPI payment list can turn into. Shared by the server and the screens.
+import { type NewMove, openAccounts, type Paid } from "./accounts";
 import { CATEGORIES, type Category } from "./items";
-import { monthStart } from "./money";
+import { dayMonth, monthStart, rupees, sum } from "./money";
 import type { Row } from "./save";
-import type { Snapshot } from "./store";
+import type { Snapshot, Store } from "./store";
 import { daysUntil } from "./subs";
 
 export type Payment = { label: string; amount: number; /** null when no date could be read. */ date: string | null; kind: "paid" | "received" | "failed"; category: Category };
@@ -40,7 +41,14 @@ export function readDay(text: unknown, today: string): string | null {
 }
 
 /** A name to show. Phone, account and card numbers are never kept, and "ravi@okbank" becomes "ravi". */
-const nameOf = (value: unknown) => (typeof value !== "string" ? "" : value.replace(/@\S+/g, "").replace(/\+?[\dx*•][\dx*•\s-]{5,}[\dx*•]/gi, "").replace(/\s+/g, " ").trim().slice(0, 60));
+function nameOf(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const safe = value.replace(/@\S+/g, "").replace(/\+?[\dx*•][\dx*•\s-]{5,}[\dx*•]/gi, "");
+  // "BLUE BASKET PRIVAT..." was cut by the app it came from. Every company has those last words, so they say nothing.
+  const short = safe.replace(/\s*(\.{2,}|…)\s*$/, " …").replace(/\s+-\s+automatic payment\s*$/i, "").replace(/\s+(p|pr|pri|priv|priva|privat|private|pvt)\b\.?(\s+(l|li|lim|limi|limit|limite|limited|ltd)\b\.?)?(?=\s*…?\s*$)/i, (m, word: string) => (word.length > 2 || /…\s*$/.test(safe.replace(/\.{2,}\s*$/, "…")) ? "" : m));
+  // SHOUTED words are written normally. Short ones and ones without a vowel, such as KFC or IRCTC, are likely initials.
+  return short.replace(/…/g, "").replace(/\b(?!ICICI\b)[A-Z]{4,}\b/g, (w) => (/[AEIOUY]/.test(w.slice(1)) ? w[0] + w.slice(1).toLowerCase() : w)).replace(/\s+/g, " ").trim().slice(0, 60);
+}
 
 const MOST = 60;
 /** Trusts nothing in the reply. null means it was not a list we could read. */
@@ -59,24 +67,56 @@ export function readPayments(raw: unknown, today: string): Payment[] | null {
 }
 
 /** Why a payment starts without a tick. */
-export type Why = "added" | "card" | "self";
-export const WHY: Record<Why, string> = { added: "Already added", card: "Card bill, so it may be counted already", self: "To your own account" };
-export type Found = { id: string; label: string; amount: number; category: Category; date: string; why: Why | null; on: boolean };
-export type Sorted = { list: Found[]; failed: number; received: number; older: number };
+export type Why = "added" | "card" | "self" | "unsure";
+export const WHY: Record<Why, string> = { added: "Already added", card: "Card bill, so it may be counted already", self: "Between your own accounts", unsure: "No date seen, so check it" };
+export type Found = { id: string; label: string; amount: number; category: Category; date: string; why: Why | null; on: boolean; /** Only when it was paid another way than the rest. */ paid?: Paid };
+/** Money that came in. The person says which account it went to. */
+export type Received = { id: string; label: string; amount: number; date: string; why: Why | null; on: boolean; accountId: string | null; /** A salary in the plan with the same amount, not received yet. */ income: { id: string; label: string } | null };
+export type Sorted = { list: Found[]; money: Received[]; failed: number; received: number; older: number };
+
+const inLabel = (p: { label: string; date: string }) => `${p.label.slice(0, 50)}, ${dayMonth(p.date)}`;
+type Known = Pick<Snapshot, "purchases" | "date" | "accounts" | "moves" | "income">;
+function sortReceived(all: Payment[], snap: Known, id: () => string): Received[] {
+  const open = openAccounts(snap.accounts), left = snap.moves.filter((m) => m.kind === "in" || m.kind === "income");
+  const due = snap.income.filter((i) => !snap.moves.some((m) => m.incomeId === i.id));
+  return all.map((p) => {
+    const date = p.date ?? snap.date;
+    // The database dates every entry on the day it was added, so the day it came in is kept in its name.
+    let at = left.findIndex((m) => m.amount === p.amount && m.label === inLabel({ ...p, date }));
+    if (at < 0) at = left.findIndex((m) => m.amount === p.amount && Math.abs(daysUntil(m.date, date)) <= 1);
+    if (at >= 0) left.splice(at, 1);
+    const why: Why | null = at >= 0 ? "added" : /\bself\b/i.test(p.label) ? "self" : p.date ? null : "unsure";
+    const pay = why ? -1 : due.findIndex((i) => i.amount === p.amount), income = pay < 0 ? null : due.splice(pay, 1)[0];
+    return { id: id(), label: p.label, amount: p.amount, date, why, on: why === null, accountId: open.length === 1 ? open[0].id : null, income: income && { id: income.id, label: income.label } };
+  });
+}
+/** The balance entered for an account already has everything from before that day. */
+export const inBalance = (r: Received, snap: Pick<Snapshot, "accounts">) => r.date < (snap.accounts.find((a) => a.id === r.accountId)?.openedOn ?? "");
+export const movesOf = (money: Received[], snap: Pick<Snapshot, "accounts">): NewMove[] =>
+  money.filter((r) => r.on && r.accountId && !inBalance(r, snap)).map((r) => ({ id: r.id, kind: r.income ? "income" : "in", accountId: r.accountId!, toAccountId: null, amount: r.amount, label: inLabel(r), incomeId: r.income?.id ?? null }));
+/** Each entry keeps its id, so trying again after a dropped connection adds nothing twice. */
+export async function saveMoves(store: Store, moves: NewMove[]) { for (const m of moves) await store.addMove(m); }
+export function receivedText(moves: NewMove[], snap: Pick<Snapshot, "accounts">): string {
+  const ids = [...new Set(moves.map((m) => m.accountId))];
+  return ids.length ? `Received: ${ids.map((a) => `${rupees(sum(moves.filter((m) => m.accountId === a).map((m) => m.amount)))} in ${snap.accounts.find((x) => x.id === a)?.name}`).join(", ")}.` : "";
+}
 
 /** Leaves out what was not spent this month, and unticks what seems to be in the wallet already. */
-export function sortPayments(all: Payment[], snap: Pick<Snapshot, "purchases" | "date">, id: () => string = () => crypto.randomUUID()): Sorted {
+export function sortPayments(all: Payment[], snap: Known, id: () => string = () => crypto.randomUUID()): Sorted {
   const paid = all.filter((p) => p.kind === "paid"), start = monthStart(snap.date);
-  const now = paid.map((p) => ({ ...p, date: p.date ?? snap.date })).filter((p) => p.date >= start);
+  // Without an account to put it in, money received has nowhere to go. A Member is never shown the accounts.
+  const came = all.filter((p) => p.kind === "received"), follow = openAccounts(snap.accounts).length > 0;
+  const recent = follow ? came.filter((p) => (p.date ?? snap.date) >= start) : [];
+  const now = paid.map((p) => ({ ...p, date: p.date ?? snap.date, unsure: !p.date })).filter((p) => p.date >= start);
   const left = [...snap.purchases];
   const list = now.map((p): Found => {
     // The same amount within a day. Each purchase answers for one payment, so two teas at ₹40 stay two.
     const at = left.map((b, i) => ({ i, gap: Math.abs(daysUntil(b.date, p.date)), same: b.amount === p.amount })).filter((x) => x.same && x.gap <= 1).sort((a, b) => a.gap - b.gap)[0];
     if (at) left.splice(at.i, 1);
-    const why: Why | null = at ? "added" : /credit card|card bill|\bcred\b/i.test(p.label) ? "card" : /\bself\b/i.test(p.label) ? "self" : null;
+    const why: Why | null = at ? "added" : /credit card|card bill|\bcred\b/i.test(p.label) ? "card" : /\bself\b/i.test(p.label) ? "self" : p.unsure ? "unsure" : null;
     return { id: id(), label: p.label, amount: p.amount, category: p.category, date: p.date, why, on: why === null };
   });
-  return { list, failed: all.filter((p) => p.kind === "failed").length, received: all.filter((p) => p.kind === "received").length, older: paid.length - now.length };
+  return { list, money: sortReceived(recent, snap, id), failed: all.filter((p) => p.kind === "failed").length, received: follow ? 0 : came.length, older: paid.length - now.length + (follow ? came.length - recent.length : 0) };
 }
 
 /** "Left out: 1 failed, 2 received." or nothing. */
@@ -86,4 +126,4 @@ export function leftOut({ failed, received, older }: Pick<Sorted, "failed" | "re
 }
 
 export const rowsOf = (list: Found[], paid: Row["paid"]): Row[] =>
-  list.filter((f) => f.on).map((f) => ({ id: f.id, item: { kind: "purchase", label: f.label, amount: f.amount, category: f.category, feeling: null }, paid, date: f.date }));
+  list.filter((f) => f.on).map((f) => ({ id: f.id, item: { kind: "purchase", label: f.label, amount: f.amount, category: f.category, feeling: null }, paid: f.paid ?? paid, date: f.date }));
