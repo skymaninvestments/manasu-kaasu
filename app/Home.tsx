@@ -1,6 +1,7 @@
 import { IconCalendarDollar, IconMessageQuestion, IconPigMoney } from "@tabler/icons-react";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CATEGORIES, CATEGORY_NAMES, type Category } from "@/lib/items";
+import { nearCosts } from "@/lib/big";
 import { keepRows } from "@/lib/kept";
 import { comingUp, isNear, keepBill, keptText } from "@/lib/topay";
 import { dayMonth, fullness, rupees, sum, zero } from "@/lib/money";
@@ -9,6 +10,7 @@ import { savingNow } from "@/lib/look";
 import { purseOf } from "@/lib/snap";
 import { nudgesOf } from "@/lib/subs";
 import type { Purchase, Snapshot } from "@/lib/store";
+import { BigCard } from "./Ahead";
 import { BasketIcon, MoodIcon } from "./icons";
 import type { Act } from "./page";
 import { Purse } from "./Purse";
@@ -23,8 +25,9 @@ const EXAMPLES = ["How much is left for food?", "2,500 ரூபாக்கு 
 export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
   const month = purseOf(snap);
   const waiting = snap.requests.filter((r) => r.status === "waiting").length;
-  const coming = comingUp(snap), due = coming[0]; // Earliest first, so one that was missed comes before the next.
-  const near = !!due && isNear(due.on, snap.date);
+  const coming = [...comingUp(snap).map((c) => ({ ...c, big: null })), ...nearCosts(snap).map((b) => ({ key: b.id, name: b.label, amount: b.amount, on: b.dueOn, bill: null, big: b }))].sort((a, b) => a.on.localeCompare(b.on));
+  const due = coming[0]; // Earliest first, so one that was missed comes before the next.
+  const near = !!due && (!!due.big || isNear(due.on, snap.date));
   const head = snap.me.role === "head";
   const kept = useGlide(snap.kept);
   const saving = savingNow(snap); // A Member is never told the goal, so for them it is 0.
@@ -62,13 +65,14 @@ export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
         <div className="next">
           {snap.kept > 0 && <a className="status kept" href="#kept"><IconPigMoney size={20} stroke={1.75} aria-hidden /><span>Kept <strong>{rupees(kept)}</strong> by asking first</span></a>}
           {month.left < 0 && (head ? <a className="status unplanned" href="#money/wallet">Where will this money come from?</a> : <span className="note">Ask {heads} before you spend more</span>)}
-          {due && !(due.bill && open === due.key) && (near && due.bill
+          {due && !((due.bill || due.big) && open === due.key) && (near && (due.bill || due.big)
             ? <button type="button" className="status due close" aria-expanded={false} onClick={() => setOpen(due.key)}><span className="cut">{due.name}</span> <span>{nextText(due.amount, due.on, snap.date)}</span></button>
             : <a className={near ? "status due close" : "status due"} href="#topay"><span className="cut">{due.name}</span> <span>{nextText(due.amount, due.on, snap.date)}</span></a>)}
           {nudge && open !== asked && <button type="button" className="status ask" aria-expanded={false} onClick={() => setOpen(asked!)}>{nudge.kind === "check" ? `Still using ${nudge.sub.name}?` : nudge.kind === "cancel" ? `Cancel ${nudge.sub.name} before ${dayMonth(nudge.on)}` : `Did you pay for ${nudge.sub.name}?`}</button>}
         </div>
       )}
       {due?.bill && open === due.key && <section className="card stack near" aria-label={due.name}><BillCard key={due.key} bill={due.bill} snap={snap} act={act} onNotYet={() => setOpen("")} />{coming.length > 1 && <a href="#topay">See all {coming.length} to pay</a>}</section>}
+      {due?.big && open === due.key && <section className="card stack near" aria-label={due.name}><BigCard key={due.key} cost={due.big} snap={snap} act={act} onNotYet={() => setOpen("")} /></section>}
       {nudge && open === asked && <NudgeCard key={asked} nudge={nudge} snap={snap} act={act} />}
       <ul className="baskets">
         {CATEGORIES.map((c) => (

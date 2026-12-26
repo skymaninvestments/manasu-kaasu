@@ -125,14 +125,14 @@ export const overdue = (dues: Due[], date: string) => dues.filter((d) => d.left 
 /** Savings given up can never be more than the goal itself. */
 export const goalLeft = (goal: number, topUps: TopUp[]) => Math.max(0, sum([goal, ...topUps.filter((t) => t.source === "save_less").map((t) => -t.amount)]));
 
-type Plan = { income: number[]; limits: Amounts; goal: number; topUps: TopUp[]; due: number };
+type Plan = { income: number[]; limits: Amounts; goal: number; topUps: TopUp[]; due: number; /** Set aside this month for big costs. */ ahead?: number };
 /** Extra money brought in for the plan. Money that covered overspending came in and went straight out, so it is not here. */
 export function broughtIn({ goal, topUps }: Pick<Plan, "goal" | "topUps">) {
   const plan = topUps.filter((t) => !t.intoPurse);
   const saved = sum(plan.filter((t) => t.source === "save_less").map((t) => t.amount));
   return sum([Math.min(saved, goal), ...plan.filter((t) => t.source !== "save_less").map((t) => t.amount)]);
 }
-export const planLeft = (p: Plan) => sum([leftToAllocate(p.income, p.limits, p.goal), broughtIn(p), -p.due]);
+export const planLeft = (p: Plan) => sum([leftToAllocate(p.income, p.limits, p.goal), broughtIn(p), -p.due, -(p.ahead ?? 0)]);
 
 /** What is typed into a lender's boxes. */
 export type LenderDraft = { name: string; statementDay: string; dueDay: string; emi: string; dueOn: string; owed: string };

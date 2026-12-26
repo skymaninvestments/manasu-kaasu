@@ -1,5 +1,6 @@
 import { allDues, dueThisMonth, planLeft } from "./borrow";
-import { monthSoFar, plus } from "./money";
+import { piecesIn } from "./big";
+import { monthSoFar, monthStart, plus } from "./money";
 import type { Snapshot } from "./store";
 
 /** The same answers for every screen, so two screens can never disagree. */
@@ -10,5 +11,5 @@ export const purseOf = (snap: Snapshot) => {
 };
 export const duesOf = (snap: Snapshot) => allDues(snap);
 export const leftInPlan = (snap: Snapshot) => planLeft({
-  income: snap.income.map((i) => i.amount), limits: snap.limits, goal: snap.savingsGoal, topUps: snap.topUps, due: dueThisMonth(duesOf(snap), snap.date),
+  income: snap.income.map((i) => i.amount), limits: snap.limits, goal: snap.savingsGoal, topUps: snap.topUps, due: dueThisMonth(duesOf(snap), snap.date), ahead: piecesIn(snap.big, monthStart(snap.date)),
 });

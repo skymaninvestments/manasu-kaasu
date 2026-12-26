@@ -1,5 +1,5 @@
 import {
-  IconBuildingBank, IconCalendarDollar, IconCoinRupee, IconCreditCard, IconEyeOff, IconMicrophone, IconPigMoney, IconPlayerPlayFilled,
+  IconBuildingBank, IconCalendarDollar, IconCalendarStar, IconListDetails, IconCoinRupee, IconCreditCard, IconEyeOff, IconMicrophone, IconPigMoney, IconPlayerPlayFilled,
   IconPlayerStopFilled, IconReceipt, IconRepeat, IconShieldLock, IconSpeakerphone, IconUsers,
 } from "@tabler/icons-react";
 import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
@@ -98,6 +98,8 @@ export function Welcome({ unsure, onSample }: { unsure: boolean; onSample: () =>
           <Extra icon={<IconCalendarDollar />} title="A plan for the month">Add your income, bills and savings goal, then share the rest between the baskets.</Extra>
           <Extra icon={<IconBuildingBank />} title="Bank accounts and cards">Name your accounts and enter what&apos;s in them. The balances follow what you spend, receive and repay.</Extra>
           <Extra icon={<IconReceipt />} title="Bills, before they are late">Snap a bill. If it isn&apos;t paid yet, the wallet keeps that money aside and reminds you, inside the app, before the last date.</Extra>
+          <Extra icon={<IconListDetails />} title="Small UPI payments, all at once">Choose a screenshot of your payment history. Tick the ones to add, and each goes to its basket.</Extra>
+          <Extra icon={<IconCalendarStar />} title="Big costs ahead">Insurance, a festival or a trip? See how much to set aside each month, and whether your plan has room.</Extra>
           <Extra icon={<IconRepeat />} title="Subscriptions">See what they all cost in a year. Before each one renews, the wallet asks if you still use it.</Extra>
           <Extra icon={<IconSpeakerphone />} title="Your month, looked back on">See or hear where the money went, what changed since last month, and how you felt when you spent. Download it as a PDF or spreadsheet.</Extra>
           <Extra icon={<IconMicrophone />} title="A mic on every screen">Remembered something? Tap the mic wherever you are. You can always type instead.</Extra>

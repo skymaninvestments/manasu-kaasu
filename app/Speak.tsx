@@ -1,7 +1,7 @@
-import { IconCamera } from "@tabler/icons-react";
+import { IconCamera, IconListDetails } from "@tabler/icons-react";
 import { useContext, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { sendAudio, sendBill, sendText } from "@/lib/api";
+import { sendAudio, sendBill, sendList, sendText } from "@/lib/api";
 import { type Bill, billDate, fitText, mayBeUnpaid } from "@/lib/bill";
 import { CATEGORY_NAMES, ownFeelings, type Heard, type Item, type Kind } from "@/lib/items";
 import { canKeep } from "@/lib/kept";
@@ -19,6 +19,8 @@ import { Listen } from "./Listen";
 import { MicButton } from "./MicButton";
 import { waysOf } from "./PaidWith";
 import { StoreContext } from "./StoreContext";
+import { type Sorted, sortPayments } from "@/lib/upi";
+import { PaymentList, PickList } from "./Upi";
 import { asideNow, readToPay, type ToPay } from "@/lib/topay";
 
 type Props = { snap: Snapshot; left: number; /** On the plan every card is a budget, and on the requests page every card is a request. */ only?: "budget" | "request"; hint: string; /** Record as soon as this appears. */ startNow?: boolean; /** Sentences to tap, for someone who has not used the mic yet. */ examples?: readonly string[]; /** They asked, and chose not to buy. */ onKeep?: (rows: Row[]) => Promise<boolean>; /** A bill to pay later. */ onLater?: (bill: ToPay) => Promise<boolean>; onSave: (rows: Row[], said: string | null) => Promise<boolean> };
@@ -43,7 +45,10 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
   const [bill, setBill] = useState<Bill | null>(null);
   /** Its last date, while it is not paid yet. null means it is paid. */
   const [payBy, setPayBy] = useState<string | null>(null);
-  const [reading, setReading] = useState(false);
+  const [reading, setReading] = useState<"" | "bill" | "list">("");
+  /** Payments read from a UPI history, waiting to be checked. */
+  const [upi, setUpi] = useState<Sorted | null>(null);
+  const [picking, setPicking] = useState(false);
   const photoBox = useRef<HTMLInputElement>(null);
   const store = useContext(StoreContext);
   const lookBox = useRef<HTMLDivElement>(null);
@@ -56,7 +61,7 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
   const cards = cardsOf(snap);
   const ways = waysOf(snap);
   const show = (items: Item[], sentence = "") => { const { paid } = spokenPaid(sentence, snap); setRows(items.map((item) => ({ id: crypto.randomUUID(), item, paid }))); };
-  function clear() { setSaid(null); setRows([]); setProblem(""); setAloud(false); setLook(null); setBill(null); setPayBy(null); }
+  function clear() { setSaid(null); setRows([]); setProblem(""); setAloud(false); setLook(null); setBill(null); setPayBy(null); setUpi(null); setPicking(false); }
 
   async function run(job: Promise<Heard>, spoken = false, typed = "") {
     setBusy(true);
@@ -87,7 +92,7 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
   }
   async function snapBill(photo: () => Promise<Blob>) {
     setBusy(true);
-    setReading(true);
+    setReading("bill");
     clear();
     try {
       const found = await sendBill(await photo());
@@ -97,7 +102,16 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
     } catch (e) {
       setProblem(e instanceof Error ? e.message : "Something went wrong. Please try again.");
     }
-    setReading(false);
+    setReading("");
+    setBusy(false);
+  }
+  async function snapList(photo: () => Promise<Blob>) {
+    setBusy(true);
+    setReading("list");
+    clear();
+    try { setUpi(sortPayments(await sendList(await photo()), snap)); }
+    catch (e) { setProblem(e instanceof Error ? e.message : "Something went wrong. Please try again."); setPicking(true); }
+    setReading("");
     setBusy(false);
   }
   async function answer(q: NonNullable<Heard["question"]>): Promise<Look | string> {
@@ -167,16 +181,21 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
   return (
     <section className="speak">
       {problem && <p className="problem" role="alert" ref={problemBox}>{problem}</p>}
-      {rows.length === 0 && (
+      {upi && <PaymentList found={upi} snap={snap} onCancel={clear} onAdd={async (next) => { if (await onSave(next, null)) clear(); }} />}
+      {rows.length === 0 && !upi && (
         <>
-          <MicButton state={mic.state} busy={busy} doing={reading ? "Reading your bill…" : undefined} hint={hint} onStart={() => { setProblem(""); setSaid(null); wakeVoice(); mic.start(); }} onStop={mic.stop} />
+          <MicButton state={mic.state} busy={busy} doing={reading === "bill" ? "Reading your bill…" : reading === "list" ? "Reading your payments… it can take half a minute" : undefined} hint={hint} onStart={() => { setProblem(""); setSaid(null); wakeVoice(); mic.start(); }} onStop={mic.stop} />
           {!only && !busy && mic.state === "idle" && (
             <>
-              <button type="button" className="soft snap" onClick={() => photoBox.current?.click()}><IconCamera size={20} stroke={1.75} aria-hidden /> Snap a bill</button>
+              <div className="snaps">
+                <button type="button" className="soft snap" onClick={() => photoBox.current?.click()}><IconCamera size={20} stroke={1.75} aria-hidden /> Snap a bill</button>
+                <button type="button" className="soft snap" aria-expanded={picking} onClick={() => setPicking(!picking)}><IconListDetails size={20} stroke={1.75} aria-hidden /> UPI history</button>
+              </div>
+              {picking && <PickList sample={!!store?.sample} onPick={snapList} />}
               <input ref={photoBox} type="file" accept="image/*" hidden aria-label="Photo of a bill" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) snapBill(() => smallPhoto(file)); }} />
             </>
           )}
-          {examples && !busy && !look && (
+          {examples && !busy && !look && !picking && (
             <div className="examples">
               <p className="note">Or tap one to try it</p>
               {examples.map((e) => <button key={e} type="button" className="soft" onClick={() => { wakeVoice(); run(sendText(e), true, e); }}>“{e}”</button>)}

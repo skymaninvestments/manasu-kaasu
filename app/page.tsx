@@ -5,6 +5,7 @@ import { sampleStore } from "@/lib/sample";
 import { familyStore, Friendly, type Snapshot, type Store } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { CATEGORIES, type Category } from "@/lib/items";
+import { Ahead } from "./Ahead";
 import { Accounts } from "./Accounts";
 import { Family, ROLE_NAMES } from "./Family";
 import { FamilySetup } from "./FamilySetup";
@@ -153,7 +154,7 @@ export default function App() {
 
   // Home has its own big mic. An address that shows Home instead must not get a second one.
   const seesAll = snap.me.role !== "member";
-  const away = ["plan", "spending", "report", "requests", "family", "kept", "topay"].includes(screen) || (screen === "money" && snap.me.role === "head") || (["accounts", "repay", "subscriptions"].includes(screen) && seesAll);
+  const away = ["plan", "spending", "report", "requests", "family", "kept", "topay"].includes(screen) || (screen === "money" && snap.me.role === "head") || (["accounts", "repay", "subscriptions", "ahead"].includes(screen) && seesAll);
   const basket = CATEGORIES.includes(detail as Category) ? (detail as Category) : null;
   const ownMic = ["requests", "subscriptions"].includes(screen) || (screen === "plan" && snap.me.role === "head"); // One mic on a screen is enough.
   return (
@@ -179,6 +180,7 @@ export default function App() {
         : screen === "accounts" && snap.me.role !== "member" ? <Accounts snap={snap} act={act} />
         : screen === "repay" && snap.me.role !== "member" ? <Repay snap={snap} act={act} />
         : screen === "subscriptions" && snap.me.role !== "member" ? <Subs snap={snap} act={act} />
+        : screen === "ahead" && snap.me.role !== "member" ? <Ahead snap={snap} act={act} />
         : screen === "family" ? <Family snap={snap} act={act} sample={sample !== null} onGone={leave} />
         : <Home key={snap.me.id} snap={snap} act={act} />}
       {away && !ownMic && <FloatingMic key={`${screen}/${detail}/${snap.me.id}`} snap={snap} act={act} problem={alert} />}

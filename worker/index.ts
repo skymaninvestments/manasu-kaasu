@@ -2,7 +2,8 @@ import type { Bill } from "../lib/bill";
 import type { Heard } from "../lib/items";
 import { readSay, sentence } from "../lib/say";
 import type { HeardSub } from "../lib/subs";
-import { understandBill } from "./bill";
+import type { Payment } from "../lib/upi";
+import { understandBill, understandList } from "./bill";
 import { Friendly, speak, transcribe, understand, understandSubs } from "./sarvam";
 import type { Usage } from "./usage";
 
@@ -68,13 +69,13 @@ async function read(request: Request, env: Env): Promise<Reply> {
   return { transcript: text, language: null, ...(await reader(request)(key, text)) };
 }
 
-async function bill(request: Request, env: Env): Promise<Bill> {
+async function bill(request: Request, env: Env): Promise<Bill | { payments: Payment[] }> {
   const key = await guard(request, env);
   const form = await request.formData().catch(() => null);
   const photo = form?.get("photo") as unknown;
   if (!(photo instanceof File) || photo.size === 0 || !["image/jpeg", "image/png"].includes(photo.type)) throw new Friendly(400, "no_photo", "That photo could not be opened. Try taking it again.");
   if (photo.size > MAX_AUDIO_BYTES) throw new Friendly(413, "too_large", "That photo is too large. Try taking it again.");
-  return understandBill(key, photo);
+  return new URL(request.url).searchParams.get("for") === "list" ? { payments: await understandList(key, photo) } : understandBill(key, photo);
 }
 
 async function say(request: Request, env: Env): Promise<Response> {

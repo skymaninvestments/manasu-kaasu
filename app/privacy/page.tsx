@@ -22,7 +22,7 @@ export default function Privacy() {
         <ul>
           <li><strong>Your account:</strong> your email address, and your password in a scrambled form that we cannot read.</li>
           <li><strong>Your family:</strong> the family&apos;s name, the name each person chooses to show, and each person&apos;s role.</li>
-          <li><strong>Your budget:</strong> income, bills, baskets, purchases, requests, things you chose not to buy, bills to pay, savings goal, bank and card names, balances you enter, borrowed money, repayments and subscriptions.</li>
+          <li><strong>Your budget:</strong> income, bills, baskets, purchases, requests, things you chose not to buy, bills to pay, big costs ahead, savings goal, bank and card names, balances you enter, borrowed money, repayments and subscriptions.</li>
           <li><strong>Feelings, only if you add or say them:</strong> for example, that you were tired when you bought something.</li>
         </ul>
         <p>The <a href="/data-policy">data policy</a> lists each item and why we need it.</p>
@@ -32,7 +32,8 @@ export default function Privacy() {
         <p>When you tap the mic, your recording goes through our server to Sarvam, which turns it into words. Those words, or a sentence you type, then go to Sarvam&apos;s language model to pick out the items and amounts. When the wallet speaks, the basket names, amounts and dates in that answer go to Sarvam to be turned into sound.</p>
         <p>We don&apos;t send your name, email address or family&apos;s name along with it. If you say a name aloud, it is part of the recording. <strong>We don&apos;t keep the recording.</strong> The words are kept only when you send a family request, so the head of the family can see what was asked.</p>
         <p>When you snap a bill, the photo goes through our server to Sarvam, which reads the shop, total and dates. The app first makes the photo smaller, which also leaves out where and when it was taken. Everything printed on the bill is in the photo, so cover anything private. <strong>We don&apos;t keep the photo.</strong> Sarvam says it keeps documents and results for 8 days.</p>
-        <p>Sarvam handles what it receives under <a href="https://www.sarvam.ai/privacy-policy">its own privacy policy</a>. That policy says Sarvam may use inputs to train and improve its models unless the account holder opts out. If you would rather send nothing to Sarvam, use &ldquo;Fill in a card myself&rdquo;, and don&apos;t tap the mic, &ldquo;Snap a bill&rdquo;, &ldquo;Read it&rdquo; or &ldquo;Listen&rdquo;.</p>
+        <p>A screenshot of your UPI history goes the same way. It can show the names of people you paid or who paid you, so crop out anything you don&apos;t want read. <strong>We don&apos;t keep the screenshot.</strong> Only the payments you tick are saved, without phone numbers or UPI IDs.</p>
+        <p>Sarvam handles what it receives under <a href="https://www.sarvam.ai/privacy-policy">its own privacy policy</a>. That policy says Sarvam may use inputs to train and improve its models unless the account holder opts out. If you would rather send nothing to Sarvam, use &ldquo;Fill in a card myself&rdquo;, and don&apos;t tap the mic, &ldquo;Snap a bill&rdquo;, &ldquo;UPI history&rdquo;, &ldquo;Read it&rdquo; or &ldquo;Listen&rdquo;.</p>
       </section>
       <section>
         <h2>How we use it</h2>

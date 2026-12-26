@@ -2,6 +2,7 @@ import type { Bill } from "./bill";
 import type { Heard } from "./items";
 import type { Lang, Say } from "./say";
 import type { HeardSub } from "./subs";
+import type { Payment } from "./upi";
 
 async function post(path: string, init: RequestInit): Promise<Response> {
   let res: Response;
@@ -39,6 +40,13 @@ export function sendBill(photo: Blob) {
   const form = new FormData();
   form.set("photo", photo, "bill.jpg");
   return send<Bill>("/api/bill", { body: form, signal: AbortSignal.timeout(60_000) });
+}
+
+/** A screenshot of a UPI history. The server waits for up to a minute. */
+export async function sendList(photo: Blob) {
+  const form = new FormData();
+  form.set("photo", photo, "list.jpg");
+  return (await send<{ payments: Payment[] }>("/api/bill?for=list", { body: form, signal: AbortSignal.timeout(75_000) })).payments;
 }
 
 export function sendText(text: string) {

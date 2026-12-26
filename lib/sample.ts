@@ -7,6 +7,7 @@ import { monthBefore, ownMoods } from "./report";
 import { CATEGORIES } from "./items";
 import type { Skip } from "./kept";
 import type { ToPay } from "./topay";
+import type { Big } from "./big";
 
 /** A made-up family that lives only in this tab, so anyone can try the app without an account. */
 export function sampleStore(): Store {
@@ -23,6 +24,9 @@ export function sampleStore(): Store {
   const ahead = (days: number) => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
   const renews = (name: string, amount: number, every: Sub["every"], days: number, usedBy: string | null = null, onCard = true): Sub =>
     ({ id: id(), name, amount, every, firstOn: ahead(days), settledOn: null, checkedOn: null, stopping: false, usedBy, category: "fun", lenderId: onCard ? card.id : null, accountId: onCard ? null : accounts[0].id });
+  // A third is set aside already, and the rest starts next month, needed four months from now.
+  const then = [1, 2, 3, 4].reduce((d) => nextMonth(d), date);
+  const insurance: Big = { id: id(), label: "Car insurance", amount: 9000, had: 3000, startOn: nextMonth(date), dueOn: `${then.slice(0, 8)}20`, paidOn: null };
   const data: Snapshot = {
     date, me: head,
     family: { id: "sample", name: "Sample family" },
@@ -36,7 +40,7 @@ export function sampleStore(): Store {
     limits: zero(), spent: zero(), bills, invites: [],
     cash: noCash(), lenders: [card], topUps: [], repayments: [], cardBuys: [], accounts, moves: [],
     subs: [renews("Netflix", 649, "month", 2, "Everyone"), renews("Music app", 119, "month", 11, "Divya"), renews("Kids' learning app", 499, "month", 17, "Kavin", false), renews("Amazon Prime", 1499, "year", 74)],
-    skips: [], kept: 0, toPay: [], aside: zero(),
+    skips: [], kept: 0, toPay: [], aside: zero(), big: [insurance],
     purchases: [],
     requests: [
       { id: id(), userId: member.id, forName: null, label: "New shoes", said: "Enakku pudhu shoe venum, 2,000 rupees", amount: 2000, category: "shopping", status: "waiting" },
@@ -121,7 +125,7 @@ export function sampleStore(): Store {
       if (data.me.role !== "member") return seen;
       // What the database would hide from a Member.
       const own = (x: { userId: string }) => x.userId === viewer;
-      return { ...seen, income: [], savingsGoal: 0, bills: [], purchases: seen.purchases.filter(own), requests: seen.requests.filter(own), lenders: [], topUps: [], repayments: [], cardBuys: [], accounts: [], moves: [], subs: [] };
+      return { ...seen, income: [], savingsGoal: 0, bills: [], purchases: seen.purchases.filter(own), requests: seen.requests.filter(own), lenders: [], topUps: [], repayments: [], cardBuys: [], accounts: [], moves: [], subs: [], big: [] };
     },
     async report(start) {
       const role = data.members.find((m) => m.id === viewer)!.role;
@@ -218,6 +222,9 @@ export function sampleStore(): Store {
     async addSub(s) { if (!data.subs.some((x) => x.id === s.id)) data.subs.push({ ...s, settledOn: null, checkedOn: null, stopping: false }); },
     async editSub(key, next) { edit<Sub>(data.subs, key, next); },
     async removeSub(key) { drop(data.subs, key); },
+    async addBig(b) { if (!data.big.some((x) => x.id === b.id)) data.big = [...data.big, { ...b, paidOn: null }].sort((a, c) => a.dueOn.localeCompare(c.dueOn)); },
+    async editBig(key, next) { edit<Big>(data.big, key, next); data.big.sort((a, c) => a.dueOn.localeCompare(c.dueOn)); },
+    async removeBig(key) { drop(data.big, key); },
     async settleSub(key, due, purchaseId) {
       const s = data.subs.find((x) => x.id === key);
       if (!s) throw new Friendly("That has already been removed.");

@@ -3,7 +3,8 @@ import { type FormEvent, useState } from "react";
 import { CATEGORIES, CATEGORY_NAMES, type Category } from "@/lib/items";
 import { openAccounts } from "@/lib/accounts";
 import { broughtIn, dueThisMonth, nextDue, owedInAll, planLeft } from "@/lib/borrow";
-import { dayMonth, EVERYDAY, monthName, readAmount, rupees, sum } from "@/lib/money";
+import { dayMonth, EVERYDAY, monthName, monthStart, readAmount, rupees, sum } from "@/lib/money";
+import { piecesIn, waitingCosts } from "@/lib/big";
 import { saveRows } from "@/lib/save";
 import { duesOf, purseOf } from "@/lib/snap";
 import { costOf } from "@/lib/subs";
@@ -38,10 +39,11 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
   const earned = sum(income);
   const dues = duesOf(snap);
   const due = dueThisMonth(dues, snap.date);
+  const ahead = piecesIn(snap.big, monthStart(snap.date)), costs = waitingCosts(snap);
   const next = nextDue(dues, snap.date);
   const extraMoney = broughtIn({ goal, topUps: snap.topUps });
   const owed = owedInAll(snap);
-  const left = planLeft({ income, limits: withRequests, goal, topUps: snap.topUps, due });
+  const left = planLeft({ income, limits: withRequests, goal, topUps: snap.topUps, due, ahead });
   const month = monthName(snap.date);
   const open = openAccounts(snap.accounts);
   const share = (n: number) => ({ width: `${(n / Math.max(1, sum([earned, extraMoney]), sum([earned, extraMoney, -left]))) * 100}%` });
@@ -59,7 +61,7 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
         <div className="split" aria-hidden="true">
           {CATEGORIES.map((c) => <span key={c} className={`c-${c}`} style={share(withRequests[c])} />)}
           <span className="s-card" style={share(due)} />
-          <span className="c-save" style={share(goal)} />
+          <span className="c-save" style={share(sum([goal, ahead]))} />
         </div>
       )}
       {head && (
@@ -160,6 +162,12 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
         <a className="card line go" href="#subscriptions">
           <span><strong>Subscriptions</strong><span className="note block">{snap.subs.length ? snap.subs.map((s) => s.name).join(", ") : "Netflix, gym and anything else that renews by itself"}</span></span>
           {snap.subs.length > 0 && <span className="fixed">{rupees(costOf(snap.subs).month)}<span className="note block">a month</span></span>}<IconChevronRight size={20} stroke={1.75} aria-hidden />
+        </a>
+      )}
+      {seesAll && (
+        <a className="card line go" href="#ahead">
+          <span><strong>Big costs ahead</strong><span className="note block">{costs.length ? costs.map((b) => b.label).join(", ") : "Insurance, a festival or a trip, a little each month"}</span></span>
+          {ahead > 0 && <span className="fixed">{rupees(ahead)}<span className="note block">this month</span></span>}<IconChevronRight size={20} stroke={1.75} aria-hidden />
         </a>
       )}
       <a className="card line go" href="#family">

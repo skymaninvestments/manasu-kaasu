@@ -1,3 +1,4 @@
+import type { Big } from "./big";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Account, Move, NewMove } from "./accounts";
 import type { CardBuy, Lender, Repayment, TopUp } from "./borrow";
@@ -62,6 +63,8 @@ export type Snapshot = {
   toPay: ToPay[];
   /** The whole family's bills due this month or late, by basket. */
   aside: Amounts;
+  /** Waiting, or paid this month. Head and partner only. */
+  big: Big[];
 };
 export type NewAccount = Pick<Account, "id" | "bank" | "name" | "opening">;
 export type NewLender = Omit<Lender, "finished">;
@@ -99,6 +102,9 @@ export interface Store {
   editToPay(id: string, edit: Omit<ToPay, "id">): Promise<void>;
   /** One that is already gone is fine. */
   removeToPay(ids: string[]): Promise<void>;
+  addBig(cost: Omit<Big, "paidOn">): Promise<void>;
+  editBig(id: string, edit: Partial<Omit<Big, "id">>): Promise<void>;
+  removeBig(id: string): Promise<void>;
   setBudget(category: Category, amount: number): Promise<void>;
   setSavingsGoal(amount: number): Promise<void>;
   addIncome(userId: string, label: string, amount: number): Promise<void>;
@@ -209,7 +215,7 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
       const mine = members.find((m) => m.user_id === userId);
       if (!mine) return null;
       family = mine.family_id;
-      const [families, plans, income, budgets, bills, purchases, totals, requests, extra, invites, cash, lenders, topUps, repayments, cardBuys, accounts, balances, moves, subs, skips, kept, toPay, asideRows] = await Promise.all([
+      const [families, plans, income, budgets, bills, purchases, totals, requests, extra, invites, cash, lenders, topUps, repayments, cardBuys, accounts, balances, moves, subs, skips, kept, toPay, asideRows, big] = await Promise.all([
         read(db.from("families").select("id, name")),
         read(db.from("plans").select("savings_goal")),
         read(db.from("income").select("id, user_id, label, amount").order("created_at")),
@@ -236,6 +242,7 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
         read(db.rpc("month_kept", { month_start: monthStart(date) }) as PromiseLike<Reply<number>>),
         read(db.from("to_pay").select("id, label, amount, category, due_on").order("due_on").order("created_at")),
         read(db.rpc("month_to_pay", { month_start: monthStart(date) }) as PromiseLike<Reply<{ category: Category; total: number }[]>>),
+        read(db.from("big_costs").select("id, label, amount, had, start_on, due_on, paid_on").or(`paid_on.is.null,paid_on.gte.${monthStart(date)}`).order("due_on").order("created_at")),
       ]);
       const people: Member[] = members.map((m) => ({ id: m.user_id, name: m.display_name, role: m.role }));
       const spent = zero();
@@ -272,6 +279,7 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
         // Paid on another phone a moment ago: the purchase has the same id.
         toPay: toPay.filter((b) => !purchases.some((p) => p.id === b.id)).map((b) => ({ id: b.id, label: b.label, amount: Number(b.amount), category: b.category, dueOn: b.due_on })),
         aside,
+        big: big.map((b) => ({ id: b.id, label: b.label, amount: Number(b.amount), had: Number(b.had), startOn: b.start_on, dueOn: b.due_on, paidOn: b.paid_on })),
       };
     },
     async report(month) {
@@ -383,6 +391,12 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
     },
     editSub: (id, edit) => change(db.from("subscriptions").update(subRow(edit)).eq("id", id).select("id")),
     removeSub: (id) => change(db.from("subscriptions").delete().eq("id", id).select("id")),
+    async addBig(b) {
+      const { error } = await db.from("big_costs").insert({ id: b.id, family_id: family, label: b.label, amount: b.amount, had: b.had, start_on: b.startOn, due_on: b.dueOn });
+      if (error && error.code !== "23505") throw new Friendly("That could not be saved. Check your connection and try again."); // 23505: the first try did arrive.
+    },
+    editBig: (id, b) => change(db.from("big_costs").update({ label: b.label, amount: b.amount, had: b.had, start_on: b.startOn, due_on: b.dueOn, paid_on: b.paidOn }).eq("id", id).select("id")),
+    removeBig: (id) => change(db.from("big_costs").delete().eq("id", id).select("id")),
     settleSub: (sub, due, purchase) => call(db.rpc("settle_subscription", { sub, due, purchase })),
     correctBalance: (account, actual) => call(db.rpc("correct_balance", { account, actual })),
   };
