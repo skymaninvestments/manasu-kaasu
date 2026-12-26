@@ -6,7 +6,7 @@ import { readHeardSubs } from "../lib/subs";
 import { type Asked, readQuestion, soundsLikeAsking } from "../lib/look";
 import { hintsFor, QUESTION_PROMPT, SUBSCRIPTION_PROMPT, SYSTEM_PROMPT } from "./prompt";
 
-const BASE = "https://api.sarvam.ai";
+export const BASE = "https://api.sarvam.ai";
 
 // Words this app hears often. They nudge recognition and do not force a match.
 const KEYTERMS = [

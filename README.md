@@ -20,7 +20,9 @@ No sign-up needed. Open [askmywallet.com](https://askmywallet.com) on a phone, t
 2. Tap the mic again and ask **"2,500 ரூபாக்கு ஷூ வாங்கலாமா?"**, **"2500 के जूते ले लूँ क्या?"** or **"Can we buy shoes for 2,500?"** The answer is spoken.
 3. Tap **Still using Netflix?** to see what a forgotten subscription costs in a year.
 4. Ask **"How much is left for food?"**, **"போன மாசம் எவ்வளவு செலவாச்சு?"** or **"How much can we spend today?"**
-5. Open **Requests** (top right) and accept or reject what the family asked for. Use the list at the top to see the app as Meena, Arun or Divya.
+5. Tap **Try a sample bill**, or **Snap a bill** and use one of your own. Check the card, then add it.
+6. Ask before buying, then tap **Not buying**. The amount joins **Kept by asking first**.
+7. Open **Requests** (top right) and accept or reject what the family asked for. Use the list at the top to see the app as Meena, Arun or Divya.
 
 You can type instead of speaking anywhere there is a mic.
 
@@ -29,6 +31,8 @@ You can type instead of speaking anywhere there is a mic.
 - **Plan together.** Income, six baskets, bills and a savings goal. The purse shows what is left and how much a day is safe.
 - **Ask before buying.** The answer covers both the basket and the whole wallet. It gives the numbers, not advice.
 - **Ask about your money.** What is left, what was spent this month or last month, how much a day is safe, and what is set aside for savings. If it has no answer, it says so.
+- **Kept by asking first.** Tap "Not buying" after asking, and the amount joins the month's total. It counts only if the wallet could have paid, asking twice counts once, and buying it later takes it off. Each person sees only their own list; the family shares one total.
+- **Snap a bill.** Take a photo, and the shop, amount, date and basket are filled in for you to check. If the last date to pay is still ahead, it shows whether the bill fits before you pay. The photo is not kept by the app.
 - **Family requests.** A child or partner asks by voice. The head sees what saying yes does to the plan, then accepts or rejects.
 - **Your month.** Any month so far: each basket against its budget and the month before, the biggest purchases, and how you felt when you spent. Listen to a summary in six languages, or download a PDF or spreadsheet. Your moods are yours: the database gives them to nobody else, not even the head.
 - **Subscriptions.** Shows the yearly cost, asks "Still using it?" before each renewal, and keeps a list to cancel. It cannot cancel anything itself.
@@ -42,6 +46,7 @@ You can type instead of speaking anywhere there is a mic.
 |---|---|---|
 | Speech to text | Saaras, `saaras:v4` | Hears Tamil, Hindi, Telugu, Kannada, Malayalam and English, mixed freely, with shop names and money words given as hints |
 | Language model | Sarvam 105B, `sarvam-105b` | Turns one sentence into a list: bought, thinking of buying, request, or budget. If there is no amount, a second reading works out which question about the family's money was asked |
+| Document AI | Extract, `/doc-ai/v1/job/extract` | Reads the shop, total, dates and kind of purchase from a photo of a bill |
 | Voice cloning | Instant voice cloning, `/voices/clone` | Speaks every answer in one voice across all six languages. It is a copy of the maker's own voice, made from 13 seconds of speech |
 | Text to speech | Bulbul, `bulbul:v4-flash` | Takes over with a ready-made voice if the copy fails or takes more than five seconds |
 
@@ -49,12 +54,14 @@ You can type instead of speaking anywhere there is a mic.
 flowchart LR
   A[You speak] --> B[Saaras: words]
   B --> C[Sarvam 105B: items]
+  P[You snap a bill] --> Q[Document AI: shop, total, dates]
+  Q --> D
   C --> D[Code: checks and maths]
   D --> E[You confirm]
   D --> F[Cloned voice, or Bulbul: spoken answer]
 ```
 
-**The model never does the maths.** It only reads the sentence. Code checks every field, works out every amount and date, and fills the numbers into fixed sentences, so the voice always matches the screen. Nothing is saved until you confirm.
+**The model never does the maths.** It only reads the sentence or the bill. Code checks every field, works out every amount and date, and fills the numbers into fixed sentences, so the voice always matches the screen. Nothing is saved until you confirm.
 
 ## How well it works
 
@@ -62,8 +69,9 @@ flowchart LR
 - **Telugu, Kannada and Malayalam:** 66 sentences spoken by computer voices go through the whole path, from sound to basket; 65 are read fully right (`tests/south-phrases.json`). Spoken amounts were checked in all six languages by listening back to them.
 - **Speech:** the [`/test` page](https://askmywallet.com/test) scores 40 spoken phrases on a real phone.
 - **Questions about money:** 36 of 36 typed questions and look-alikes in six languages are sorted correctly (`npm run eval:look`).
-- **Money rules:** 200 automated tests cover the sums, dates, repayments, reports and wording.
-- **Privacy rules:** `supabase/tests` holds 211 database checks on who can see and change what.
+- **Bills:** eight made-up bills, in English, Tamil, Hindi, Telugu, Kannada and Malayalam and one of them a dim, tilted photo, all gave the right amount and basket, most in about four seconds. One Telugu shop name came back with one vowel different. Crumpled and handwritten bills have not been tested.
+- **Money rules:** 212 automated tests cover the sums, dates, repayments, reports and wording.
+- **Privacy rules:** `supabase/tests` holds 223 database checks on who can see and change what.
 
 ## Run it on your computer
 

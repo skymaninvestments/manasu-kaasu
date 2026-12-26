@@ -10,6 +10,7 @@ import { Family, ROLE_NAMES } from "./Family";
 import { FamilySetup } from "./FamilySetup";
 import { FloatingMic } from "./FloatingMic";
 import { Home } from "./Home";
+import { Kept } from "./Kept";
 import { Login } from "./Login";
 import { Money } from "./Money";
 import { Plan } from "./Plan";
@@ -151,7 +152,7 @@ export default function App() {
 
   // Home has its own big mic. An address that shows Home instead must not get a second one.
   const seesAll = snap.me.role !== "member";
-  const away = ["plan", "spending", "report", "requests", "family"].includes(screen) || (screen === "money" && snap.me.role === "head") || (["accounts", "repay", "subscriptions"].includes(screen) && seesAll);
+  const away = ["plan", "spending", "report", "requests", "family", "kept"].includes(screen) || (screen === "money" && snap.me.role === "head") || (["accounts", "repay", "subscriptions"].includes(screen) && seesAll);
   const basket = CATEGORIES.includes(detail as Category) ? (detail as Category) : null;
   const ownMic = ["requests", "subscriptions"].includes(screen) || (screen === "plan" && snap.me.role === "head"); // One mic on a screen is enough.
   return (
@@ -159,7 +160,7 @@ export default function App() {
       {sample && (
         <div className="sample-bar">
           <label>
-            Sample, seen by
+            Seen by
             <select value={snap.me.id} onChange={(e) => { sample.viewAs?.(e.target.value); refresh(); }}>
               {snap.members.map((m) => <option key={m.id} value={m.id}>{m.name} ({ROLE_NAMES[m.role]})</option>)}
             </select>
@@ -171,6 +172,7 @@ export default function App() {
         : screen === "spending" ? <Spending snap={snap} act={act} basket={basket} />
         : screen === "report" ? <Report key={snap.me.id} snap={snap} store={store} />
         : screen === "requests" ? <Requests key={snap.me.id} snap={snap} act={act} />
+        : screen === "kept" ? <Kept key={snap.me.id} snap={snap} act={act} />
         : screen === "money" && snap.me.role === "head" ? <Money key={detail} snap={snap} act={act} forPurse={detail === "wallet"} />
         : screen === "accounts" && snap.me.role !== "member" ? <Accounts snap={snap} act={act} />
         : screen === "repay" && snap.me.role !== "member" ? <Repay snap={snap} act={act} />

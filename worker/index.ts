@@ -1,6 +1,8 @@
+import type { Bill } from "../lib/bill";
 import type { Heard } from "../lib/items";
 import { readSay, sentence } from "../lib/say";
 import type { HeardSub } from "../lib/subs";
+import { understandBill } from "./bill";
 import { Friendly, speak, transcribe, understand, understandSubs } from "./sarvam";
 import type { Usage } from "./usage";
 
@@ -28,7 +30,7 @@ async function guard(request: Request, env: Env): Promise<string> {
   const origin = request.headers.get("origin");
   if (origin && origin !== new URL(request.url).origin) throw new Friendly(403, "origin", "Not allowed.");
   if (Number(request.headers.get("content-length") ?? 0) > MAX_AUDIO_BYTES + 10_000) {
-    throw new Friendly(413, "too_long", "That recording is too long. Keep it under 25 seconds.");
+    throw new Friendly(413, "too_long", "That is too large to send. Keep a recording under 25 seconds, or take the photo again.");
   }
   if (!env.SARVAM_API_KEY) throw new Friendly(503, "no_key", "Voice is not set up yet.");
 
@@ -66,6 +68,15 @@ async function read(request: Request, env: Env): Promise<Reply> {
   return { transcript: text, language: null, ...(await reader(request)(key, text)) };
 }
 
+async function bill(request: Request, env: Env): Promise<Bill> {
+  const key = await guard(request, env);
+  const form = await request.formData().catch(() => null);
+  const photo = form?.get("photo") as unknown;
+  if (!(photo instanceof File) || photo.size === 0 || !["image/jpeg", "image/png"].includes(photo.type)) throw new Friendly(400, "no_photo", "That photo could not be opened. Try taking it again.");
+  if (photo.size > MAX_AUDIO_BYTES) throw new Friendly(413, "too_large", "That photo is too large. Try taking it again.");
+  return understandBill(key, photo);
+}
+
 async function say(request: Request, env: Env): Promise<Response> {
   const key = await guard(request, env);
   const wanted = readSay(await request.json().catch(() => null));
@@ -85,6 +96,7 @@ export default {
     try {
       if (request.method === "POST" && pathname === "/api/listen") return json(await listen(request, env));
       if (request.method === "POST" && pathname === "/api/understand") return json(await read(request, env));
+      if (request.method === "POST" && pathname === "/api/bill") return json(await bill(request, env));
       if (request.method === "POST" && pathname === "/api/speak") return await say(request, env);
       if (pathname.startsWith("/api/")) return json({ error: { code: "not_found", message: "Not found." } }, 404);
       return env.ASSETS.fetch(request);

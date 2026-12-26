@@ -1,3 +1,4 @@
+import type { Bill } from "./bill";
 import type { Heard } from "./items";
 import type { Lang, Say } from "./say";
 import type { HeardSub } from "./subs";
@@ -31,6 +32,13 @@ export function sendAudio(audio: Blob) {
   const form = new FormData();
   form.set("audio", audio, "clip");
   return send("/api/listen", { body: form });
+}
+
+/** Usually about five seconds, but the server waits for up to forty. */
+export function sendBill(photo: Blob) {
+  const form = new FormData();
+  form.set("photo", photo, "bill.jpg");
+  return send<Bill>("/api/bill", { body: form, signal: AbortSignal.timeout(60_000) });
 }
 
 export function sendText(text: string) {

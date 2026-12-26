@@ -1,9 +1,13 @@
+import { IconCamera } from "@tabler/icons-react";
 import { useContext, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { sendAudio, sendText } from "@/lib/api";
+import { sendAudio, sendBill, sendText } from "@/lib/api";
+import { type Bill, billDate, fitText, mayBeUnpaid } from "@/lib/bill";
 import { CATEGORY_NAMES, ownFeelings, type Heard, type Item, type Kind } from "@/lib/items";
+import { canKeep } from "@/lib/kept";
 import { lookUp, typedLang } from "@/lib/look";
-import { monthStart, rupees, sum } from "@/lib/money";
+import { dayMonth, monthStart, rupees, sum } from "@/lib/money";
+import { smallPhoto } from "@/lib/photo";
 import { monthBefore } from "@/lib/report";
 import { blocker, cardsOf, ownKind, type Row, saysCard, spokenPaid } from "@/lib/save";
 import { answerFor, answerNext, langOf, saysNextMonth, type Look } from "@/lib/say";
@@ -16,12 +20,12 @@ import { MicButton } from "./MicButton";
 import { waysOf } from "./PaidWith";
 import { StoreContext } from "./StoreContext";
 
-type Props = { snap: Snapshot; left: number; /** On the plan every card is a budget, and on the requests page every card is a request. */ only?: "budget" | "request"; hint: string; /** Record as soon as this appears. */ startNow?: boolean; /** Sentences to tap, for someone who has not used the mic yet. */ examples?: readonly string[]; onSave: (rows: Row[], said: string | null) => Promise<boolean> };
+type Props = { snap: Snapshot; left: number; /** On the plan every card is a budget, and on the requests page every card is a request. */ only?: "budget" | "request"; hint: string; /** Record as soon as this appears. */ startNow?: boolean; /** Sentences to tap, for someone who has not used the mic yet. */ examples?: readonly string[]; /** They asked, and chose not to buy. */ onKeep?: (rows: Row[]) => Promise<boolean>; onSave: (rows: Row[], said: string | null) => Promise<boolean> };
 
 const blank = (kind: Kind): Item => ({ kind, label: "", amount: null, category: "food", feeling: null });
 
 /** One mic for everything: speak or type, check the cards, then confirm. */
-export function Speak({ snap, left, only, hint, startNow = false, examples, onSave }: Props) {
+export function Speak({ snap, left, only, hint, startNow = false, examples, onSave, onKeep }: Props) {
   const example = only === "budget" ? "Groceries 8,000" : only === "request" ? "New shoes 2,000" : "Auto 120, coffee 40";
   const [said, setSaid] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
@@ -34,6 +38,10 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
   const [aloud, setAloud] = useState(false);
   /** The answer to a question about their own money, or why there is none. */
   const [look, setLook] = useState<Look | string | null>(null);
+  /** The bill the card came from. */
+  const [bill, setBill] = useState<Bill | null>(null);
+  const [reading, setReading] = useState(false);
+  const photoBox = useRef<HTMLInputElement>(null);
   const store = useContext(StoreContext);
   const lookBox = useRef<HTMLDivElement>(null);
   const confirmBox = useRef<HTMLDivElement>(null);
@@ -45,7 +53,7 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
   const cards = cardsOf(snap);
   const ways = waysOf(snap);
   const show = (items: Item[], sentence = "") => { const { paid } = spokenPaid(sentence, snap); setRows(items.map((item) => ({ id: crypto.randomUUID(), item, paid }))); };
-  function clear() { setSaid(null); setRows([]); setProblem(""); setAloud(false); setLook(null); }
+  function clear() { setSaid(null); setRows([]); setProblem(""); setAloud(false); setLook(null); setBill(null); }
 
   async function run(job: Promise<Heard>, spoken = false, typed = "") {
     setBusy(true);
@@ -72,6 +80,20 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
       setProblem(e instanceof Error ? e.message : "Something went wrong. Please try again.");
       setTyping(true);
     }
+    setBusy(false);
+  }
+  async function snapBill(photo: () => Promise<Blob>) {
+    setBusy(true);
+    setReading(true);
+    clear();
+    try {
+      const found = await sendBill(await photo());
+      setBill(found);
+      setRows([{ id: crypto.randomUUID(), item: found.item, paid: spokenPaid("", snap).paid, date: billDate(found, snap.date) }]);
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : "Something went wrong. Please try again.");
+    }
+    setReading(false);
     setBusy(false);
   }
   async function answer(q: NonNullable<Heard["question"]>): Promise<Look | string> {
@@ -103,6 +125,8 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
   const asking = rows.length > 0 && rows.every((r) => r.item.kind === "request");
   /** Asked about next month: nothing is bought today, so there is only an answer. */
   const later = buying && !!said && saysNextMonth(said);
+  /** Not buying is remembered only when the wallet could have paid. */
+  const keeps = buying && !later && canKeep(rows, left) ? onKeep : undefined;
   const costs = later ? [] : rows.filter((r) => r.item.kind === "purchase" || r.item.kind === "ask");
   const effectOfAll = later ? (rows.every((r) => r.item.amount !== null) ? answerNext(rows.map(({ item }) => ({ category: item.category, amount: item.amount! })), snap.budgets) : null) : buying && rows.every((r) => r.item.amount !== null)
     ? answerFor(rows.map(({ item, paid }) => ({ category: item.category, amount: item.amount!, byCard: !!paid?.lenderId })), snap.limits, snap.spent, left) : null;
@@ -121,16 +145,29 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
     return `If you buy it: ${tell(basket, CATEGORY_NAMES[item.category])}, ${tell(wallet, "the wallet")}.`;
   };
 
+  /** A bill with a last date still ahead may not be paid yet, so say whether it fits. */
+  const billRow = bill && rows.length === 1 ? rows[0] : null;
+  const unpaid = !!bill && !!billRow && billRow.item.kind === "purchase" && mayBeUnpaid(bill, snap.date);
+  const fits = unpaid && billRow.item.amount !== null
+    ? fitText(billRow.item.amount, sum([snap.limits[billRow.item.category], -snap.spent[billRow.item.category]]), left, CATEGORY_NAMES[billRow.item.category], !!billRow.paid?.lenderId) : null;
+
   return (
     <section className="speak">
       {problem && <p className="problem" role="alert" ref={problemBox}>{problem}</p>}
       {rows.length === 0 && (
         <>
-          <MicButton state={mic.state} busy={busy} hint={hint} onStart={() => { setProblem(""); setSaid(null); wakeVoice(); mic.start(); }} onStop={mic.stop} />
+          <MicButton state={mic.state} busy={busy} doing={reading ? "Reading your bill…" : undefined} hint={hint} onStart={() => { setProblem(""); setSaid(null); wakeVoice(); mic.start(); }} onStop={mic.stop} />
+          {!only && !busy && mic.state === "idle" && (
+            <>
+              <button type="button" className="soft snap" onClick={() => photoBox.current?.click()}><IconCamera size={20} stroke={1.75} aria-hidden /> Snap a bill</button>
+              <input ref={photoBox} type="file" accept="image/*" hidden aria-label="Photo of a bill" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) snapBill(() => smallPhoto(file)); }} />
+            </>
+          )}
           {examples && !busy && !look && (
             <div className="examples">
               <p className="note">Or tap one to try it</p>
               {examples.map((e) => <button key={e} type="button" className="soft" onClick={() => { wakeVoice(); run(sendText(e), true, e); }}>“{e}”</button>)}
+              {store?.sample && <button type="button" className="soft" onClick={() => snapBill(async () => (await fetch("/sample-bill.jpg")).blob())}>Try a sample bill</button>}
             </div>
           )}
           {!typing && <button type="button" className="quiet" onClick={openTyping}>Type instead</button>}
@@ -164,6 +201,8 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
           </ul>
           {costs.length > 1 && <p className="total">In total: {rupees(sum(costs.map((r) => r.item.amount ?? 0)))}</p>}
           {effectOfAll && <Listen say={effectOfAll} auto={aloud} />}
+          {bill && <p className="note">{unpaid ? `Last date to pay: ${dayMonth(bill.due!)}.` : billRow?.date && billRow.date !== snap.date ? `Goes in on ${dayMonth(billRow.date)}, the date on the bill.` : ""} Check the amount against your bill.</p>}
+          {fits && <p className={fits.short ? "effect short" : "effect"}>{fits.text}</p>}
           {later && <p className="note">Checked against your usual monthly budget. Nothing is added now.</p>}
           {tooLow.map((a) => <p key={a.id} className="effect short">{a.name} has only {rupees(a.balance)}.</p>)}
           {askHead && <p className="effect short">This is more than the wallet has. Ask {heads} first.</p>}
@@ -171,7 +210,8 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
           {stop && <p className="note" role="status">{stop}</p>}
           <div className="pair" ref={confirmBox}>
             {later ? <button type="button" className="full" onClick={() => { hush(); clear(); }}>Done</button> : (<>
-            <button type="button" className="soft" disabled={saving} onClick={clear}>{buying ? "Skip" : "Cancel"}</button>
+            {keeps ? <button type="button" className="soft" disabled={saving} onClick={async () => { hush(); setSaving(true); if (await keeps(rows)) clear(); setSaving(false); }}>Not buying</button>
+              : <button type="button" className="soft" disabled={saving} onClick={() => { hush(); clear(); }}>{buying ? "Not buying" : unpaid ? "Not paid yet" : "Cancel"}</button>}
             <button type="button" disabled={saving || stop !== null}
               onClick={async () => {
                 hush();
@@ -179,10 +219,11 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
                 if (await onSave(rows, said)) clear();
                 setSaving(false);
               }}>
-              {saving ? "Saving…" : buying ? "Buy" : asking ? "Send request" : only === "budget" ? "Set" : "Add"}
+              {saving ? "Saving…" : buying ? "Buy" : asking ? "Send request" : only === "budget" ? "Set" : unpaid ? "It’s paid" : "Add"}
             </button>
             </>)}
           </div>
+          {keeps && <button type="button" className="quiet" disabled={saving} onClick={() => { hush(); clear(); }}>Just checking</button>}
         </>
       )}
     </section>

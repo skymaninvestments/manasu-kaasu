@@ -1,8 +1,9 @@
 import { mainAccount, namedAccount, openAccounts, type Paid, saysCash } from "./accounts";
 import type { Item } from "./items";
+import { forget } from "./kept";
 import type { Purchase, Snapshot, Store } from "./store";
 
-export type Row = { id: string; item: Item; /** Who a request is for, when they have no phone. */ forName?: string; /** The card or bank account it was paid with. */ paid?: Paid };
+export type Row = { id: string; item: Item; /** Who a request is for, when they have no phone. */ forName?: string; /** The card or bank account it was paid with. */ paid?: Paid; /** The day it was bought, when a bill says so. Otherwise today. */ date?: string };
 
 /** Why the cards cannot be saved yet, or null when they can. */
 export function blocker(rows: Row[], snap: Snapshot): string | null {
@@ -35,8 +36,9 @@ export const saysCard = (sentence: string) => /credit\s*card|(கிரெடி
 export async function saveRows(store: Store, rows: Row[], snap: Snapshot, said: string | null = null): Promise<Purchase[]> {
   const bought: Purchase[] = rows
     .filter((r) => r.item.kind === "purchase" || r.item.kind === "ask")
-    .map(({ id, item, paid }) => ({ id, userId: snap.me.id, label: item.label, amount: item.amount!, category: item.category, feeling: item.feeling, date: snap.date, billId: null, lenderId: paid?.lenderId ?? null, nextStatement: false, accountId: paid ? paid.accountId : mainAccount(snap.accounts) }));
+    .map(({ id, item, paid, date }) => ({ id, userId: snap.me.id, label: item.label, amount: item.amount!, category: item.category, feeling: item.feeling, date: date ?? snap.date, billId: null, lenderId: paid?.lenderId ?? null, nextStatement: false, accountId: paid ? paid.accountId : mainAccount(snap.accounts) }));
   await store.addPurchases(bought);
+  await forget(store, bought, snap); // It was bought after all.
   // The sentence is shared only when the whole of it is this one request.
   await store.addRequests(rows.filter((r) => r.item.kind === "request").map(({ id, item, forName }) => ({
     id, label: item.label, amount: item.amount!, category: item.category, forName: forName?.trim() || null, said: rows.length === 1 ? said : null,

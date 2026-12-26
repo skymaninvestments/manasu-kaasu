@@ -2,9 +2,10 @@ import { type Account, balanceOf, mainAccount } from "./accounts";
 import { type FamilyRequest, Friendly, type Line, type Member, type Purchase, type Snapshot, type Store, USED_ACCOUNT, USED_CARD } from "./store";
 import type { Lender } from "./borrow";
 import type { Sub } from "./subs";
-import { daysInMonth, noCash, nextMonth, plus, sum, today, zero } from "./money";
+import { daysInMonth, monthStart, noCash, nextMonth, plus, sum, today, zero } from "./money";
 import { monthBefore, ownMoods } from "./report";
 import { CATEGORIES } from "./items";
+import type { Skip } from "./kept";
 
 /** A made-up family that lives only in this tab, so anyone can try the app without an account. */
 export function sampleStore(): Store {
@@ -34,6 +35,7 @@ export function sampleStore(): Store {
     limits: zero(), spent: zero(), bills, invites: [],
     cash: noCash(), lenders: [card], topUps: [], repayments: [], cardBuys: [], accounts, moves: [],
     subs: [renews("Netflix", 649, "month", 2, "Everyone"), renews("Music app", 119, "month", 11, "Divya"), renews("Kids' learning app", 499, "month", 17, "Kavin", false), renews("Amazon Prime", 1499, "year", 74)],
+    skips: [], kept: 0,
     purchases: [],
     requests: [
       { id: id(), userId: member.id, forName: null, label: "New shoes", said: "Enakku pudhu shoe venum, 2,000 rupees", amount: 2000, category: "shopping", status: "waiting" },
@@ -57,6 +59,11 @@ export function sampleStore(): Store {
     ["Office lunches", 700, "food", null, 23, partner], ["Swiggy", 380, "food", "tired", 24], ["Auto", 120, "transport", "calm", 25, member], ["Vegetables", 640, "groceries", null, 27],
     ["Milk and curd", 260, "groceries", null, 28], ["Auto", 140, "transport", null, 29], ["Dosa", 210, "food", "happy", 30],
   ]).filter((p) => p.date <= date);
+  // Asked about and not bought in the last few days, but never before this month began.
+  const lately = (days: number) => [ahead(-days), monthStart(date)].sort()[1];
+  let skips: (Skip & { userId: string })[] = ([
+    ["Handbag", 1400, "shopping", 2, head], ["Dinner out", 1200, "food", 5, head], ["Headphones", 900, "shopping", 3, member],
+  ] as const).map(([label, amount, category, days, by]) => ({ id: id(), userId: by.id, label, amount, category, date: lately(days) }));
   let past: Purchase[] = [
     ...month(last, [...fixed,
       ["Swiggy", 620, "food", "stressed", 4], ["Biryani", 480, "food", "stressed", 11], ["Pizza", 540, "food", "stressed", 18], ["Bakery", 160, "food", "stressed", 25],
@@ -99,6 +106,8 @@ export function sampleStore(): Store {
       };
       for (const a of data.accounts) a.balance = balanceOf(a, data);
       data.me = data.members.find((m) => m.id === viewer)!;
+      data.skips = skips.filter((s) => s.userId === viewer);
+      data.kept = sum(skips.map((s) => s.amount));
       const seen = structuredClone(data);
       seen.purchases = ownMoods(seen.purchases, viewer);
       if (data.me.role !== "head") seen.invites = [];
@@ -129,6 +138,7 @@ export function sampleStore(): Store {
       data.income = others(data.income);
       data.purchases = others(data.purchases);
       past = others(past);
+      skips = others(skips);
       data.requests = others(data.requests);
     },
     async deleteAccount() {},
@@ -146,6 +156,8 @@ export function sampleStore(): Store {
     },
     async editPurchase(key, { feeling, ...next }) { edit(data.purchases, key, feeling === undefined ? next : { ...next, feeling }); },
     async removePurchase(key) { drop(data.purchases, key); },
+    async addSkips(list) { skips = [...list.filter((s) => !skips.some((x) => x.id === s.id)).map((s) => ({ ...s, userId: viewer })), ...skips]; },
+    async removeSkips(ids) { skips = skips.filter((s) => s.userId !== viewer || !ids.includes(s.id)); },
     async setBudget(category, amount) { data.budgets[category] = amount; },
     async setSavingsGoal(amount) { data.savingsGoal = amount; },
     async addIncome(userId, label, amount) { data.income.push({ id: id(), userId, label, amount }); },

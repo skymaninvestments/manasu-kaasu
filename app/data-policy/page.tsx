@@ -24,6 +24,7 @@ export default function DataPolicy() {
         <Data name="Family and roles" why="So each person sees only what they should" who="Your family" kept={all}>Family name, the names people choose, and who is the head, a partner or a member. Unused invite codes stop working after 7 days.</Data>
         <Data name="Income, bills and savings goal" why="To work out how much can be planned" who="The head and partner" kept={all}>The names and amounts you enter.</Data>
         <Data name="Purchases" why="To show what is left in each basket" who="The head, the partner and the person who bought it. Members see only the basket totals of others" kept={all}>What it was, the amount, basket, date and how it was paid. A feeling is saved only if you say or choose one, and only you can see it, not even the head.</Data>
+        <Data name="Things you chose not to buy" why="To show what you kept by asking first" who="Only you. Your family sees one total for everyone together" kept={all}>What it was, the amount, basket and date, saved only when you tap &ldquo;Not buying&rdquo;.</Data>
         <Data name="Requests" why="So the head can decide" who="The head, the partner and the person who asked" kept={all}>What is needed, the amount, whom it is for, and the sentence you said or typed.</Data>
         <Data name="Bank accounts and cards" why="To follow balances and repayment dates" who="The head and partner" kept={all}>The bank&apos;s name, a name you choose, the balance you enter, money moved, and a card&apos;s statement and payment days. Never the number, expiry, CVV or PIN.</Data>
         <Data name="Subscriptions" why="To show what they cost and ask before each renewal" who="The head and partner" kept={all}>The name, price, renewal date, who uses it and how it is paid.</Data>
@@ -32,6 +33,7 @@ export default function DataPolicy() {
       <section>
         <h2>What passes through and isn&apos;t kept by us</h2>
         <Data name="Voice recordings" why="To turn speech into words" who="Sarvam" kept="Not kept by us. Sarvam follows its own policy">Up to 25 seconds, recorded only after you tap the mic.</Data>
+        <Data name="Photos of bills" why="To read the shop, total and dates" who="Sarvam" kept="Not kept by us. Sarvam says it keeps documents for 8 days">One photo at a time, only after you choose it. Location details are left out before it is sent.</Data>
         <Data name="Sentences you say or type" why="To find the items and amounts" who="Sarvam" kept="Not kept by us, except in a family request">Your words, without your name or email address attached.</Data>
         <Data name="Spoken answers" why="To read the answer aloud" who="Sarvam" kept="Not kept by us">Only the language, basket names, amounts and dates in the answer.</Data>
       </section>

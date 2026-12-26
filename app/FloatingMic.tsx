@@ -1,7 +1,8 @@
 import { IconMicrophone, IconX } from "@tabler/icons-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { rupees } from "@/lib/money";
+import { keepRows } from "@/lib/kept";
+import { rupees, sum } from "@/lib/money";
 import { type Row, saveRows } from "@/lib/save";
 import { purseOf } from "@/lib/snap";
 import type { Snapshot } from "@/lib/store";
@@ -17,6 +18,7 @@ export function FloatingMic({ snap, act, problem }: { snap: Snapshot; act: Act; 
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [done, setDone] = useState<Row[] | null>(null);
+  const [kept, setKept] = useState(false);
   const left = purseOf(snap).left;
 
   // An iPhone keyboard pushes the page behind the sheet, so put it back afterwards.
@@ -38,7 +40,7 @@ export function FloatingMic({ snap, act, problem }: { snap: Snapshot; act: Act; 
   return (
     <>
       <div className="done" role="status">
-        {done && <p>{all("request") ? "Request sent." : all("budget") ? "Plan updated." : `Added. ${left < 0 ? `${rupees(-left)} over this month.` : `${rupees(left)} left in the wallet.`}`}</p>}
+        {done && <p>{kept ? `${rupees(sum(done.map((r) => r.item.amount ?? 0)))} stays in your wallet.` : all("request") ? "Request sent." : all("budget") ? "Plan updated." : `Added. ${left < 0 ? `${rupees(-left)} over this month.` : `${rupees(left)} left in the wallet.`}`}</p>}
       </div>
       {/* Drawn within the tap itself, so phones let the mic and the spoken answer start. */}
       {!open && <button type="button" className="fab" aria-label="Say what you spent, or ask" onClick={() => { place.current = window.scrollY; wakeVoice(); flushSync(() => { setDone(null); setFailed(false); setOpen(true); }); }}><IconMicrophone size={28} stroke={2} aria-hidden /></button>}
@@ -50,10 +52,16 @@ export function FloatingMic({ snap, act, problem }: { snap: Snapshot; act: Act; 
           </div>
           <p className="note example">“Auto 120, coffee 40”, or “How much is left for food?”</p>
           <Speak snap={snap} left={left} hint="Tap and speak" startNow
+            onKeep={async (rows) => {
+              setFailed(false);
+              const saved = await act((s) => keepRows(s, rows, snap));
+              if (saved) { setKept(true); setDone(rows); close(); } else setFailed(true);
+              return saved;
+            }}
             onSave={async (rows, said) => {
               setFailed(false);
               const saved = await act((s) => saveRows(s, rows, snap, said));
-              if (saved) { setDone(rows); close(); } else setFailed(true);
+              if (saved) { setKept(false); setDone(rows); close(); } else setFailed(true);
               return saved;
             }} />
           {failed && problem && <div ref={intoView}>{problem}</div>}
