@@ -63,6 +63,11 @@ export async function call(path: string, key: string, init: { body: BodyInit; js
   }
 }
 
+/** Fixes two everyday words that are often written down wrongly. The Tamil word for tea, "டீ", is often written down as a lone "D" or "T". Before a price it means tea; "Vitamin D 240" and "T20" do not. */
+export const snackFix = (text: string) =>
+  text.replace(/(^|[,.;]\s*|(?:ஒரு|ரெண்டு|மூணு|oru|rendu|and|aur|\d)\s+)[DT](?=,?\s*(?:₹|rs\.?|rupees)?\s*\d)(?!\s*20\s*(?:match|world|ticket|cricket))/giu, "$1tea")
+    .replace(/வட(?=,?\s*(?:₹\s*)?\d)/gu, "வடை"); // வடை, the snack, often loses its ending. வட alone means "north".
+
 export async function transcribe(key: string, mode: string, audio: File) {
   const type = (audio.type || "audio/webm").split(";")[0];
   const ext = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : type.includes("wav") ? "wav" : "webm";
@@ -73,7 +78,7 @@ export async function transcribe(key: string, mode: string, audio: File) {
   form.set("language_code", "unknown");
   form.set("keyterms", JSON.stringify(KEYTERMS));
   const out = (await call("/speech-to-text", key, { body: form })) as { transcript?: string; language_code?: string | null };
-  return { transcript: (out.transcript ?? "").trim(), language: out.language_code ?? null };
+  return { transcript: snackFix((out.transcript ?? "").trim()), language: out.language_code ?? null };
 }
 
 const VOICES: Record<Lang, string> = { ta: "nila_ta_customer", hi: "roopa_hi_conversational", en: "roopa_en_conversational" };
@@ -95,9 +100,9 @@ function json(text: string): unknown {
   if (start < 0 || end < start) throw new Error("The reply was not JSON");
   return JSON.parse(text.slice(start, end + 1));
 }
-export const parseReply = (text: string): { items: Item[]; feeling: Feeling | null } => readItems(json(text));
+export const parseReply = (text: string, sentence?: string): { items: Item[]; feeling: Feeling | null } => readItems(json(text), sentence);
 
-export const understand = (key: string, sentence: string) => ask(key, SYSTEM_PROMPT, sentence, parseReply);
+export const understand = (key: string, sentence: string) => ask(key, SYSTEM_PROMPT, sentence, (text) => parseReply(text, sentence));
 export const understandSubs = async (key: string, sentence: string) => ({ items: await ask(key, SUBSCRIPTION_PROMPT, sentence, (text) => readHeardSubs(json(text))) });
 
 async function ask<T>(key: string, system: string, sentence: string, parse: (text: string) => T): Promise<T> {

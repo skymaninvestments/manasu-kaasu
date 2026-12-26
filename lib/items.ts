@@ -54,7 +54,17 @@ export function lineAmount(quantity: unknown, unitAmount: unknown): number | nul
 }
 
 /** Turns whatever the AI returned into safe items. Throws if it is not usable at all. */
-export function readItems(raw: unknown): { items: Item[]; feeling: Feeling | null } {
+// Words that make a price the price of one: "500 each", "onnu 600", "ek ka 15", "oru kilo 60".
+const EACH = /\b(?:each|per|apiece|a piece|one is|onnu|onnukku|thala|ek ka|ek ki|ek kilo|har ek|prati|oru (?:kilo|kg|litre|liter|packet))\b|ஒண்ணு|ஒன்னு|ஒன்று|ஒன்னுக்கு|தலா|(?:ஒரு|oru)\s*(?:கிலோ|லிட்டர்|பாக்கெட்|kilo|kg|litre|packet)|एक का|एक की|एक किलो|हर एक|प्रति|एक\s+(?:kilo|kg)/i;
+
+// A price by weight or pack: "sau rupaye kilo", "₹100 a kilo", "..., kilo 40". But "3 kilo 300" is a total.
+const UNIT = "(?:kilo|kg|litre|liter|dozen|packet|கிலோ|லிட்டர்|டஜன்|பாக்கெட்|किलो|लीटर|दर्जन|पैकेट)";
+const PER_UNIT = new RegExp(`(?:rupaye|rupaya|rupees?|rs\\.?|rooba|rubai|ரூபா(?:ய்)?|रुपये|रुपए|₹\\s*[\\d,]+)\\s*(?:a |an |ka |ki |का |की )?${UNIT}|[,.;]\\s*${UNIT}\\s*(?:₹\\s*)?\\d`, "i");
+
+/** "Two coffees 30" means 30 in all. A count multiplies the price only if the speaker said the price is for one. */
+export const priceIsForEach = (sentence: string) => EACH.test(sentence) || PER_UNIT.test(sentence);
+
+export function readItems(raw: unknown, sentence?: string): { items: Item[]; feeling: Feeling | null } {
   if (!raw || typeof raw !== "object" || !Array.isArray((raw as { items?: unknown }).items)) {
     throw new Error("The reply had no list of items");
   }
@@ -68,7 +78,7 @@ export function readItems(raw: unknown): { items: Item[]; feeling: Feeling | nul
     items.push({
       kind,
       label: typeof e.label === "string" ? e.label.trim().slice(0, 60) : "",
-      amount: lineAmount(e.quantity, e.unit_amount),
+      amount: lineAmount(sentence === undefined || priceIsForEach(sentence) ? e.quantity : 1, e.unit_amount),
       category: oneOf(CATEGORIES, e.category) ?? "bills_other",
       feeling: oneOf(FEELINGS, e.feeling),
     });
