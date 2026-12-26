@@ -28,7 +28,7 @@ You can type instead of speaking anywhere there is a mic.
 - **Plan together.** Income, six baskets, bills and a savings goal. The purse shows what is left and how much a day is safe.
 - **Ask before buying.** The answer covers both the basket and the whole wallet. It gives the numbers, not advice.
 - **Family requests.** A child or partner asks by voice. The head sees what saying yes does to the plan, then accepts or rejects.
-- **Your month.** Any month so far: each basket against its budget and the month before, the biggest purchases, and how you felt when you spent. Listen to a summary in six languages, or download a PDF or spreadsheet. Your moods are shown only to you.
+- **Your month.** Any month so far: each basket against its budget and the month before, the biggest purchases, and how you felt when you spent. Listen to a summary in six languages, or download a PDF or spreadsheet. Your moods are yours: the database gives them to nobody else, not even the head.
 - **Subscriptions.** Shows the yearly cost, asks "Still using it?" before each renewal, and keeps a list to cancel. It cannot cancel anything itself.
 - **Borrowed money.** When a plan runs short, choose where the money comes from. Cards, loans, and family or friends each get a pay-back date.
 - **Bank accounts.** Give an opening balance, and spending, income and repayments move it. The app is not connected to any bank.
@@ -59,7 +59,7 @@ flowchart LR
 - **Telugu, Kannada and Malayalam:** 66 sentences spoken by computer voices go through the whole path, from sound to basket; 65 are read fully right (`tests/south-phrases.json`). Spoken amounts were checked in all six languages by listening back to them.
 - **Speech:** the [`/test` page](https://askmywallet.com/test) scores 40 spoken phrases on a real phone.
 - **Money rules:** 185 automated tests cover the sums, dates, repayments, reports and wording.
-- **Privacy rules:** `supabase/tests` holds 197 database checks on who can see and change what.
+- **Privacy rules:** `supabase/tests` holds 211 database checks on who can see and change what.
 
 ## Run it on your computer
 

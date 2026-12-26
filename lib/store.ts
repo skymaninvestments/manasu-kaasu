@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Account, Move, NewMove } from "./accounts";
 import type { CardBuy, Lender, Repayment, TopUp } from "./borrow";
 import type { Category, Feeling } from "./items";
-import { monthBefore, type MonthData, ownMoods } from "./report";
+import { monthBefore, type MonthData } from "./report";
 import type { NewSub, Sub } from "./subs";
 import { type Amounts, type Cash, monthStart, nextMonth, noCash, plus, today, zero } from "./money";
 
@@ -159,15 +159,20 @@ const subRow = (s: Partial<Sub>) => ({
 export function familyStore(db: SupabaseClient, userId: string): Store {
   let family = "";
   const purchasesIn = async (month: string): Promise<Purchase[]> => {
-    const rows = await read(
-      db.from("purchases").select("id, user_id, label, amount, category, feeling, spent_on, bill_id, lender_id, next_statement, account_id")
-        .gte("spent_on", month).lt("spent_on", nextMonth(month))
-        .order("spent_on", { ascending: false }).order("created_at", { ascending: false }),
-    );
-    return ownMoods(rows.map((p) => ({
+    const [rows, moods] = await Promise.all([
+      read(
+        db.from("purchases").select("id, user_id, label, amount, category, spent_on, bill_id, lender_id, next_statement, account_id")
+          .gte("spent_on", month).lt("spent_on", nextMonth(month))
+          .order("spent_on", { ascending: false }).order("created_at", { ascending: false }),
+      ),
+      // The database gives each person only their own moods.
+      read(db.rpc("my_moods", { month_start: month }) as PromiseLike<Reply<{ id: string; feeling: Feeling }[]>>),
+    ]);
+    const felt = new Map(moods.map((m) => [m.id, m.feeling]));
+    return rows.map((p) => ({
       id: p.id, userId: p.user_id, label: p.label, amount: Number(p.amount), category: p.category,
-      feeling: p.feeling, date: p.spent_on, billId: p.bill_id, lenderId: p.lender_id, nextStatement: p.next_statement, accountId: p.account_id,
-    })), userId);
+      feeling: felt.get(p.id) ?? null, date: p.spent_on, billId: p.bill_id, lenderId: p.lender_id, nextStatement: p.next_statement, accountId: p.account_id,
+    }));
   };
   const acceptedIn = async (month: string) => {
     const out = zero();
