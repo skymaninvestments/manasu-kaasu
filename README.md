@@ -12,6 +12,16 @@ Most money apps tell you what you spent after it is gone. Ask My Wallet answers 
 
 Built for the Sarvam Year-End Hackathon 2026, Save More Money track. `manasu-kaasu` is the project's internal name.
 
+## New on 26 December
+
+- **Small UPI payments, all at once.** Choose a screenshot of your payment history. Document AI reads each payment, you say which account it came from, and each one goes into its basket. Money received goes into the account you pick.
+- **Snap a bill, pay it later.** The bill waits with its last date, and "a day is safe" already leaves that money out.
+- **Big costs ahead.** Insurance, a festival or a trip: see what to set aside each month, and whether the plan has room.
+- **Kept by asking first.** Ask, decide not to buy, and see how much stayed in the wallet this month.
+- **Three more languages, and one voice.** Telugu, Kannada and Malayalam joined Tamil, Hindi and English. Every answer is spoken in the maker's own cloned voice.
+
+We chose UPI history and Big costs ahead after reading over 5,000 app store reviews of budgeting apps. Unrecorded small payments and big, irregular costs were among the most common complaints.
+
 ## Try it in one minute
 
 No sign-up needed. Open [askmywallet.com](https://askmywallet.com) on a phone, tap **Try a sample family**, then:
