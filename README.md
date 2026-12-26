@@ -4,6 +4,8 @@
 
 ### [Open the app: askmywallet.com](https://askmywallet.com)
 
+### [Watch the demo (74 seconds)](https://www.youtube.com/shorts/77hZ4oeRVB8)
+
 ![Ask My Wallet: Can we afford it? Just ask.](app/opengraph-image.png)
 
 Most money apps tell you what you spent after it is gone. Ask My Wallet answers first. Ask "2,500 ரூபாக்கு ஷூ வாங்கலாமா?" (shall I buy shoes for 2,500 rupees?) and it says aloud what that would leave in the shopping basket and in the family's wallet.
