@@ -55,11 +55,11 @@ export function lineAmount(quantity: unknown, unitAmount: unknown): number | nul
 
 /** Turns whatever the AI returned into safe items. Throws if it is not usable at all. */
 // Words that make a price the price of one: "500 each", "onnu 600", "ek ka 15", "oru kilo 60".
-const EACH = /\b(?:each|per|apiece|a piece|one is|onnu|onnukku|thala|ek ka|ek ki|ek kilo|har ek|prati|oru (?:kilo|kg|litre|liter|packet))\b|ஒண்ணு|ஒன்னு|ஒன்று|ஒன்னுக்கு|தலா|(?:ஒரு|oru)\s*(?:கிலோ|லிட்டர்|பாக்கெட்|kilo|kg|litre|packet)|एक का|एक की|एक किलो|हर एक|प्रति|एक\s+(?:kilo|kg)/i;
+const EACH = /\b(?:each|per|apiece|a piece|one is|onnu|onnukku|thala|ek ka|ek ki|ek kilo|har ek|prati|oru (?:kilo|kg|litre|liter|packet))\b|ஒண்ணு|ஒன்னு|ஒன்று|ஒன்னுக்கு|தலா|(?:ஒரு|oru)\s*(?:கிலோ|லிட்டர்|பாக்கெட்|kilo|kg|litre|packet)|एक का|एक की|ఒక్కోటి|ఒక్కొక్కటి|ఒక్కోదానికి|ಒಂದಕ್ಕೆ|ಒಂದೊಂದಕ್ಕೆ|ತಲಾ|ഒന്നിന്|ഓരോന്നിന|(?<![\d,.])1-?(?:ಕ್ಕೆ|ന്)|(?:ఒక|ಒಂದು|ഒരു)\s*(?:కిలో|ಕಿಲೋ|ಕೆಜಿ|കിലോ|kilo|kg)|एक किलो|हर एक|प्रति|एक\s+(?:kilo|kg)/i;
 
 // A price by weight or pack: "sau rupaye kilo", "₹100 a kilo", "..., kilo 40". But "3 kilo 300" is a total.
-const UNIT = "(?:kilo|kg|litre|liter|dozen|packet|கிலோ|லிட்டர்|டஜன்|பாக்கெட்|किलो|लीटर|दर्जन|पैकेट)";
-const PER_UNIT = new RegExp(`(?:rupaye|rupaya|rupees?|rs\\.?|rooba|rubai|ரூபா(?:ய்)?|रुपये|रुपए|₹\\s*[\\d,]+)\\s*(?:a |an |ka |ki |का |की )?${UNIT}|[,.;]\\s*${UNIT}\\s*(?:₹\\s*)?\\d`, "i");
+const UNIT = "(?:kilo|kg|litre|liter|dozen|packet|கிலோ|லிட்டர்|டஜன்|பாக்கெட்|किलो|लीटर|दर्जन|पैकेट|కిలో|లీటర్|ಕಿಲೋ|ಕೆಜಿ|ಲೀಟರ್|കിലോ|ലിറ്റർ)";
+const PER_UNIT = new RegExp(`(?:rupaye|rupaya|rupees?|rs\\.?|rooba|rubai|ரூபா(?:ய்)?|रुपये|रुपए|₹\\s*[\\d,]+)\\s*(?:a |an |ka |ki |का |की |/\\s*)?${UNIT}|[,.;]\\s*${UNIT}[^\\s\\d₹]{0,8}\\s*(?:₹\\s*)?\\d`, "i");
 
 /** "Two coffees 30" means 30 in all. A count multiplies the price only if the speaker said the price is for one. */
 export const priceIsForEach = (sentence: string) => EACH.test(sentence) || PER_UNIT.test(sentence);

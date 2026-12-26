@@ -24,7 +24,7 @@ const SAID: { text: string; category: Category; amount: number }[] = [
   { text: "Vegetables 300", category: "groceries", amount: 300 },
 ];
 
-const QUESTION: Record<Lang, string> = { ta: "2,000 ரூபாக்கு ஷூ வாங்கலாமா?", hi: "2,000 के जूते ले लूँ क्या?", en: "Can I buy shoes for 2,000?" };
+const QUESTION: Record<Lang, string> = { ta: "2,000 ரூபாக்கு ஷூ வாங்கலாமா?", hi: "2,000 के जूते ले लूँ क्या?", te: "2,000 కి షూ కొనొచ్చా?", kn: "2,000ಕ್ಕೆ ಶೂ ತಗೋಬಹುದಾ?", ml: "2,000 രൂപയ്ക്ക് ഷൂ വാങ്ങാമോ?", en: "Can I buy shoes for 2,000?" };
 const REPLY = { type: "answer" as const, baskets: [{ category: "shopping" as const, left: 0 }], wallet: LEFT - 2000 };
 
 /** Scrolls without touching the address, which the app uses to choose a screen. */
@@ -60,7 +60,7 @@ export function Welcome({ unsure, onSample }: { unsure: boolean; onSample: () =>
         <div>
           <p className="tagline">The family budget you can talk to</p>
           <h1>Can we afford it? Just ask.</h1>
-          <p className="lead">Say what you spent, or what you&apos;re thinking of buying, in Tamil, Hindi or English. Ask My Wallet tells you what will be left, before the money is gone.</p>
+          <p className="lead">Say what you spent, or what you&apos;re thinking of buying, in Tamil, Hindi, Telugu, Kannada, Malayalam or English. Ask My Wallet tells you what will be left, before the money is gone.</p>
           <div className="actions">{start}{sample}</div>
           <p className="note">The sample needs no sign-up. The app opens in your phone&apos;s browser, so there is nothing to install.</p>
         </div>
@@ -142,7 +142,7 @@ export function Welcome({ unsure, onSample }: { unsure: boolean; onSample: () =>
           <Asked q="Do I have to pay?">Not now. It&apos;s free today, and we don&apos;t ask for a card. It will become a paid subscription in the near future. We&apos;ll show you the price first, and you decide whether to continue.</Asked>
           <Asked q="Which phones does it work on?">Any recent iPhone or Android phone, in the browser. It opens on a computer too.</Asked>
           <Asked q="Do I have to speak?">No. You can type the same sentence, or fill in a card yourself.</Asked>
-          <Asked q="Can I mix Tamil and English?">Yes, and Hindi too. “Auto 120, kaaikari 300” works just as it is.</Asked>
+          <Asked q="Can I mix Tamil and English?">Yes. Hindi, Telugu, Kannada and Malayalam mix with English too. “Auto 120, kaaikari 300” works just as it is.</Asked>
           <Asked q="Does it read my bank messages?">No. It counts only what your family adds. If a balance looks wrong, you can correct it.</Asked>
           <Asked q="Can the AI get my sums wrong?">The AI only understands your sentence. Ordinary code does the adding and subtracting. The AI can still mishear you, so you see every card before it is saved.</Asked>
           <Asked q="Can I delete everything?">Yes, in the app, at any time. <a href="/delete-data">See what gets deleted</a>.</Asked>

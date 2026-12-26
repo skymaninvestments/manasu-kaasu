@@ -2,15 +2,15 @@ import type { Metadata, Viewport } from "next";
 import { Google_Sans } from "next/font/google";
 import "./globals.css";
 
-// Copied into the app at build time, so phones never contact Google. Tamil and Hindi load only when they appear.
+// Copied into the app at build time, so phones never contact Google. Indian scripts load only when they appear.
 const font = Google_Sans({ subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://askmywallet.com"),
   title: "Ask My Wallet: the family budget you can talk to",
-  description: "Say what you spent, or ask before you buy, in Tamil, Hindi or English. See what's left for the family before the money is gone.",
+  description: "Say what you spent, or ask before you buy, in Tamil, Hindi, Telugu, Kannada, Malayalam or English. See what's left for the family before the money is gone.",
   alternates: { canonical: "/" },
-  openGraph: { type: "website", url: "/", siteName: "Ask My Wallet", title: "Can we afford it? Just ask.", description: "The family budget you can talk to, in Tamil, Hindi and English." },
+  openGraph: { type: "website", url: "/", siteName: "Ask My Wallet", title: "Can we afford it? Just ask.", description: "The family budget you can talk to, in Tamil, Hindi, Telugu, Kannada, Malayalam and English." },
   twitter: { card: "summary_large_image" },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#fff6ee" };

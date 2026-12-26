@@ -40,6 +40,14 @@ feeling: only a feeling the speaker actually says about themselves, in any langu
 
 If the sentence mentions no purchase, request, question about buying, or budget amount, return an empty "items" list. Never invent an item.`;
 
+const SOUTH: [script: RegExp, hint: string][] = [
+  [/[\u0C00-\u0C7F]/, `Telugu. ask: కొనొచ్చా, కొనాలా, కొందామా, తీసుకోవచ్చా. request: కావాలి, ఇవ్వండి. purchase (already paid): ఇచ్చాను, కట్టాను, కొన్నాను, అయింది. The price of each one: ఒక్కోటి, ఒక్కొక్కటి.`],
+  [/[\u0C80-\u0CFF]/, `Kannada. ask: ತಗೋಬಹುದಾ, ತಗೊಳ್ಳಲಾ, ತಗೊಳ್ಳೋಣ್ವಾ, ಕೊಳ್ಳಬಹುದಾ. request: ಬೇಕು, ಕೊಡಿ. purchase (already paid): ಕೊಟ್ಟೆ, ಕಟ್ಟಿದೆ, ತಗೊಂಡೆ, ಆಯ್ತು. The price of each one: ಒಂದಕ್ಕೆ, 1-ಕ್ಕೆ. A corrected price ("ಔಷಧಿ 240 ಅಲ್ಲ 260") is still a purchase.`],
+  [/[\u0D00-\u0D7F]/, `Malayalam. ask: വാങ്ങാമോ, വാങ്ങട്ടെ, വാങ്ങിക്കട്ടെ, എടുക്കട്ടെ ("shall I buy", always ask, even with no question mark: "2000-ന് bag വാങ്ങിക്കട്ടെ"). request: വേണം, തരുമോ. purchase (already paid): കൊടുത്തു, അടച്ചു, വാങ്ങി, ആയി. The price of each one: ഒന്നിന്, ഓരോന്നിനും. A corrected price ("മരുന്ന് 240 അല്ല 260") is still a purchase. Things that each have a price are separate items: "ചായ 15, വട 20" is Tea 15 and Vada 20.`],
+];
+/** Added only when the sentence is in one of these scripts, so Tamil, Hindi and English sentences are read exactly as before. */
+export const hintsFor = (sentence: string) => SOUTH.filter(([script]) => script.test(sentence)).map(([, hint]) => `\n\nThis sentence has ${hint}`).join("");
+
 export const SUBSCRIPTION_PROMPT = `You read one sentence in which someone in an Indian family describes a subscription they pay for. It may be Tamil, Hindi, English or a mix, in any script. Reply with one line of JSON and nothing else, in exactly this shape:
 {"items":[{"name":"Netflix","amount":649,"every":"month","day":12,"month":0}]}
 

@@ -4,6 +4,8 @@ import { snackFix } from "../worker/sarvam";
 test.each([
   ["D 15, வடை 20.", "tea 15, வடை 20."],
   ["T ₹15.", "tea ₹15."],
+  ["T15, Vade20.", "tea 15, Vada 20."],
+  ["tea15, Vade20.", "tea 15, Vada 20."],
   ["D 15, வட 20.", "tea 15, வடை 20."],
   ["coffee 40, D 15", "coffee 40, tea 15"],
   ["ரெண்டு D 30", "ரெண்டு tea 30"],

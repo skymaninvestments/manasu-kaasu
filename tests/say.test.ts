@@ -28,7 +28,7 @@ describe("every sentence", () => {
     { type: "month", left: n, waiting: 2 },
     ...CATEGORIES.map((category): Say => ({ type: "answer", baskets: [{ category, left: n }], wallet: n })),
   ]);
-  it("holds the same numbers as the screen, in all three languages", () => {
+  it("holds the same numbers as the screen, in every language", () => {
     for (const lang of LANGS) for (const say of cases) {
       const text = sentence(say, lang);
       const n = say.type === "month" ? say.left : say.wallet;
@@ -62,7 +62,7 @@ describe("what the server agrees to say", () => {
     for (const b of bad) expect(readSay(b), JSON.stringify(b)).toBeNull();
   });
   it("reads language codes", () => {
-    expect([langOf("ta-IN"), langOf("hi-IN"), langOf("en"), langOf("te-IN"), langOf(null)]).toEqual(["ta", "hi", "en", null, null]);
+    expect([langOf("ta-IN"), langOf("hi-IN"), langOf("en"), langOf("te-IN"), langOf("kn-IN"), langOf("ml-IN"), langOf("bn-IN"), langOf(null)]).toEqual(["ta", "hi", "en", "te", "kn", "ml", null, null]);
   });
 });
 
@@ -72,6 +72,9 @@ describe("the next repayment", () => {
     expect(sentence(say, "en")).toMatch(/pay back 500 rupees by 5 February\.$/);
     expect(sentence(say, "ta")).toMatch(/பிப்ரவரி 5ஆம் .*500/);
     expect(sentence(say, "hi")).toMatch(/5 फ़रवरी .*500/);
+    expect(sentence(say, "te")).toMatch(/ఫిబ్రవరి 5వ .*500/);
+    expect(sentence(say, "kn")).toMatch(/ಫೆಬ್ರವರಿ 5ನೇ .*500/);
+    expect(sentence(say, "ml")).toMatch(/ഫെബ്രുവരി 5-ാം .*500/);
     expect(sentence({ ...say, next: null }, "en")).not.toMatch(/pay back/);
   });
   it("is checked before it is spoken", () => {

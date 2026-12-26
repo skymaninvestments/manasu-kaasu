@@ -1,8 +1,9 @@
 import { readItems, type Feeling, type Item } from "../lib/items";
+import { kannadaAmounts } from "../lib/kannada";
 import { readPlain } from "../lib/plain";
 import type { Lang } from "../lib/say";
 import { readHeardSubs } from "../lib/subs";
-import { SUBSCRIPTION_PROMPT, SYSTEM_PROMPT } from "./prompt";
+import { hintsFor, SUBSCRIPTION_PROMPT, SYSTEM_PROMPT } from "./prompt";
 
 const BASE = "https://api.sarvam.ai";
 
@@ -64,9 +65,11 @@ export async function call(path: string, key: string, init: { body: BodyInit; js
   }
 }
 
-/** Fixes two everyday words that are often written down wrongly. The Tamil word for tea, "டீ", is often written down as a lone "D" or "T". Before a price it means tea; "Vitamin D 240" and "T20" do not. */
+/** Puts back a missing space ("tea15"), and fixes two everyday words that are often written down wrongly. The Tamil word for tea, "டீ", is often written down as a lone "D" or "T". Before a price it means tea; "Vitamin D 240" and "T20" do not. */
 export const snackFix = (text: string) =>
   text.replace(/(^|[,.;]\s*|(?:ஒரு|ரெண்டு|மூணு|oru|rendu|and|aur|\d)\s+)[DT](?=,?\s*(?:₹|rs\.?|rupees)?\s*\d)(?!\s*20\s*(?:match|world|ticket|cricket))/giu, "$1tea")
+    .replace(/([a-z]{3,})(?=\d)/gi, "$1 ")
+    .replace(/\bvade(?= ?\d)/gi, "Vada")
     .replace(/வட(?=,?\s*(?:₹\s*)?\d)/gu, "வடை"); // வடை, the snack, often loses its ending. வட alone means "north".
 
 export async function transcribe(key: string, mode: string, audio: File) {
@@ -82,12 +85,12 @@ export async function transcribe(key: string, mode: string, audio: File) {
   return { transcript: snackFix((out.transcript ?? "").trim()), language: out.language_code ?? null };
 }
 
-const VOICES: Record<Lang, string> = { ta: "nila_ta_customer", hi: "roopa_hi_conversational", en: "roopa_en_conversational" };
+const VOICES: Record<Lang, string> = { ta: "nila_ta_customer", hi: "roopa_hi_conversational", te: "kavitha_te_conversation", kn: "chaitra_kn_conversation", ml: "anagha_ml_companion", en: "roopa_en_conversational" };
 
 /** One short sentence as an MP3. */
 export async function speak(key: string, text: string, lang: Lang): Promise<Uint8Array<ArrayBuffer>> {
   const body = JSON.stringify({
-    text, language_code: `${lang}-IN`, model: "bulbul:v4-flash", speaker: VOICES[lang],
+    text: lang === "kn" ? kannadaAmounts(text) : text, language_code: `${lang}-IN`, model: "bulbul:v4-flash", speaker: VOICES[lang],
     output_audio_codec: "mp3", speech_sample_rate: 24000,
   });
   const out = (await call("/text-to-speech", key, { body, json: true })) as { audios?: string[] };
@@ -107,7 +110,7 @@ export const parseReply = (text: string, sentence?: string): { items: Item[]; fe
 export async function understand(key: string, sentence: string): Promise<{ items: Item[]; feeling: Feeling | null }> {
   const plain = readPlain(sentence);
   try {
-    return await ask(key, SYSTEM_PROMPT, sentence, (text) => parseReply(text, sentence), plain !== null);
+    return await ask(key, SYSTEM_PROMPT + hintsFor(sentence), sentence, (text) => parseReply(text, sentence), plain !== null);
   } catch (e) {
     if (!plain) throw e;
     console.error("sarvam", "used the backup reader");

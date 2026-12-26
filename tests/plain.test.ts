@@ -5,12 +5,13 @@ import { score, type Phrase } from "../lib/score";
 import { understand } from "../worker/sarvam";
 import extra from "./extra-phrases.json";
 import questions from "./question-phrases.json";
+import south from "./south-phrases.json";
 
 const brief = (say: string) => readPlain(say)?.items.map((i) => `${i.kind} ${i.label} ${i.amount} ${i.category}`) ?? null;
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 test("over every test sentence it may skip, but is never wrong", () => {
-  const all = [...phrases, ...extra, ...questions] as Phrase[];
+  const all = [...phrases, ...extra, ...questions, ...south] as Phrase[];
   const read = all.filter((p) => readPlain(p.say));
   expect(read.filter((p) => !score(p, readPlain(p.say)!).passed).map((p) => p.say)).toEqual([]);
   console.log(`read ${read.length} of ${all.length}`);
@@ -28,6 +29,8 @@ test.each([
   ["2500 ரூபாய்க்கு shoe வாங்கலாமா?", ["ask Shoes 2500 shopping"]],
   ["Can we buy shoes for ₹2,500?", ["ask Shoes 2500 shopping"]],
   ["School bag வேணும், ₹800.", ["request School bag 800 shopping"]],
+  ["ಹಾಲು 60, ಮೊಸರು 35", ["purchase Milk 60 groceries", "purchase Curd 35 groceries"]],
+  ["ചായ 15, വട 20.", ["purchase Tea 15 food", "purchase Vadai 20 food"]],
   ["Phone 1,20,000", ["purchase Phone 120000 shopping"]],
 ])("reads %s", (say, want) => expect(brief(say)).toEqual(want));
 

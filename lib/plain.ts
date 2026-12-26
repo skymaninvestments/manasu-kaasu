@@ -9,16 +9,16 @@ const add = (category: Category, list: Record<string, string>) => {
   for (const [label, words] of Object.entries(list)) for (const w of words.split("|")) THINGS.set(w, [label, category]);
 };
 add("food", {
-  Tea: "tea|teas|chai|டீ|चाय", Coffee: "coffee|coffees|kaapi|காபி|காஃபி|कॉफी|कॉफ़ी", Vadai: "vada|vadai|வடை", Idli: "idli|idly|இட்லி|इडली",
+  Tea: "tea|teas|chai|టీ|ಟೀ|ചായ|டீ|चाय", Coffee: "coffee|coffees|kaapi|కాఫీ|ಕಾಫಿ|കാപ്പി|காபி|காஃபி|कॉफी|कॉफ़ी", Vadai: "vada|vadai|vade|వడ|ವಡೆ|വട|வடை", Idli: "idli|idly|இட்லி|इडली",
   Dosa: "dosa|dosai|தோசை|डोसा", Biryani: "biryani|biriyani|பிரியாணி|बिरयानी", Pizza: "pizza|பீட்சா|पिज़्ज़ा|पिज्जा", Samosa: "samosa|சமோசா|समोसा",
   Juice: "juice|ஜூஸ்|जूस", Snacks: "snacks", Lunch: "lunch", Dinner: "dinner", Breakfast: "breakfast", Meals: "meals|saapadu|சாப்பாடு|खाना",
 });
 add("transport", {
-  "Auto ride": "auto|ஆட்டோ|ऑटो", Petrol: "petrol|பெட்ரோல்|पेट्रोल", Bus: "bus|பஸ்|बस", Train: "train|ட்ரெயின்|ट्रेन", Metro: "metro|மெட்ரோ|मेट्रो",
+  "Auto ride": "auto|ஆட்டோ|ऑटो", Petrol: "petrol|పెట్రోల్|ಪೆಟ್ರೋಲ್|പെട്രോൾ|பெட்ரோல்|पेट्रोल", Bus: "bus|பஸ்|बस", Train: "train|ட்ரெயின்|ट्रेन", Metro: "metro|மெட்ரோ|मेट्रो",
   Cab: "cab|taxi|uber|ola|rapido", Parking: "parking|பார்க்கிங்",
 });
 add("groceries", {
-  Vegetables: "vegetable|vegetables|kaaikari|sabzi|காய்கறி|सब्जी|सब्ज़ी", Milk: "milk|paal|doodh|பால்|दूध", Curd: "curd|thayir|dahi|தயிர்|दही",
+  Vegetables: "vegetable|vegetables|kaaikari|sabzi|కూరగాయలు|ತರಕಾರಿ|പച്ചക്കറി|காய்கறி|सब्जी|सब्ज़ी", Milk: "milk|paal|doodh|పాలు|ಹಾಲು|പാൽ|பால்|दूध", Curd: "curd|thayir|dahi|పెరుగు|ಮೊಸರು|തൈര്|தயிர்|दही",
   Fruits: "fruit|fruits|பழம்|फल", Rice: "rice|அரிசி|चावल", Eggs: "egg|eggs|முட்டை|अंडे", Groceries: "grocery|groceries|மளிகை",
 });
 add("shopping", {
@@ -27,13 +27,13 @@ add("shopping", {
 });
 add("fun", { Movie: "movie|cinema|சினிமா|மூவி|फिल्म|मूवी" });
 add("bills_other", {
-  Medicine: "medicine|medicines|மருந்து|दवाई|दवा", "Electricity bill": "current bill|electricity bill|கரண்ட் பில்|बिजली बिल", "Phone recharge": "recharge|phone recharge|mobile recharge|ரீசார்ஜ்|रिचार्ज",
+  Medicine: "medicine|medicines|మందులు|ಔಷಧಿ|മരുന്ന്|மருந்து|दवाई|दवा", "Electricity bill": "current bill|electricity bill|கரண்ட் பில்|बिजली बिल", "Phone recharge": "recharge|phone recharge|mobile recharge|ரீசார்ஜ்|रिचार्ज",
 });
 
 const APPS = new Set(["swiggy", "zomato"]);
 const FILLER = new Set((
   "a an the for and on of i we my rs rupee rupees rooba rubai rupaye rupay rupaya ku la ki ka ke ko se new pudhu paid spent bought " +
-  "ரூபா ரூபாய் ரூபாக்கு ரூபாய்க்கு க்கு ல புது போட்டேன் கட்டிட்டேன் வாங்கினேன் குடுத்தேன் கொடுத்தேன் रुपये रुपए रुपया का के की को से में और नए नया नई"
+  "ரூபா ரூபாய் ரூபாக்கு ரூபாய்க்கு க்கு ல புது போட்டேன் రూపాయలు ఇచ్చాను కట్టాను కొన్నాను ರೂಪಾಯಿ ಕೊಟ್ಟೆ ಕಟ್ಟಿದೆ ತಗೊಂಡೆ രൂപ കൊടുത്തു അടച്ചു വാങ്ങി கட்டிட்டேன் வாங்கினேன் குடுத்தேன் கொடுத்தேன் रुपये रुपए रुपया का के की को से में और नए नया नई"
 ).split(" "));
 
 const ASK = /\b(?:can|could|should|shall) (?:i|we) (?:buy|afford|order)\b|வாங்கலாமா|வாங்க முடியுமா|ஆர்டர் பண்ணலாமா|\bvaangalama\b|\bvaanga mudiyuma\b|क्या हम|खरीद सकते हैं|मंगा सकते हैं|ले लूँ क्या|ले लूं क्या/g;

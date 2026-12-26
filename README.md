@@ -1,6 +1,6 @@
 # Ask My Wallet
 
-**The family budget you can talk to,** in Tamil, Hindi and English.
+**The family budget you can talk to,** in Tamil, Hindi, Telugu, Kannada, Malayalam and English.
 
 ### [Open the app: askmywallet.com](https://askmywallet.com)
 
@@ -37,7 +37,7 @@ You can type instead of speaking anywhere there is a mic.
 
 | Product | Model | What it does here |
 |---|---|---|
-| Speech to text | Saaras, `saaras:v4` | Hears mixed Tamil, Hindi and English, with shop names and money words given as hints |
+| Speech to text | Saaras, `saaras:v4` | Hears Tamil, Hindi, Telugu, Kannada, Malayalam and English, mixed freely, with shop names and money words given as hints |
 | Language model | Sarvam 105B, `sarvam-105b` | Turns one sentence into a list: bought, thinking of buying, request, or budget |
 | Text to speech | Bulbul, `bulbul:v4-flash` | Speaks the answer and the month summary in everyday language |
 
@@ -55,6 +55,7 @@ flowchart LR
 ## How well it works
 
 - **Understanding:** in typed tests, 37 of 40 sentences are read fully right, plus all 24 in a second set and all 22 in a set that tells a question ("Can we buy this?") from a request ("I need this"). The three misses are Tamil or Hindi number words typed in English letters. Run them with `npm run eval`, `npm run eval -- extra` and `npm run eval -- questions`, a minute apart, because Sarvam allows 60 sentences a minute.
+- **Telugu, Kannada and Malayalam:** 66 sentences spoken by computer voices go through the whole path, from sound to basket; 65 are read fully right (`tests/south-phrases.json`). Spoken amounts were checked in all six languages by listening back to them.
 - **Speech:** the [`/test` page](https://askmywallet.com/test) scores 40 spoken phrases on a real phone.
 - **Money rules:** 76 automated tests cover the sums, dates, repayments and wording.
 - **Privacy rules:** `supabase/tests` holds 197 database checks on who can see and change what.

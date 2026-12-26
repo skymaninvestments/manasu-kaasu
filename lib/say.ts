@@ -3,9 +3,9 @@
 import { CATEGORIES, type Category } from "./items";
 import { sum } from "./money";
 
-export const LANGS = ["ta", "hi", "en"] as const;
+export const LANGS = ["ta", "hi", "te", "kn", "ml", "en"] as const;
 export type Lang = (typeof LANGS)[number];
-export const LANG_NAMES: Record<Lang, string> = { ta: "தமிழ்", hi: "हिंदी", en: "English" };
+export const LANG_NAMES: Record<Lang, string> = { ta: "தமிழ்", hi: "हिंदी", te: "తెలుగు", kn: "ಕನ್ನಡ", ml: "മലയാളം", en: "English" };
 
 /** Below zero means over by that much. */
 export type Answer = { type: "answer"; baskets: { category: Category; left: number }[]; wallet: number };
@@ -17,11 +17,14 @@ export type Say = Answer | MonthLine;
 const NAMES: Record<Lang, Record<Category, string>> = {
   ta: { food: "சாப்பாட்டு", transport: "டிரான்ஸ்போர்ட்", groceries: "மளிகை", shopping: "ஷாப்பிங்", fun: "என்டர்டெயின்மென்ட்", bills_other: "பில்ஸ்" },
   hi: { food: "खाने", transport: "ट्रांसपोर्ट", groceries: "राशन", shopping: "शॉपिंग", fun: "एंटरटेनमेंट", bills_other: "बिल" },
+  te: { food: "ఫుడ్", transport: "ట్రాన్స్‌పోర్ట్", groceries: "కిరాణా", shopping: "షాపింగ్", fun: "ఎంటర్‌టైన్‌మెంట్", bills_other: "బిల్స్" },
+  kn: { food: "ಊಟದ", transport: "ಟ್ರಾನ್ಸ್‌ಪೋರ್ಟ್", groceries: "ದಿನಸಿ", shopping: "ಶಾಪಿಂಗ್", fun: "ಎಂಟರ್‌ಟೈನ್‌ಮೆಂಟ್", bills_other: "ಬಿಲ್ಸ್" },
+  ml: { food: "ഫുഡ്", transport: "ട്രാൻസ്പോർട്ട്", groceries: "പലചരക്ക്", shopping: "ഷോപ്പിംഗ്", fun: "എന്റർടെയിൻമെന്റ്", bills_other: "ബിൽസ്" },
   en: { food: "food", transport: "transport", groceries: "groceries", shopping: "shopping", fun: "fun", bills_other: "bills" },
 };
 
 const digits = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
-const UNIT: Record<Lang, string> = { ta: "ரூபா", hi: "रुपये", en: "rupees" };
+const UNIT: Record<Lang, string> = { ta: "ரூபா", hi: "रुपये", te: "రూపాయలు", kn: "ರೂಪಾಯಿ", ml: "രൂപ", en: "rupees" };
 const money = (n: number, lang: Lang) => `${digits.format(Math.abs(n))} ${lang === "en" && Math.abs(n) === 1 ? "rupee" : UNIT[lang]}`;
 
 type Words = {
@@ -38,6 +41,9 @@ type Words = {
 const MONTHS: Record<Lang, string[]> = {
   ta: ["ஜனவரி", "பிப்ரவரி", "மார்ச்", "ஏப்ரல்", "மே", "ஜூன்", "ஜூலை", "ஆகஸ்ட்", "செப்டம்பர்", "அக்டோபர்", "நவம்பர்", "டிசம்பர்"],
   hi: ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"],
+  te: ["జనవరి", "ఫిబ్రవరి", "మార్చి", "ఏప్రిల్", "మే", "జూన్", "జూలై", "ఆగస్టు", "సెప్టెంబర్", "అక్టోబర్", "నవంబర్", "డిసెంబర్"],
+  kn: ["ಜನವರಿ", "ಫೆಬ್ರವರಿ", "ಮಾರ್ಚ್", "ಏಪ್ರಿಲ್", "ಮೇ", "ಜೂನ್", "ಜುಲೈ", "ಆಗಸ್ಟ್", "ಸೆಪ್ಟೆಂಬರ್", "ಅಕ್ಟೋಬರ್", "ನವೆಂಬರ್", "ಡಿಸೆಂಬರ್"],
+  ml: ["ജനുവരി", "ഫെബ്രുവരി", "മാർച്ച്", "ഏപ്രിൽ", "മേയ്", "ജൂൺ", "ജൂലൈ", "ഓഗസ്റ്റ്", "സെപ്റ്റംബർ", "ഒക്ടോബർ", "നവംബർ", "ഡിസംബർ"],
   en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
 };
 
@@ -63,6 +69,39 @@ const WORDS: Record<Lang, Words> = {
       left < 0 ? `इस महीने के प्लान में ${amount} कम पड़ रहे हैं।` : left === 0 ? "इस महीने का सारा पैसा प्लान हो गया है।" : `इस महीने अभी ${amount} प्लान करने बाकी हैं।`,
     waiting: (n) => (n === 0 ? "कोई नई रिक्वेस्ट नहीं है।" : n === 1 ? "एक रिक्वेस्ट वेटिंग में है।" : `${n} रिक्वेस्ट वेटिंग में हैं।`),
     next: (day, month, amount) => `और ${day} ${MONTHS.hi[month - 1]} तक ${amount} चुकाने हैं।`,
+  },
+  te: {
+    start: "ఇది కొంటే,",
+    basket: (name, left, amount) =>
+      left < 0 ? `${name} బడ్జెట్ కన్నా ${amount} ఎక్కువ అవుతుంది.` : left === 0 ? `${name} బడ్జెట్‌లో ఏమీ మిగలదు.` : `${name} బడ్జెట్‌లో ఇంకా ${amount} ఉంటాయి.`,
+    wallet: (left, amount) => (left < 0 ? `మొత్తం బడ్జెట్ కన్నా ${amount} ఎక్కువ అవుతుంది.` : left === 0 ? "పర్స్‌లో ఏమీ మిగలదు." : `పర్స్‌లో ${amount} మిగులుతాయి.`),
+    but: "కానీ",
+    month: (left, amount) =>
+      left < 0 ? `ఈ నెల ప్లాన్‌లో ${amount} తక్కువ పడుతున్నాయి.` : left === 0 ? "ఈ నెల డబ్బంతా ప్లాన్ అయిపోయింది." : `ఈ నెల ఇంకా ${amount} ప్లాన్ చేయాలి.`,
+    waiting: (n) => (n === 0 ? "కొత్త రిక్వెస్ట్‌లు ఏమీ లేవు." : n === 1 ? "ఒక రిక్వెస్ట్ వెయిటింగ్‌లో ఉంది." : `${n} రిక్వెస్ట్‌లు వెయిటింగ్‌లో ఉన్నాయి.`),
+    next: (day, month, amount) => `తర్వాత, ${MONTHS.te[month - 1]} ${day}వ తేదీలోపు ${amount} కట్టాలి.`,
+  },
+  kn: {
+    start: "ಇದನ್ನ ತಗೊಂಡ್ರೆ,",
+    basket: (name, left, amount) =>
+      left < 0 ? `${name} ಬಜೆಟ್‌ಗಿಂತ ${amount} ಜಾಸ್ತಿ ಆಗುತ್ತೆ.` : left === 0 ? `${name} ಬಜೆಟ್‌ನಲ್ಲಿ ಏನೂ ಉಳಿಯಲ್ಲ.` : `${name} ಬಜೆಟ್‌ನಲ್ಲಿ ಇನ್ನೂ ${amount} ಇರುತ್ತೆ.`,
+    wallet: (left, amount) => (left < 0 ? `ಒಟ್ಟು ಬಜೆಟ್‌ಗಿಂತ ${amount} ಜಾಸ್ತಿ ಆಗುತ್ತೆ.` : left === 0 ? "ಪರ್ಸ್‌ನಲ್ಲಿ ಏನೂ ಉಳಿಯಲ್ಲ." : `ಪರ್ಸ್‌ನಲ್ಲಿ ${amount} ಉಳಿಯುತ್ತೆ.`),
+    but: "ಆದ್ರೆ",
+    month: (left, amount) =>
+      left < 0 ? `ಈ ತಿಂಗಳ ಪ್ಲಾನ್‌ನಲ್ಲಿ ${amount} ಕಮ್ಮಿ ಬೀಳ್ತಿದೆ.` : left === 0 ? "ಈ ತಿಂಗಳ ಎಲ್ಲಾ ದುಡ್ಡಿಗೂ ಪ್ಲಾನ್ ಆಗಿದೆ." : `ಈ ತಿಂಗಳು ಇನ್ನೂ ${amount} ಪ್ಲಾನ್ ಮಾಡ್ಬೇಕು.`,
+    waiting: (n) => (n === 0 ? "ಹೊಸ ರಿಕ್ವೆಸ್ಟ್ ಯಾವುದೂ ಇಲ್ಲ." : n === 1 ? "ಒಂದು ರಿಕ್ವೆಸ್ಟ್ ವೆಯ್ಟಿಂಗ್‌ನಲ್ಲಿದೆ." : `${n} ರಿಕ್ವೆಸ್ಟ್ ವೆಯ್ಟಿಂಗ್‌ನಲ್ಲಿವೆ.`),
+    next: (day, month, amount) => `ಮುಂದೆ, ${MONTHS.kn[month - 1]} ${day}ನೇ ತಾರೀಖಿನೊಳಗೆ ${amount} ಕಟ್ಟಬೇಕು.`,
+  },
+  ml: {
+    start: "ഇത് വാങ്ങിയാൽ,",
+    basket: (name, left, amount) =>
+      left < 0 ? `${name} ബജറ്റിനേക്കാൾ ${amount} കൂടുതലാകും.` : left === 0 ? `${name} ബജറ്റിൽ ഒന്നും ബാക്കി ഉണ്ടാവില്ല.` : `${name} ബജറ്റിൽ ഇനിയും ${amount} ഉണ്ടാകും.`,
+    wallet: (left, amount) => (left < 0 ? `മൊത്തം ബജറ്റിനേക്കാൾ ${amount} കൂടുതലാകും.` : left === 0 ? "പേഴ്സിൽ ഒന്നും ബാക്കി ഉണ്ടാവില്ല." : `പേഴ്സിൽ ${amount} ബാക്കി കാണും.`),
+    but: "പക്ഷേ",
+    month: (left, amount) =>
+      left < 0 ? `ഈ മാസത്തെ പ്ലാനിൽ ${amount} കുറവുണ്ട്.` : left === 0 ? "ഈ മാസത്തെ പൈസ മുഴുവൻ പ്ലാൻ ചെയ്തു." : `ഈ മാസം ഇനി ${amount} കൂടി പ്ലാൻ ചെയ്യാനുണ്ട്.`,
+    waiting: (n) => (n === 0 ? "പുതിയ റിക്വസ്റ്റ് ഒന്നുമില്ല." : n === 1 ? "ഒരു റിക്വസ്റ്റ് വെയ്റ്റിംഗിലുണ്ട്." : `${n} റിക്വസ്റ്റ് വെയ്റ്റിംഗിലുണ്ട്.`),
+    next: (day, month, amount) => `അടുത്തത്, ${MONTHS.ml[month - 1]} ${day}-ാം തീയതിക്കുള്ളിൽ ${amount} അടയ്ക്കണം.`,
   },
   en: {
     start: "If you buy this,",
