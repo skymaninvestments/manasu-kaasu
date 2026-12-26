@@ -45,7 +45,7 @@ function Left({ left, asked, count, head }: { left: number; asked: number; count
   const after = sum([left, -asked]);
   return (
     <section className={`hero${left < 0 ? " short" : ""}`} aria-live="polite">
-      <span>{left < 0 ? "Short by" : "Left to allocate"}</span>
+      <span>{left < 0 ? "Short by" : "Left to plan"}</span>
       <strong>{rupees(shown)}</strong>
       {count > 1 && <span>If all {count} are accepted: {after < 0 ? `${rupees(-after)} short` : `${rupees(after)} left`}</span>}
       {left < 0 && head && <a href="#money/plan">Where will this money come from?</a>}
@@ -80,7 +80,7 @@ function Card({ request: r, snap, act, left }: { request: FamilyRequest; snap: S
       {r.status === "waiting" && head && (
         <>
           <p className={after < 0 ? "effect short" : "effect"}>
-            {after < 0 ? `If you accept, you're ${rupees(-after)} short this month.` : `If you accept, ${rupees(after)} is left to allocate.`}
+            {after < 0 ? `If you accept, you're ${rupees(-after)} short this month.` : `If you accept, ${rupees(after)} is left to plan.`}
           </p>
           <div className="pair">
             <button type="button" className="soft" disabled={busy} aria-label={`Reject ${name}`} onClick={() => decide("rejected")}>Reject</button>

@@ -153,6 +153,7 @@ export default function App() {
   const seesAll = snap.me.role !== "member";
   const away = ["plan", "spending", "report", "requests", "family"].includes(screen) || (screen === "money" && snap.me.role === "head") || (["accounts", "repay", "subscriptions"].includes(screen) && seesAll);
   const basket = CATEGORIES.includes(detail as Category) ? (detail as Category) : null;
+  const ownMic = ["requests", "subscriptions"].includes(screen) || (screen === "plan" && snap.me.role === "head"); // One mic on a screen is enough.
   return (
     <StoreContext value={store}>
       {sample && (
@@ -176,7 +177,7 @@ export default function App() {
         : screen === "subscriptions" && snap.me.role !== "member" ? <Subs snap={snap} act={act} />
         : screen === "family" ? <Family snap={snap} act={act} sample={sample !== null} onGone={leave} />
         : <Home key={snap.me.id} snap={snap} act={act} />}
-      {away && <FloatingMic key={`${screen}/${detail}/${snap.me.id}`} snap={snap} act={act} named={["requests", "subscriptions"].includes(screen) || (screen === "plan" && snap.me.role === "head")} problem={alert} />}
+      {away && !ownMic && <FloatingMic key={`${screen}/${detail}/${snap.me.id}`} snap={snap} act={act} problem={alert} />}
       {alert && <div className="toast">{alert}</div>}
     </StoreContext>
   );

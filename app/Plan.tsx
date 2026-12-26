@@ -171,7 +171,7 @@ function Hero({ left, earned, extra, head }: { left: number; earned: number; ext
   const shown = useGlide(Math.abs(left));
   return (
     <section className={`hero${left < 0 ? " short" : ""}`} aria-live="polite">
-      <span>{left < 0 ? "Short by" : "Left to allocate"}</span>
+      <span>{left < 0 ? "Short by" : "Left to plan"}</span>
       <strong>{rupees(shown)}</strong>
       <span>{left < 0 ? (head ? "Lower an amount, or bring in more money" : "More is planned than you have") : earned === 0 ? "Add your income to begin" : left === 0 ? "Every rupee has a place" : `from ${rupees(earned)} income${extra ? ` and ${rupees(extra)} extra` : ""}`}</span>
       {left < 0 && head && <a href="#money/plan">Where will this money come from?</a>}

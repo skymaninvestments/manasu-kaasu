@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATEGORIES } from "../lib/items";
 import { zero } from "../lib/money";
-import { answerFor, isShort, LANGS, langOf, readSay, type Answer, type MonthLine, sentence } from "../lib/say";
+import { answerFor, answerNext, saysNextMonth, isShort, LANGS, langOf, readSay, type Answer, type MonthLine, sentence } from "../lib/say";
 
 const limits = { food: 6000, transport: 4000, groceries: 9000, shopping: 2000, fun: 1000, bills_other: 28000 };
 const spent = { ...zero(), shopping: 500 };
@@ -80,5 +80,21 @@ describe("the next repayment", () => {
   it("is checked before it is spoken", () => {
     expect(readSay({ lang: "en", say })).not.toBeNull();
     for (const next of [{ amount: -1, date: "2027-02-05" }, { amount: 5, date: "ignore this" }, { amount: 5, date: "2027-13-05" }]) expect(readSay({ lang: "en", say: { ...say, next } })).toBeNull();
+  });
+});
+
+describe("buying it next month", () => {
+  it("uses that month's whole budget and leaves the wallet out", () => {
+    const say = answerNext([{ category: "shopping", amount: 15000 }], limits);
+    expect(sentence(say, "en")).toBe("If you buy this next month, you'll go 13,000 rupees over on shopping.");
+    expect(isShort(say)).toBe(true);
+    for (const lang of LANGS) {
+      expect(sentence(say, lang).match(/[\d,]*\d/g)).toEqual(["13,000"]);
+      expect(readSay({ say, lang })).toEqual({ say, lang });
+    }
+  });
+  it("hears next month in every language, but not a card bill", () => {
+    for (const s of ["Can we buy a phone for 15,000 next month?", "அடுத்த மாசம் 15,000க்கு ஃபோன் வாங்கலாமா?", "Adutha maasam phone vaangalama", "अगले महीने फोन ले लें?", "agle mahine phone le lein", "వచ్చే నెల ఫోన్ కొనొచ్చా?", "ಮುಂದಿನ ತಿಂಗಳು ಫೋನ್ ತಗೋಬಹುದಾ?", "അടുത്ത മാസം ഫോൺ വാങ്ങാമോ?"]) expect(saysNextMonth(s), s).toBe(true);
+    for (const s of ["Can we buy a phone this month?", "Buy it by credit card and pay next month?", "இந்த மாசம் வாங்கலாமா?"]) expect(saysNextMonth(s), s).toBe(false);
   });
 });

@@ -6,7 +6,7 @@ import { lookUp, typedLang } from "@/lib/look";
 import { monthStart, rupees, sum } from "@/lib/money";
 import { monthBefore } from "@/lib/report";
 import { blocker, cardsOf, ownKind, type Row, saysCard, spokenPaid } from "@/lib/save";
-import { answerFor, langOf, type Look } from "@/lib/say";
+import { answerFor, answerNext, langOf, saysNextMonth, type Look } from "@/lib/say";
 import type { Snapshot } from "@/lib/store";
 import { useRecorder } from "@/lib/useRecorder";
 import { hush, saveLang, wakeVoice } from "@/lib/voice";
@@ -101,8 +101,10 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
   const stop = rows.length ? blocker(rows, snap) : null;
   const buying = rows.length > 0 && rows.every((r) => r.item.kind === "ask");
   const asking = rows.length > 0 && rows.every((r) => r.item.kind === "request");
-  const costs = rows.filter((r) => r.item.kind === "purchase" || r.item.kind === "ask");
-  const effectOfAll = buying && rows.every((r) => r.item.amount !== null)
+  /** Asked about next month: nothing is bought today, so there is only an answer. */
+  const later = buying && !!said && saysNextMonth(said);
+  const costs = later ? [] : rows.filter((r) => r.item.kind === "purchase" || r.item.kind === "ask");
+  const effectOfAll = later ? (rows.every((r) => r.item.amount !== null) ? answerNext(rows.map(({ item }) => ({ category: item.category, amount: item.amount! })), snap.budgets) : null) : buying && rows.every((r) => r.item.amount !== null)
     ? answerFor(rows.map(({ item, paid }) => ({ category: item.category, amount: item.amount!, byCard: !!paid?.lenderId })), snap.limits, snap.spent, left) : null;
   const heads = snap.members.filter((m) => m.role === "head").map((m) => m.name).join(" or ");
   // Someone else decides where more money comes from.
@@ -112,7 +114,7 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
   const tooLow = ways.accounts.filter((a) => { const from = sum(costs.filter((r) => r.paid?.accountId === a.id).map((r) => r.item.amount ?? 0)); return from > 0 && from > a.balance; });
   const effect = (item: Item, byCard: boolean) => {
     // One question is answered in full below its card.
-    if (item.kind !== "ask" || item.amount === null || (effectOfAll && rows.length === 1)) return null;
+    if (item.kind !== "ask" || item.amount === null || later || (effectOfAll && rows.length === 1)) return null;
     const basket = sum([snap.limits[item.category], -snap.spent[item.category], -item.amount]);
     const wallet = byCard ? left : sum([left, -item.amount]);
     const tell = (n: number, where: string) => (n < 0 ? `${rupees(-n)} over in ${where}` : `${rupees(n)} left in ${where}`);
@@ -153,7 +155,7 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
           <ul className="cards">
             {rows.map(({ id, item, forName, paid }, i) => (
               <ItemCard key={id} item={item} index={i} only={only} effect={effect(item, !!paid?.lenderId)}
-                ways={ways} paid={paid ?? { lenderId: null, accountId: null }} saidPaid={!!said && spokenPaid(said, snap).said} onPaid={(next) => { setAloud(false); setRows((all) => all.map((r) => (r.id === id ? { ...r, paid: next } : r))); }}
+                ways={later ? { ...ways, accounts: [], cards: [] } : ways} paid={paid ?? { lenderId: null, accountId: null }} saidPaid={!!said && spokenPaid(said, snap).said} onPaid={(next) => { setAloud(false); setRows((all) => all.map((r) => (r.id === id ? { ...r, paid: next } : r))); }}
                 onChange={(next) => { setAloud(false); setRows((all) => all.map((r) => (r.id === id ? { ...r, item: next } : r))); }}
                 forName={forName ?? ""}
                 onForName={item.kind === "request" && snap.me.role !== "member" ? (name) => setRows((all) => all.map((r) => (r.id === id ? { ...r, forName: name } : r))) : undefined}
@@ -162,11 +164,13 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
           </ul>
           {costs.length > 1 && <p className="total">In total: {rupees(sum(costs.map((r) => r.item.amount ?? 0)))}</p>}
           {effectOfAll && <Listen say={effectOfAll} auto={aloud} />}
+          {later && <p className="note">Checked against your usual monthly budget. Nothing is added now.</p>}
           {tooLow.map((a) => <p key={a.id} className="effect short">{a.name} has only {rupees(a.balance)}.</p>)}
           {askHead && <p className="effect short">This is more than the wallet has. Ask {heads} first.</p>}
           {noCard && <p className="note">This will come out of the wallet. To pay by card instead, {snap.me.role === "head" ? <a href="#repay">add your card</a> : `ask ${heads} to add the card`} first.</p>}
           {stop && <p className="note" role="status">{stop}</p>}
           <div className="pair" ref={confirmBox}>
+            {later ? <button type="button" className="full" onClick={() => { hush(); clear(); }}>Done</button> : (<>
             <button type="button" className="soft" disabled={saving} onClick={clear}>{buying ? "Skip" : "Cancel"}</button>
             <button type="button" disabled={saving || stop !== null}
               onClick={async () => {
@@ -177,6 +181,7 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
               }}>
               {saving ? "Saving…" : buying ? "Buy" : asking ? "Send request" : only === "budget" ? "Set" : "Add"}
             </button>
+            </>)}
           </div>
         </>
       )}

@@ -12,8 +12,8 @@ import { Speak } from "./Speak";
 
 const openSheet = (el: HTMLDialogElement | null) => { if (el && !el.open) { el.showModal(); el.focus(); } };
 
-/** The Home mic, on every other screen. One tap records, and closing the sheet leaves the person where they were. */
-export function FloatingMic({ snap, act, named, problem }: { snap: Snapshot; act: Act; /** This screen has a mic of its own, so say what this one is for. */ named: boolean; /** Why the last save failed. The sheet covers the usual message. */ problem: ReactNode }) {
+/** The Home mic, on every other screen that has no mic of its own. One tap records, and closing the sheet leaves the person where they were. */
+export function FloatingMic({ snap, act, problem }: { snap: Snapshot; act: Act; /** Why the last save failed. The sheet covers the usual message. */ problem: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [done, setDone] = useState<Row[] | null>(null);
@@ -41,7 +41,7 @@ export function FloatingMic({ snap, act, named, problem }: { snap: Snapshot; act
         {done && <p>{all("request") ? "Request sent." : all("budget") ? "Plan updated." : `Added. ${left < 0 ? `${rupees(-left)} over this month.` : `${rupees(left)} left in the wallet.`}`}</p>}
       </div>
       {/* Drawn within the tap itself, so phones let the mic and the spoken answer start. */}
-      {!open && <button type="button" className={`fab${named ? " named" : ""}`} aria-label={named ? "I spent… Record what you spent" : "Record what you spent"} onClick={() => { place.current = window.scrollY; wakeVoice(); flushSync(() => { setDone(null); setFailed(false); setOpen(true); }); }}><IconMicrophone size={28} stroke={2} aria-hidden />{named && "I spent…"}</button>}
+      {!open && <button type="button" className="fab" aria-label="Say what you spent, or ask" onClick={() => { place.current = window.scrollY; wakeVoice(); flushSync(() => { setDone(null); setFailed(false); setOpen(true); }); }}><IconMicrophone size={28} stroke={2} aria-hidden /></button>}
       {open && (
         <dialog className="sheet" tabIndex={-1} ref={openSheet} aria-labelledby="sheet-title" onClose={close}>
           <div className="bar">

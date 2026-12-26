@@ -91,16 +91,45 @@ const VOICES: Record<Lang, string> = { ta: "nila_ta_customer", hi: "roopa_hi_con
 /** Bytes of sound for each letter. Whole sentences measured 930 to 1,550 in the six languages, and one that was cut off 670. */
 const SHORTEST = 800;
 
+const bytes = (base64: string) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+
+/** How long the app's own voice may take before a ready-made one answers instead. It is usually about two seconds. */
+const OWN_VOICE_WAIT = 5000;
+/** It speaks a little slower: 1,540 to 2,570 bytes for each letter in 30 sentences. */
+const OWN_SHORTEST = 1100;
+
+/** The app's own voice, a copy of its maker's. null when it is slow, busy, broken or cut short. */
+async function ownVoice(key: string, voice: string, text: string, lang: Lang): Promise<Uint8Array<ArrayBuffer> | null> {
+  const body = new FormData();
+  for (const [name, value] of Object.entries({ voice_id: voice, text, language_code: `${lang}-IN`, output_audio_codec: "mp3", speech_sample_rate: "24000" })) body.set(name, value);
+  try {
+    const res = await fetch(`${BASE}/voices/clone`, { method: "POST", headers: { "api-subscription-key": key }, body, signal: AbortSignal.timeout(OWN_VOICE_WAIT) });
+    if (!res.ok) {
+      console.error("sarvam", "/voices/clone", res.status, "used the backup voice");
+      return null;
+    }
+    const { audio_b64 } = (await res.json()) as { audio_b64?: string };
+    const audio = audio_b64 ? bytes(audio_b64) : null;
+    return audio && audio.length >= text.length * OWN_SHORTEST ? audio : null;
+  } catch {
+    console.error("sarvam", "/voices/clone", "too slow, used the backup voice");
+    return null;
+  }
+}
+
 /** One short sentence as an MP3. */
-export async function speak(key: string, text: string, lang: Lang): Promise<Uint8Array<ArrayBuffer>> {
+export async function speak(key: string, sentence: string, lang: Lang, voice?: string): Promise<Uint8Array<ArrayBuffer>> {
+  const text = lang === "kn" ? kannadaAmounts(sentence) : sentence;
+  const own = voice ? await ownVoice(key, voice, text, lang) : null;
+  if (own) return own;
   const body = JSON.stringify({
-    text: lang === "kn" ? kannadaAmounts(text) : text, language_code: `${lang}-IN`, model: "bulbul:v4-flash", speaker: VOICES[lang],
+    text, language_code: `${lang}-IN`, model: "bulbul:v4-flash", speaker: VOICES[lang],
     output_audio_codec: "mp3", speech_sample_rate: 24000,
   });
   const once = async () => {
     const out = (await call("/text-to-speech", key, { body, json: true })) as { audios?: string[] };
     if (!out.audios?.[0]) throw new Friendly(502, "no_voice", "The voice is not available right now.");
-    return Uint8Array.from(atob(out.audios[0]), (c) => c.charCodeAt(0));
+    return bytes(out.audios[0]);
   };
   const audio = await once();
   if (audio.length >= text.length * SHORTEST) return audio;

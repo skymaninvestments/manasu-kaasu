@@ -149,7 +149,6 @@ details[open] summary { margin-bottom: 0; }
 .mic-on { background: #b4553f; animation: pulse 1.4s ease-in-out infinite; }
 /* The same mic on the other screens, and the sheet it opens. */
 .fab { position: fixed; z-index: 2; right: max(1rem, calc(50vw - 15rem)); bottom: calc(1rem + env(safe-area-inset-bottom)); width: 60px; height: 60px; padding: 0; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 6px 18px #2e7d5b59; }
-.fab.named { width: auto; padding: 0 1.1rem 0 0.8rem; border-radius: 30px; display: flex; align-items: center; gap: 0.4rem; }
 main:has(.fab) { padding-bottom: 7rem; }
 main:has(.fab) .toast { margin-right: 76px; }
 main:has(.named) .toast { margin-right: 0; margin-bottom: 76px; } main:has(.named) .done { right: max(1rem, calc(50vw - 15rem)); bottom: calc(1.4rem + 70px + env(safe-area-inset-bottom)); }
@@ -179,7 +178,7 @@ html:has(.sheet) { overflow: hidden; }
 .card-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.6rem; }
 /* Account names get the whole width, so they are never cut off. */
-.fields .full { grid-column: 1 / -1; }
+.fields .full, .pair .full { grid-column: 1 / -1; }
 .fields label { font-size: 0.85rem; color: var(--soft); min-width: 0; }
 .tint-food { border-color: var(--food); } .tint-transport { border-color: var(--transport); }
 .tint-groceries { border-color: var(--groceries); } .tint-shopping { border-color: var(--shopping); }

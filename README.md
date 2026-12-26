@@ -42,7 +42,8 @@ You can type instead of speaking anywhere there is a mic.
 |---|---|---|
 | Speech to text | Saaras, `saaras:v4` | Hears Tamil, Hindi, Telugu, Kannada, Malayalam and English, mixed freely, with shop names and money words given as hints |
 | Language model | Sarvam 105B, `sarvam-105b` | Turns one sentence into a list: bought, thinking of buying, request, or budget. If there is no amount, a second reading works out which question about the family's money was asked |
-| Text to speech | Bulbul, `bulbul:v4-flash` | Speaks the answer and the month summary in everyday language |
+| Voice cloning | Instant voice cloning, `/voices/clone` | Speaks every answer in one voice across all six languages. It is a copy of the maker's own voice, made from 13 seconds of speech |
+| Text to speech | Bulbul, `bulbul:v4-flash` | Takes over with a ready-made voice if the copy fails or takes more than five seconds |
 
 ```mermaid
 flowchart LR
@@ -50,7 +51,7 @@ flowchart LR
   B --> C[Sarvam 105B: items]
   C --> D[Code: checks and maths]
   D --> E[You confirm]
-  D --> F[Bulbul: spoken answer]
+  D --> F[Cloned voice, or Bulbul: spoken answer]
 ```
 
 **The model never does the maths.** It only reads the sentence. Code checks every field, works out every amount and date, and fills the numbers into fixed sentences, so the voice always matches the screen. Nothing is saved until you confirm.
@@ -61,7 +62,7 @@ flowchart LR
 - **Telugu, Kannada and Malayalam:** 66 sentences spoken by computer voices go through the whole path, from sound to basket; 65 are read fully right (`tests/south-phrases.json`). Spoken amounts were checked in all six languages by listening back to them.
 - **Speech:** the [`/test` page](https://askmywallet.com/test) scores 40 spoken phrases on a real phone.
 - **Questions about money:** 36 of 36 typed questions and look-alikes in six languages are sorted correctly (`npm run eval:look`).
-- **Money rules:** 195 automated tests cover the sums, dates, repayments, reports and wording.
+- **Money rules:** 200 automated tests cover the sums, dates, repayments, reports and wording.
 - **Privacy rules:** `supabase/tests` holds 211 database checks on who can see and change what.
 
 ## Run it on your computer

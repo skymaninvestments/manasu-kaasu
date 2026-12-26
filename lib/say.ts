@@ -8,7 +8,7 @@ export type Lang = (typeof LANGS)[number];
 export const LANG_NAMES: Record<Lang, string> = { ta: "தமிழ்", hi: "हिंदी", te: "తెలుగు", kn: "ಕನ್ನಡ", ml: "മലയാളം", en: "English" };
 
 /** Below zero means over by that much. */
-export type Answer = { type: "answer"; baskets: { category: Category; left: number }[]; wallet: number };
+export type Answer = { type: "answer"; baskets: { category: Category; left: number }[]; wallet: number; /** Bought next month, so it is measured against that month's budget and the wallet is left out. */ next?: true };
 /** For the head and partner. It never holds income. */
 export type MonthLine = { type: "month"; left: number; waiting: number; /** The next repayment still to be made. */ next?: { amount: number; date: string } | null };
 /** A month looked back on. Moods are never part of it, because others may be listening. */
@@ -39,6 +39,8 @@ const money = (n: number, lang: Lang) => `${digits.format(Math.abs(n))} ${lang =
 
 type Words = {
   start: string;
+  /** The same, for something to buy next month. */
+  later: string;
   basket: (name: string, left: number, amount: string) => string;
   wallet: (left: number, amount: string) => string;
   /** Said when a basket goes over and the wallet still has money. */
@@ -71,6 +73,7 @@ const MONTHS: Record<Lang, string[]> = {
 const WORDS: Record<Lang, Words> = {
   ta: {
     start: "இத வாங்கினா,",
+    later: "அடுத்த மாசம் இத வாங்கினா,",
     basket: (name, left, amount) =>
       left < 0 ? `${name} பட்ஜெட்ட விட ${amount} அதிகமா போயிடும்.` : left === 0 ? `${name} பட்ஜெட்ல ஒண்ணும் மிச்சம் இருக்காது.` : `${name} பட்ஜெட்ல இன்னும் ${amount} இருக்கும்.`,
     wallet: (left, amount) => (left < 0 ? `மொத்த பட்ஜெட்ட விட ${amount} அதிகமா போயிடும்.` : left === 0 ? "பர்ஸ்ல ஒண்ணும் மிச்சம் இருக்காது." : `பர்ஸ்ல ${amount} மிச்சம் இருக்கும்.`),
@@ -90,6 +93,7 @@ const WORDS: Record<Lang, Words> = {
   },
   hi: {
     start: "ये ले लिया तो,",
+    later: "अगले महीने ये ले लिया तो,",
     basket: (name, left, amount) =>
       left < 0 ? `${name} के बजट से ${amount} ज़्यादा लग जाएंगे।` : left === 0 ? `${name} के बजट में कुछ नहीं बचेगा।` : `${name} के बजट में अभी ${amount} बचेंगे।`,
     wallet: (left, amount) => (left < 0 ? `पूरे बजट से ${amount} ज़्यादा लग जाएंगे।` : left === 0 ? "पर्स में कुछ नहीं बचेगा।" : `पर्स में ${amount} रहेंगे।`),
@@ -109,6 +113,7 @@ const WORDS: Record<Lang, Words> = {
   },
   te: {
     start: "ఇది కొంటే,",
+    later: "వచ్చే నెల ఇది కొంటే,",
     basket: (name, left, amount) =>
       left < 0 ? `${name} బడ్జెట్ కన్నా ${amount} ఎక్కువ అవుతుంది.` : left === 0 ? `${name} బడ్జెట్‌లో ఏమీ మిగలదు.` : `${name} బడ్జెట్‌లో ఇంకా ${amount} ఉంటాయి.`,
     wallet: (left, amount) => (left < 0 ? `మొత్తం బడ్జెట్ కన్నా ${amount} ఎక్కువ అవుతుంది.` : left === 0 ? "పర్స్‌లో ఏమీ మిగలదు." : `పర్స్‌లో ${amount} మిగులుతాయి.`),
@@ -128,6 +133,7 @@ const WORDS: Record<Lang, Words> = {
   },
   kn: {
     start: "ಇದನ್ನ ತಗೊಂಡ್ರೆ,",
+    later: "ಮುಂದಿನ ತಿಂಗಳು ಇದನ್ನ ತಗೊಂಡ್ರೆ,",
     basket: (name, left, amount) =>
       left < 0 ? `${name} ಬಜೆಟ್‌ಗಿಂತ ${amount} ಜಾಸ್ತಿ ಆಗುತ್ತೆ.` : left === 0 ? `${name} ಬಜೆಟ್‌ನಲ್ಲಿ ಏನೂ ಉಳಿಯಲ್ಲ.` : `${name} ಬಜೆಟ್‌ನಲ್ಲಿ ಇನ್ನೂ ${amount} ಇರುತ್ತೆ.`,
     wallet: (left, amount) => (left < 0 ? `ಒಟ್ಟು ಬಜೆಟ್‌ಗಿಂತ ${amount} ಜಾಸ್ತಿ ಆಗುತ್ತೆ.` : left === 0 ? "ಪರ್ಸ್‌ನಲ್ಲಿ ಏನೂ ಉಳಿಯಲ್ಲ." : `ಪರ್ಸ್‌ನಲ್ಲಿ ${amount} ಉಳಿಯುತ್ತೆ.`),
@@ -147,6 +153,7 @@ const WORDS: Record<Lang, Words> = {
   },
   ml: {
     start: "ഇത് വാങ്ങിയാൽ,",
+    later: "അടുത്ത മാസം ഇത് വാങ്ങിയാൽ,",
     basket: (name, left, amount) =>
       left < 0 ? `${name} ബജറ്റിനേക്കാൾ ${amount} കൂടുതലാകും.` : left === 0 ? `${name} ബജറ്റിൽ ഒന്നും ബാക്കി ഉണ്ടാവില്ല.` : `${name} ബജറ്റിൽ ഇനിയും ${amount} ഉണ്ടാകും.`,
     wallet: (left, amount) => (left < 0 ? `മൊത്തം ബജറ്റിനേക്കാൾ ${amount} കൂടുതലാകും.` : left === 0 ? "പേഴ്സിൽ ഒന്നും ബാക്കി ഉണ്ടാവില്ല." : `പേഴ്സിൽ ${amount} ബാക്കി കാണും.`),
@@ -166,6 +173,7 @@ const WORDS: Record<Lang, Words> = {
   },
   en: {
     start: "If you buy this,",
+    later: "If you buy this next month,",
     basket: (name, left, amount) => (left < 0 ? `you'll go ${amount} over on ${name}.` : left === 0 ? `there'll be nothing left for ${name}.` : `you'll still have ${amount} for ${name}.`),
     wallet: (left, amount) => (left < 0 ? `you'll go ${amount} over your whole budget.` : left === 0 ? "the wallet will be empty." : `you'll have ${amount} in the wallet.`),
     but: "But",
@@ -211,6 +219,7 @@ export function sentence(say: Say, lang: Lang): string {
     return `${spent} ${name ? w.has(name, say.left, money(say.left, lang)) : w.budget(say.left, money(say.left, lang), true)}`;
   }
   const parts = say.baskets.map((b) => w.basket(NAMES[lang][b.category], b.left, money(b.left, lang)));
+  if (say.next) return `${w.later} ${parts.map((p, i) => (i ? capital(p) : p)).join(" ")}`;
   const wallet = w.wallet(say.wallet, money(say.wallet, lang));
   parts.push(say.wallet > 0 && say.baskets.some((b) => b.left < 0) ? `${w.but} ${wallet}` : wallet);
   return `${w.start} ${parts.map((p, i) => (i ? capital(p) : p)).join(" ")}`;
@@ -223,6 +232,15 @@ export function answerFor(costs: { category: Category; amount: number; /** Paid 
   }));
   return { type: "answer", baskets: touched.length === 1 ? touched : touched.filter((b) => b.left < 0), wallet: sum([wallet, ...costs.filter((x) => !x.byCard).map((x) => -x.amount)]) };
 }
+
+/** What buying it next month would do to that month's usual budget. Nothing has been spent from it yet. */
+export function answerNext(costs: { category: Category; amount: number }[], budgets: Record<Category, number>): Answer {
+  const baskets = CATEGORIES.filter((c) => costs.some((x) => x.category === c)).map((category) => ({ category, left: sum([budgets[category], ...costs.filter((x) => x.category === category).map((x) => -x.amount)]) }));
+  return { type: "answer", baskets, wallet: 0, next: true };
+}
+const NEXT_MONTH = /next\s+month|ad(?:u|hu)tha\s+maa?sam|agle\s+mah[ie]+n|அடுத்த\s+(?:மாச|மாத|மந்த்)|நெக்ஸ்ட்\s+மந்த்|अगले\s+(?:मही|माह|मंथ)|नेक्स्ट\s+मंथ|(?:వచ్చే|వచ్చె)\s+నెల|నెక్స్ట్\s+మంత్|(?:ಮುಂದಿನ|ಬರೋ)\s+ತಿಂಗಳ|ನೆಕ್ಸ್ಟ್\s+ಮಂತ್|അടുത്ത\s+മാസ|നെക്സ്റ്റ്\s+മന്ത്/i;
+/** "Can we buy a phone next month?" Paying next month for something bought now is a different question. */
+export const saysNextMonth = (sentence: string) => NEXT_MONTH.test(sentence) && !/\bpay|credit/i.test(sentence);
 
 export const isShort = (say: Say) => (say.type === "month" ? say.left < 0 : say.type === "report" ? (say.left ?? 0) < 0 : say.type === "look" ? say.amount < 0 || (say.left ?? 0) < 0 : say.wallet < 0 || say.baskets.some((b) => b.left < 0));
 
@@ -276,5 +294,5 @@ export function readSay(raw: unknown): { say: Say; lang: Lang } | null {
     if (!category || !amount(b?.left) || baskets.some((x) => x.category === category)) return null;
     baskets.push({ category, left: b.left });
   }
-  return { lang: language, say: { type: "answer", baskets, wallet: say.wallet } };
+  return { lang: language, say: { type: "answer", baskets, wallet: say.wallet, ...(say.next === true && { next: true as const }) } };
 }
