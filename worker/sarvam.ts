@@ -87,15 +87,25 @@ export async function transcribe(key: string, mode: string, audio: File) {
 
 const VOICES: Record<Lang, string> = { ta: "nila_ta_customer", hi: "roopa_hi_conversational", te: "kavitha_te_conversation", kn: "chaitra_kn_conversation", ml: "anagha_ml_companion", en: "roopa_en_conversational" };
 
+/** Bytes of sound for each letter. Whole sentences measured 930 to 1,550 in the six languages, and one that was cut off 670. */
+const SHORTEST = 800;
+
 /** One short sentence as an MP3. */
 export async function speak(key: string, text: string, lang: Lang): Promise<Uint8Array<ArrayBuffer>> {
   const body = JSON.stringify({
     text: lang === "kn" ? kannadaAmounts(text) : text, language_code: `${lang}-IN`, model: "bulbul:v4-flash", speaker: VOICES[lang],
     output_audio_codec: "mp3", speech_sample_rate: 24000,
   });
-  const out = (await call("/text-to-speech", key, { body, json: true })) as { audios?: string[] };
-  if (!out.audios?.[0]) throw new Friendly(502, "no_voice", "The voice is not available right now.");
-  return Uint8Array.from(atob(out.audios[0]), (c) => c.charCodeAt(0));
+  const once = async () => {
+    const out = (await call("/text-to-speech", key, { body, json: true })) as { audios?: string[] };
+    if (!out.audios?.[0]) throw new Friendly(502, "no_voice", "The voice is not available right now.");
+    return Uint8Array.from(atob(out.audios[0]), (c) => c.charCodeAt(0));
+  };
+  const audio = await once();
+  if (audio.length >= text.length * SHORTEST) return audio;
+  // Now and then Sarvam stops in the middle of a sentence. Ask once more, and keep whichever says more.
+  const second = await once().catch(() => audio);
+  return second.length > audio.length ? second : audio;
 }
 
 function json(text: string): unknown {

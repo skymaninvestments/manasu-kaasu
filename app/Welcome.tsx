@@ -98,7 +98,7 @@ export function Welcome({ unsure, onSample }: { unsure: boolean; onSample: () =>
           <Extra icon={<IconCalendarDollar />} title="A plan for the month">Add your income, bills and savings goal, then share the rest between the baskets.</Extra>
           <Extra icon={<IconBuildingBank />} title="Bank accounts and cards">Name your accounts and enter what&apos;s in them. The balances follow what you spend, receive and repay.</Extra>
           <Extra icon={<IconRepeat />} title="Subscriptions">See what they all cost in a year. Before each one renews, the wallet asks if you still use it.</Extra>
-          <Extra icon={<IconSpeakerphone />} title="Your month, read aloud">Hear what&apos;s left to plan, which requests are waiting and what to pay back next.</Extra>
+          <Extra icon={<IconSpeakerphone />} title="Your month, looked back on">See or hear where the money went, what changed since last month, and how you felt when you spent. Download it as a PDF or spreadsheet.</Extra>
           <Extra icon={<IconMicrophone />} title="A mic on every screen">Remembered something? Tap the mic wherever you are. You can always type instead.</Extra>
         </ul>
       </section>
@@ -172,7 +172,7 @@ function Picture() {
   return (
     <div className="picture">
       <div className="phone" aria-hidden="true">
-        <Purse month={{ left, status: "on_track", safePerDay: Math.floor(left / 15) }} budget={50000} canPlan={false} clasp={clasp} />
+        <Purse month={{ left, status: "on_track", safePerDay: Math.floor(left / 15) }} budget={50000} canPlan={false} clasp={clasp} still />
         <div className="baskets">
           {CATEGORIES.map((c) => <Basket key={c} still category={c} spent={SPENT[c] + added(c)} budget={LIMITS[c]} />)}
         </div>

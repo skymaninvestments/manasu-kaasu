@@ -203,3 +203,33 @@ html:has(.sheet) { overflow: hidden; }
 .ask { min-height: 0; background: #e2e0fa; color: #26215c; font-weight: 400; text-decoration: underline; overflow-wrap: anywhere; }
 /* The floating mic would sit on the Add button. */
 body:has(.sub-form) .fab { display: none; }
+
+/* Your month, looked back on. */
+.purse-wrap .month-link { background: #f3e4de; color: var(--ink); }
+.report { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+.report .card { margin: 0; } .report .bar h2 { flex: 1; }
+.report button.round { padding: 0; min-height: 0; color: var(--ink); }
+.months { display: flex; align-items: center; justify-content: center; gap: 1rem; } .months h2 { min-width: 9.5rem; text-align: center; }
+.went { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.7rem; align-items: center; }
+.went-top { display: flex; justify-content: space-between; gap: 0.6rem; }
+.went-bar { height: 8px; border-radius: 4px; overflow: hidden; background: var(--pale); margin: 0.2rem 0; }
+.went-bar span { display: block; height: 100%; border-radius: 4px; background: var(--c); }
+.felt { display: flex; align-items: center; gap: 0.7rem; } .felt > svg { flex: none; } .felt > span { flex: 1; min-width: 0; }
+.cap { text-transform: capitalize; }
+.only-you { display: inline-flex; align-items: center; gap: 0.25rem; flex: none; font-size: 0.8rem; }
+.save-as { margin-top: 0.75rem; }
+.save-as button.card { display: flex; align-items: center; gap: 0.8rem; text-align: left; color: var(--ink); background: var(--card); padding: 0.75rem 1rem; border: 2px solid var(--line); }
+.print-only { display: none; }
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #fff; overflow: visible !important; }
+  main { max-width: none; padding: 0 !important; }
+  .no-print, .fab, .done, .toast, .sample-bar { display: none !important; }
+  .print-only { display: block; }
+  .report { display: block; } .report > * { margin-bottom: 5mm !important; }
+  .report:not(.with-moods) .moods { display: none; }
+  .report .card, .hero, .went, .felt, tr { break-inside: avoid; }
+  .hero, .went-bar, .went-bar span, .chip { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 3mm; }
+  th, td { text-align: left; padding: 1.5mm 2mm; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; } th:last-child, td:last-child { text-align: right; white-space: nowrap; }
+}

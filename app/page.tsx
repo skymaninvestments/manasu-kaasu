@@ -14,6 +14,7 @@ import { Login } from "./Login";
 import { Money } from "./Money";
 import { Plan } from "./Plan";
 import { Repay } from "./Repay";
+import { Report } from "./Report";
 import { Requests } from "./Requests";
 import { Spending } from "./Spending";
 import { Subs } from "./Subs";
@@ -149,7 +150,7 @@ export default function App() {
 
   // Home has its own big mic. An address that shows Home instead must not get a second one.
   const seesAll = snap.me.role !== "member";
-  const away = ["plan", "spending", "requests", "family"].includes(screen) || (screen === "money" && snap.me.role === "head") || (["accounts", "repay", "subscriptions"].includes(screen) && seesAll);
+  const away = ["plan", "spending", "report", "requests", "family"].includes(screen) || (screen === "money" && snap.me.role === "head") || (["accounts", "repay", "subscriptions"].includes(screen) && seesAll);
   const basket = CATEGORIES.includes(detail as Category) ? (detail as Category) : null;
   return (
     <>
@@ -166,6 +167,7 @@ export default function App() {
       )}
       {screen === "plan" ? <Plan key={snap.me.id} snap={snap} act={act} onLeave={leave} />
         : screen === "spending" ? <Spending snap={snap} act={act} basket={basket} />
+        : screen === "report" ? <Report key={snap.me.id} snap={snap} store={store} />
         : screen === "requests" ? <Requests key={snap.me.id} snap={snap} act={act} />
         : screen === "money" && snap.me.role === "head" ? <Money key={detail} snap={snap} act={act} forPurse={detail === "wallet"} />
         : screen === "accounts" && snap.me.role !== "member" ? <Accounts snap={snap} act={act} />

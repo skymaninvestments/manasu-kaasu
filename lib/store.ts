@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Account, Move, NewMove } from "./accounts";
 import type { CardBuy, Lender, Repayment, TopUp } from "./borrow";
 import type { Category, Feeling } from "./items";
+import { monthBefore, type MonthData, ownMoods } from "./report";
 import type { NewSub, Sub } from "./subs";
 import { type Amounts, type Cash, monthStart, nextMonth, noCash, plus, today, zero } from "./money";
 
@@ -11,7 +12,8 @@ export type Line = { id: string; label: string; amount: number };
 export type Income = Line & { userId: string };
 export type Purchase = Line & { userId: string; category: Category; feeling: Feeling | null; date: string; billId: string | null; /** The credit card it was paid with. */ lenderId: string | null; nextStatement: boolean; /** The bank account it was paid from. With no card either, it was cash. */ accountId: string | null };
 export type NewPurchase = Omit<Purchase, "userId">;
-export type PurchaseEdit = Pick<Purchase, "label" | "amount" | "category" | "feeling" | "date" | "lenderId" | "nextStatement" | "accountId">;
+/** Without a feeling, the one already saved stays. Someone else's is never shown, so it can't be edited. */
+export type PurchaseEdit = Pick<Purchase, "label" | "amount" | "category" | "date" | "lenderId" | "nextStatement" | "accountId"> & Partial<Pick<Purchase, "feeling">>;
 
 export type Decision = "waiting" | "accepted" | "rejected";
 export type FamilyRequest = Line & { userId: string; forName: string | null; said: string | null; category: Category; status: Decision };
@@ -59,6 +61,8 @@ export interface Store {
   sample: boolean;
   /** null means this person has not joined a family yet. */
   load(): Promise<Snapshot | null>;
+  /** One month to look back on, given as its first day. */
+  report(month: string): Promise<MonthData>;
   createFamily(family: string, name: string): Promise<void>;
   joinFamily(code: string, name: string): Promise<void>;
   /** Calls back whenever anyone in the family changes something. Returns a way to stop. */
@@ -154,6 +158,27 @@ const subRow = (s: Partial<Sub>) => ({
 
 export function familyStore(db: SupabaseClient, userId: string): Store {
   let family = "";
+  const purchasesIn = async (month: string): Promise<Purchase[]> => {
+    const rows = await read(
+      db.from("purchases").select("id, user_id, label, amount, category, feeling, spent_on, bill_id, lender_id, next_statement, account_id")
+        .gte("spent_on", month).lt("spent_on", nextMonth(month))
+        .order("spent_on", { ascending: false }).order("created_at", { ascending: false }),
+    );
+    return ownMoods(rows.map((p) => ({
+      id: p.id, userId: p.user_id, label: p.label, amount: Number(p.amount), category: p.category,
+      feeling: p.feeling, date: p.spent_on, billId: p.bill_id, lenderId: p.lender_id, nextStatement: p.next_statement, accountId: p.account_id,
+    })), userId);
+  };
+  const acceptedIn = async (month: string) => {
+    const out = zero();
+    for (const t of await read(db.rpc("month_accepted", { month_start: month }) as PromiseLike<Reply<{ category: Category; total: number }[]>>)) out[t.category] = Number(t.total);
+    return out;
+  };
+  const planned = async () => {
+    const out = zero();
+    for (const b of await read(db.from("baskets").select("category, budget"))) out[b.category as Category] = Number(b.budget);
+    return out;
+  };
   return {
     sample: false,
     async load() {
@@ -162,23 +187,19 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
       const mine = members.find((m) => m.user_id === userId);
       if (!mine) return null;
       family = mine.family_id;
-      const [families, plans, income, baskets, bills, purchases, totals, requests, extras, invites, cash, lenders, topUps, repayments, cardBuys, accounts, balances, moves, subs] = await Promise.all([
+      const [families, plans, income, budgets, bills, purchases, totals, requests, extra, invites, cash, lenders, topUps, repayments, cardBuys, accounts, balances, moves, subs] = await Promise.all([
         read(db.from("families").select("id, name")),
         read(db.from("plans").select("savings_goal")),
         read(db.from("income").select("id, user_id, label, amount").order("created_at")),
-        read(db.from("baskets").select("category, budget")),
+        planned(),
         read(db.from("bills").select("id, label, amount").order("created_at")),
-        read(
-          db.from("purchases").select("id, user_id, label, amount, category, feeling, spent_on, bill_id, lender_id, next_statement, account_id")
-            .gte("spent_on", monthStart(date)).lt("spent_on", nextMonth(date))
-            .order("spent_on", { ascending: false }).order("created_at", { ascending: false }),
-        ),
+        purchasesIn(monthStart(date)),
         read(db.rpc("month_spending", { month_start: monthStart(date) }) as PromiseLike<Reply<{ category: Category; total: number }[]>>),
         read(
           db.from("requests").select("id, user_id, for_name, label, said, amount, category, status")
             .or(`status.eq.waiting,decided_on.gte.${monthStart(date)}`).order("created_at"),
         ),
-        read(db.rpc("month_accepted", { month_start: monthStart(date) }) as PromiseLike<Reply<{ category: Category; total: number }[]>>),
+        acceptedIn(monthStart(date)),
         read(db.from("invites").select("code, role, expires_at").gt("expires_at", new Date().toISOString()).order("expires_at")),
         read(db.rpc("month_cash", { month_start: monthStart(date) }) as PromiseLike<Reply<{ card_planned: number; card_spent: number; from_purse: number; added: number }[]>>),
         read(db.from("lenders").select("id, kind, name, statement_day, due_day, owed, emi, due_on, finished").order("created_at")),
@@ -191,12 +212,8 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
         read(db.from("subscriptions").select("id, name, amount, every, first_on, settled_on, checked_on, stopping, used_by, category, lender_id, account_id").order("created_at")),
       ]);
       const people: Member[] = members.map((m) => ({ id: m.user_id, name: m.display_name, role: m.role }));
-      const budgets = zero();
-      for (const b of baskets) budgets[b.category as Category] = Number(b.budget);
       const spent = zero();
       for (const t of totals) spent[t.category] = Number(t.total);
-      const extra = zero();
-      for (const t of extras) extra[t.category] = Number(t.total);
       return {
         date, budgets, spent, limits: plus(budgets, extra),
         me: people.find((p) => p.id === userId)!,
@@ -205,10 +222,7 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
         income: income.map((i) => ({ id: i.id, userId: i.user_id, label: i.label, amount: Number(i.amount) })),
         savingsGoal: Number(plans[0]?.savings_goal ?? 0),
         bills: bills.map((b) => ({ id: b.id, label: b.label, amount: Number(b.amount) })),
-        purchases: purchases.map((p) => ({
-          id: p.id, userId: p.user_id, label: p.label, amount: Number(p.amount), category: p.category,
-          feeling: p.feeling, date: p.spent_on, billId: p.bill_id, lenderId: p.lender_id, nextStatement: p.next_statement, accountId: p.account_id,
-        })),
+        purchases,
         requests: requests.map((r) => ({
           id: r.id, userId: r.user_id, forName: r.for_name, label: r.label, said: r.said, amount: Number(r.amount), category: r.category, status: r.status,
         })),
@@ -226,6 +240,13 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
         moves: moves.map((m) => ({ id: m.id, kind: m.kind, accountId: m.account_id, toAccountId: m.to_account_id, amount: Number(m.amount), label: m.label, incomeId: m.income_id, date: m.moved_on })),
         subs: subs.map((s) => ({ id: s.id, name: s.name, amount: Number(s.amount), every: s.every, firstOn: s.first_on, settledOn: s.settled_on, checkedOn: s.checked_on, stopping: s.stopping, usedBy: s.used_by, category: s.category, lenderId: s.lender_id, accountId: s.account_id })),
       };
+    },
+    async report(month) {
+      const [purchases, before, budgets, extra, first] = await Promise.all([
+        purchasesIn(month), purchasesIn(monthBefore(month)), planned(), acceptedIn(month),
+        read(db.from("purchases").select("spent_on").order("spent_on").limit(1)),
+      ]);
+      return { purchases, before, limits: plus(budgets, extra), first: first[0]?.spent_on ?? null };
     },
     async createFamily(name, me) {
       const { error } = await db.rpc("create_family", { family_name: name, my_name: me });

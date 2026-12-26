@@ -63,6 +63,7 @@ function Row({ purchase: p, snap, onEdit }: { purchase: Purchase; snap: Snapshot
 function Edit({ purchase: p, snap, act, onDone }: { purchase: Purchase; snap: Snapshot; act: Act; onDone: () => void }) {
   const [category, setCategory] = useState(p.category);
   const [feeling, setFeeling] = useState(p.feeling);
+  const mine = p.userId === snap.me.id; // Only the person who felt it sees or changes it.
   const [date, setDate] = useState(p.date);
   const [paid, setPaid] = useState({ lenderId: p.lenderId, accountId: p.accountId });
   const { lenderId, accountId } = paid;
@@ -85,7 +86,7 @@ function Edit({ purchase: p, snap, act, onDone }: { purchase: Purchase; snap: Sn
     const form = new FormData(e.currentTarget);
     const amount = readAmount(String(form.get("amount")));
     if (!amount) return setNote("Enter an amount above zero.");
-    run((s) => s.editPurchase(p.id, { label: String(form.get("label")).trim(), amount, category, feeling, date, lenderId, accountId, nextStatement: card ? Boolean(onStatementDay && moved) : p.nextStatement && lenderId === p.lenderId }));
+    run((s) => s.editPurchase(p.id, { label: String(form.get("label")).trim(), amount, category, feeling: mine ? feeling : undefined, date, lenderId, accountId, nextStatement: card ? Boolean(onStatementDay && moved) : p.nextStatement && lenderId === p.lenderId }));
   }
   if (sure) {
     return (
@@ -107,7 +108,7 @@ function Edit({ purchase: p, snap, act, onDone }: { purchase: Purchase; snap: Sn
           <label>Basket<select value={category} onChange={(e) => setCategory(e.target.value as Category)}>{CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_NAMES[c]}</option>)}</select></label>
         )}
         <label>Date<input name="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} max={snap.date} required /></label>
-        <FeelingField value={feeling} onChange={setFeeling} />
+        {mine && <FeelingField value={feeling} onChange={setFeeling} />}
         {anyWay(ways) && <PaidWith ways={ways} value={paid} onChange={setPaid} />}
       </div>
       {onStatementDay && <label className="check"><input type="checkbox" checked={moved} onChange={(e) => setMoved(e.target.checked)} />The bank put this on the next statement</label>}

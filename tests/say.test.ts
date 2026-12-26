@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATEGORIES } from "../lib/items";
 import { zero } from "../lib/money";
-import { answerFor, isShort, LANGS, langOf, readSay, type Say, sentence } from "../lib/say";
+import { answerFor, isShort, LANGS, langOf, readSay, type Answer, type MonthLine, sentence } from "../lib/say";
 
 const limits = { food: 6000, transport: 4000, groceries: 9000, shopping: 2000, fun: 1000, bills_other: 28000 };
 const spent = { ...zero(), shopping: 500 };
@@ -24,9 +24,9 @@ describe("should I buy it", () => {
 });
 
 describe("every sentence", () => {
-  const cases: Say[] = [125480, 1, 0, -2000].flatMap((n): Say[] => [
+  const cases: (Answer | MonthLine)[] = [125480, 1, 0, -2000].flatMap((n): (Answer | MonthLine)[] => [
     { type: "month", left: n, waiting: 2 },
-    ...CATEGORIES.map((category): Say => ({ type: "answer", baskets: [{ category, left: n }], wallet: n })),
+    ...CATEGORIES.map((category): Answer => ({ type: "answer", baskets: [{ category, left: n }], wallet: n })),
   ]);
   it("holds the same numbers as the screen, in every language", () => {
     for (const lang of LANGS) for (const say of cases) {

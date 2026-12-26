@@ -2,7 +2,8 @@ import { type Account, balanceOf, mainAccount } from "./accounts";
 import { type FamilyRequest, Friendly, type Line, type Member, type Purchase, type Snapshot, type Store, USED_ACCOUNT, USED_CARD } from "./store";
 import type { Lender } from "./borrow";
 import type { Sub } from "./subs";
-import { noCash, plus, sum, today, zero } from "./money";
+import { daysInMonth, noCash, nextMonth, plus, sum, today, zero } from "./money";
+import { monthBefore, ownMoods } from "./report";
 import { CATEGORIES } from "./items";
 
 /** A made-up family that lives only in this tab, so anyone can try the app without an account. */
@@ -39,7 +40,7 @@ export function sampleStore(): Store {
     purchases: [
       bought("Auto", 120, "transport", "calm", 0, member),
       bought("Swiggy", 450, "food", "tired", 1, partner),
-      bought("Vegetables", 850, "groceries", null, 2),
+      bought("Vegetables", 850, "groceries", "calm", 2),
       bought("Movie", 600, "fun", "happy", 4, member),
       bought("Petrol", 1500, "transport", null, 6, partner, null, card.id),
       bought("Rent", 18000, "bills_other", null, 20, head, bills[0].id),
@@ -49,6 +50,32 @@ export function sampleStore(): Store {
       { id: id(), userId: partner.id, forName: "Kavin", label: "School trip", said: null, amount: 3000, category: "bills_other", status: "waiting" },
     ],
   };
+  // Two earlier months, so there is something to look back on.
+  type Old = [label: string, amount: number, category: Purchase["category"], feeling: Purchase["feeling"], day: number, by?: Member, onCard?: boolean];
+  const month = (start: string, list: Old[]): Purchase[] => list.map(([label, amount, category, feeling, day, by = head, onCard = false]) => ({
+    id: id(), userId: by.id, label, amount, category, feeling, date: `${start.slice(0, 8)}${String(Math.min(day, daysInMonth(start))).padStart(2, "0")}`,
+    billId: bills.find((b) => b.label === label)?.id ?? null, lenderId: onCard ? card.id : null, nextStatement: false, accountId: onCard ? null : accounts[0].id,
+  }));
+  const last = monthBefore(date);
+  const fixed: Old[] = [["Rent", 18000, "bills_other", null, 1], ["EMI", 6000, "bills_other", null, 5], ["School fees", 4000, "bills_other", null, 10]];
+  let past: Purchase[] = [
+    ...month(last, [...fixed,
+      ["Swiggy", 620, "food", "stressed", 4], ["Biryani", 480, "food", "stressed", 11], ["Pizza", 540, "food", "stressed", 18], ["Bakery", 160, "food", "stressed", 25],
+      ["Takeaway dosa", 260, "food", "tired", 9], ["Sunday breakfast", 360, "food", "happy", 15], ["Coffee", 210, "food", "calm", 27],
+      ["Family dinner", 1450, "food", "happy", 14, partner], ["Office lunches", 1400, "food", null, 10, partner], ["Office lunches", 1200, "food", null, 24, partner],
+      ["Canteen", 340, "food", "bored", 12, member], ["Milkshake", 180, "food", "happy", 20, member],
+      ["Petrol", 1500, "transport", null, 5, partner, true], ["Petrol", 900, "transport", null, 19, partner, true], ["Auto", 180, "transport", "stressed", 18], ["Auto", 150, "transport", "tired", 9], ["Bus pass", 370, "transport", null, 2, member],
+      ["Monthly groceries", 3200, "groceries", null, 7], ["Vegetables", 900, "groceries", null, 3], ["Vegetables", 850, "groceries", null, 13], ["Vegetables", 950, "groceries", null, 21], ["Rice and oil", 1700, "groceries", null, 16, partner], ["Milk", 800, "groceries", null, 28],
+      ["Kurta", 1100, "shopping", "happy", 21], ["Phone case", 300, "shopping", "stressed", 25], ["Notebooks", 200, "shopping", "calm", 8, member],
+      ["Movie", 500, "fun", "happy", 14, member], ["Board game", 400, "fun", "happy", 29],
+    ]),
+    ...month(monthBefore(last), [...fixed,
+      ["Swiggy", 450, "food", "stressed", 6], ["Snacks", 650, "food", "tired", 22], ["Sunday breakfast", 800, "food", "happy", 26], ["Office lunches", 2400, "food", null, 12, partner], ["Family dinner", 1300, "food", "happy", 18, partner], ["Canteen", 400, "food", "bored", 15, member],
+      ["Petrol", 2800, "transport", null, 8, partner], ["Auto", 230, "transport", "tired", 20], ["Bus pass", 370, "transport", null, 2, member],
+      ["Monthly groceries", 4200, "groceries", null, 4], ["Vegetables", 2650, "groceries", null, 14], ["Milk", 1800, "groceries", null, 27],
+      ["Shirt", 1300, "shopping", "happy", 10, partner], ["Notebooks", 500, "shopping", null, 7, member], ["Movie", 750, "fun", "happy", 25, member],
+    ]),
+  ];
   const edit = <T extends { id: string }>(list: T[], key: string, next: Partial<T>) => {
     const row = list.find((x) => x.id === key);
     if (!row) throw new Friendly("That has already been removed.");
@@ -74,11 +101,18 @@ export function sampleStore(): Store {
       for (const a of data.accounts) a.balance = balanceOf(a, data);
       data.me = data.members.find((m) => m.id === viewer)!;
       const seen = structuredClone(data);
+      seen.purchases = ownMoods(seen.purchases, viewer);
       if (data.me.role !== "head") seen.invites = [];
       if (data.me.role !== "member") return seen;
       // What the database would hide from a Member.
       const own = (x: { userId: string }) => x.userId === viewer;
       return { ...seen, income: [], savingsGoal: 0, bills: [], purchases: seen.purchases.filter(own), requests: seen.requests.filter(own), lenders: [], topUps: [], repayments: [], cardBuys: [], accounts: [], moves: [], subs: [] };
+    },
+    async report(start) {
+      const role = data.members.find((m) => m.id === viewer)!.role;
+      const all = ownMoods(structuredClone([...data.purchases, ...past]), viewer).filter((p) => role !== "member" || p.userId === viewer).sort((a, b) => b.date.localeCompare(a.date));
+      const within = (from: string) => all.filter((p) => p.date >= from && p.date < nextMonth(from));
+      return { purchases: within(start), before: within(monthBefore(start)), limits: start.slice(0, 7) === date.slice(0, 7) ? { ...data.limits } : { ...data.budgets }, first: all.at(-1)?.date ?? null };
     },
     async createFamily() {},
     async joinFamily() {},
@@ -95,6 +129,7 @@ export function sampleStore(): Store {
       data.members = data.members.filter((m) => m.id !== memberId);
       data.income = others(data.income);
       data.purchases = others(data.purchases);
+      past = others(past);
       data.requests = others(data.requests);
     },
     async deleteAccount() {},
@@ -110,7 +145,7 @@ export function sampleStore(): Store {
       if (fresh.some((p) => p.billId && data.purchases.some((x) => x.billId === p.billId))) throw new Friendly("That bill is already marked as paid this month.");
       data.purchases.unshift(...fresh.map((p) => ({ ...p, userId: viewer, accountId: data.me.role === "member" ? mainAccount(data.accounts) : p.accountId })));
     },
-    async editPurchase(key, next) { edit(data.purchases, key, next); },
+    async editPurchase(key, { feeling, ...next }) { edit(data.purchases, key, feeling === undefined ? next : { ...next, feeling }); },
     async removePurchase(key) { drop(data.purchases, key); },
     async setBudget(category, amount) { data.budgets[category] = amount; },
     async setSavingsGoal(amount) { data.savingsGoal = amount; },
