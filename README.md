@@ -19,7 +19,8 @@ No sign-up needed. Open [askmywallet.com](https://askmywallet.com) on a phone, t
 1. Tap the big mic and say **"Auto 120, coffee 40"**. Two cards appear, each in the right basket. Tap **Add**.
 2. Tap the mic again and ask **"2,500 ரூபாக்கு ஷூ வாங்கலாமா?"**, **"2500 के जूते ले लूँ क्या?"** or **"Can we buy shoes for 2,500?"** The answer is spoken.
 3. Tap **Still using Netflix?** to see what a forgotten subscription costs in a year.
-4. Open **Requests** (top right) and accept or reject what the family asked for. Use the list at the top to see the app as Meena, Arun or Divya.
+4. Ask **"How much is left for food?"**, **"போன மாசம் எவ்வளவு செலவாச்சு?"** or **"How much can we spend today?"**
+5. Open **Requests** (top right) and accept or reject what the family asked for. Use the list at the top to see the app as Meena, Arun or Divya.
 
 You can type instead of speaking anywhere there is a mic.
 
@@ -27,6 +28,7 @@ You can type instead of speaking anywhere there is a mic.
 
 - **Plan together.** Income, six baskets, bills and a savings goal. The purse shows what is left and how much a day is safe.
 - **Ask before buying.** The answer covers both the basket and the whole wallet. It gives the numbers, not advice.
+- **Ask about your money.** What is left, what was spent this month or last month, how much a day is safe, and what is set aside for savings. If it has no answer, it says so.
 - **Family requests.** A child or partner asks by voice. The head sees what saying yes does to the plan, then accepts or rejects.
 - **Your month.** Any month so far: each basket against its budget and the month before, the biggest purchases, and how you felt when you spent. Listen to a summary in six languages, or download a PDF or spreadsheet. Your moods are yours: the database gives them to nobody else, not even the head.
 - **Subscriptions.** Shows the yearly cost, asks "Still using it?" before each renewal, and keeps a list to cancel. It cannot cancel anything itself.
@@ -39,7 +41,7 @@ You can type instead of speaking anywhere there is a mic.
 | Product | Model | What it does here |
 |---|---|---|
 | Speech to text | Saaras, `saaras:v4` | Hears Tamil, Hindi, Telugu, Kannada, Malayalam and English, mixed freely, with shop names and money words given as hints |
-| Language model | Sarvam 105B, `sarvam-105b` | Turns one sentence into a list: bought, thinking of buying, request, or budget |
+| Language model | Sarvam 105B, `sarvam-105b` | Turns one sentence into a list: bought, thinking of buying, request, or budget. If there is no amount, a second reading works out which question about the family's money was asked |
 | Text to speech | Bulbul, `bulbul:v4-flash` | Speaks the answer and the month summary in everyday language |
 
 ```mermaid
@@ -55,10 +57,11 @@ flowchart LR
 
 ## How well it works
 
-- **Understanding:** in typed tests, 37 of 40 sentences are read fully right, plus all 24 in a second set and all 22 in a set that tells a question ("Can we buy this?") from a request ("I need this"). The three misses are Tamil or Hindi number words typed in English letters. Run them with `npm run eval`, `npm run eval -- extra` and `npm run eval -- questions`, a minute apart, because Sarvam allows 60 sentences a minute.
+- **Understanding:** in typed tests, 36 or 37 of 40 sentences are read fully right, depending on the run, plus all 24 in a second set and all 22 in a set that tells a question ("Can we buy this?") from a request ("I need this"). The three steady misses are Tamil or Hindi number words typed in English letters. Run them with `npm run eval`, `npm run eval -- extra` and `npm run eval -- questions`, a minute apart, because Sarvam allows 60 sentences a minute.
 - **Telugu, Kannada and Malayalam:** 66 sentences spoken by computer voices go through the whole path, from sound to basket; 65 are read fully right (`tests/south-phrases.json`). Spoken amounts were checked in all six languages by listening back to them.
 - **Speech:** the [`/test` page](https://askmywallet.com/test) scores 40 spoken phrases on a real phone.
-- **Money rules:** 185 automated tests cover the sums, dates, repayments, reports and wording.
+- **Questions about money:** 36 of 36 typed questions and look-alikes in six languages are sorted correctly (`npm run eval:look`).
+- **Money rules:** 195 automated tests cover the sums, dates, repayments, reports and wording.
 - **Privacy rules:** `supabase/tests` holds 211 database checks on who can see and change what.
 
 ## Run it on your computer

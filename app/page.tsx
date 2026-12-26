@@ -17,6 +17,7 @@ import { Repay } from "./Repay";
 import { Report } from "./Report";
 import { Requests } from "./Requests";
 import { Spending } from "./Spending";
+import { StoreContext } from "./StoreContext";
 import { Subs } from "./Subs";
 import { Welcome } from "./Welcome";
 
@@ -153,7 +154,7 @@ export default function App() {
   const away = ["plan", "spending", "report", "requests", "family"].includes(screen) || (screen === "money" && snap.me.role === "head") || (["accounts", "repay", "subscriptions"].includes(screen) && seesAll);
   const basket = CATEGORIES.includes(detail as Category) ? (detail as Category) : null;
   return (
-    <>
+    <StoreContext value={store}>
       {sample && (
         <div className="sample-bar">
           <label>
@@ -177,6 +178,6 @@ export default function App() {
         : <Home key={snap.me.id} snap={snap} act={act} />}
       {away && <FloatingMic key={`${screen}/${detail}/${snap.me.id}`} snap={snap} act={act} named={["requests", "subscriptions"].includes(screen) || (screen === "plan" && snap.me.role === "head")} problem={alert} />}
       {alert && <div className="toast">{alert}</div>}
-    </>
+    </StoreContext>
   );
 }

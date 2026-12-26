@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { sendAudio, sendText } from "@/lib/api";
 import { CATEGORY_NAMES, ownFeelings, type Heard, type Item, type Kind } from "@/lib/items";
-import { rupees, sum } from "@/lib/money";
+import { lookUp, typedLang } from "@/lib/look";
+import { monthStart, rupees, sum } from "@/lib/money";
+import { monthBefore } from "@/lib/report";
 import { blocker, cardsOf, ownKind, type Row, saysCard, spokenPaid } from "@/lib/save";
-import { answerFor, langOf } from "@/lib/say";
+import { answerFor, langOf, type Look } from "@/lib/say";
 import type { Snapshot } from "@/lib/store";
 import { useRecorder } from "@/lib/useRecorder";
 import { hush, saveLang, wakeVoice } from "@/lib/voice";
@@ -12,13 +14,14 @@ import { ItemCard } from "./ItemCard";
 import { Listen } from "./Listen";
 import { MicButton } from "./MicButton";
 import { waysOf } from "./PaidWith";
+import { StoreContext } from "./StoreContext";
 
-type Props = { snap: Snapshot; left: number; /** On the plan every card is a budget, and on the requests page every card is a request. */ only?: "budget" | "request"; hint: string; /** Record as soon as this appears. */ startNow?: boolean; onSave: (rows: Row[], said: string | null) => Promise<boolean> };
+type Props = { snap: Snapshot; left: number; /** On the plan every card is a budget, and on the requests page every card is a request. */ only?: "budget" | "request"; hint: string; /** Record as soon as this appears. */ startNow?: boolean; /** Sentences to tap, for someone who has not used the mic yet. */ examples?: readonly string[]; onSave: (rows: Row[], said: string | null) => Promise<boolean> };
 
 const blank = (kind: Kind): Item => ({ kind, label: "", amount: null, category: "food", feeling: null });
 
 /** One mic for everything: speak or type, check the cards, then confirm. */
-export function Speak({ snap, left, only, hint, startNow = false, onSave }: Props) {
+export function Speak({ snap, left, only, hint, startNow = false, examples, onSave }: Props) {
   const example = only === "budget" ? "Groceries 8,000" : only === "request" ? "New shoes 2,000" : "Auto 120, coffee 40";
   const [said, setSaid] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
@@ -29,6 +32,10 @@ export function Speak({ snap, left, only, hint, startNow = false, onSave }: Prop
   const [problem, setProblem] = useState("");
   /** A question asked aloud is answered aloud, once, unless a card is changed first. */
   const [aloud, setAloud] = useState(false);
+  /** The answer to a question about their own money, or why there is none. */
+  const [look, setLook] = useState<Look | string | null>(null);
+  const store = useContext(StoreContext);
+  const lookBox = useRef<HTMLDivElement>(null);
   const confirmBox = useRef<HTMLDivElement>(null);
 
   const textBox = useRef<HTMLInputElement>(null);
@@ -38,16 +45,25 @@ export function Speak({ snap, left, only, hint, startNow = false, onSave }: Prop
   const cards = cardsOf(snap);
   const ways = waysOf(snap);
   const show = (items: Item[], sentence = "") => { const { paid } = spokenPaid(sentence, snap); setRows(items.map((item) => ({ id: crypto.randomUUID(), item, paid }))); };
-  function clear() { setSaid(null); setRows([]); setProblem(""); setAloud(false); }
+  function clear() { setSaid(null); setRows([]); setProblem(""); setAloud(false); setLook(null); }
 
-  async function run(job: Promise<Heard>, spoken = false) {
+  async function run(job: Promise<Heard>, spoken = false, typed = "") {
     setBusy(true);
     clear();
     try {
       const heard = await job;
-      const lang = spoken ? langOf(heard.language) : null;
+      const lang = typed ? typedLang(typed) : langOf(heard.language);
       if (lang) saveLang(lang); // Answer in the language of the question.
       const items = ownFeelings(heard).map((item) => ({ ...item, kind: only ?? ownKind(item.kind, heard.transcript, snap.me.role) }));
+      if (heard.question) {
+        const found = await answer(heard.question);
+        setSaid(heard.transcript);
+        setLook(found);
+        setAloud(spoken);
+        setText("");
+        setBusy(false);
+        return;
+      }
       setSaid(heard.transcript);
       show(items, heard.transcript);
       setAloud(spoken && items.every((i) => i.amount !== null));
@@ -57,6 +73,14 @@ export function Speak({ snap, left, only, hint, startNow = false, onSave }: Prop
       setTyping(true);
     }
     setBusy(false);
+  }
+  async function answer(q: NonNullable<Heard["question"]>): Promise<Look | string> {
+    if (q === "other") return `I can't answer that one yet. Ask what's left, what was spent this month or last month, or how much a day is safe.`;
+    if (q.ask === "saving" && snap.me.role === "member") return `Only the head and partner can see savings.`;
+    if (!q.lastMonth) return lookUp(q, snap);
+    if (!store) throw new Error("Something went wrong. Please try again.");
+    const month = await store.report(monthBefore(monthStart(snap.date)));
+    return lookUp(q, snap, month.purchases);
   }
   const mic = useRecorder((clip) => run(sendAudio(clip), true), (message) => { setProblem(message); setTyping(true); });
   const { start } = mic;
@@ -72,11 +96,13 @@ export function Speak({ snap, left, only, hint, startNow = false, onSave }: Prop
     if (rows.length) confirmBox.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [rows.length]);
 
+  useEffect(() => { if (look) lookBox.current?.scrollIntoView({ block: "center", behavior: "smooth" }); }, [look]);
+
   const stop = rows.length ? blocker(rows, snap) : null;
   const buying = rows.length > 0 && rows.every((r) => r.item.kind === "ask");
   const asking = rows.length > 0 && rows.every((r) => r.item.kind === "request");
   const costs = rows.filter((r) => r.item.kind === "purchase" || r.item.kind === "ask");
-  const answer = buying && rows.every((r) => r.item.amount !== null)
+  const effectOfAll = buying && rows.every((r) => r.item.amount !== null)
     ? answerFor(rows.map(({ item, paid }) => ({ category: item.category, amount: item.amount!, byCard: !!paid?.lenderId })), snap.limits, snap.spent, left) : null;
   const heads = snap.members.filter((m) => m.role === "head").map((m) => m.name).join(" or ");
   // Someone else decides where more money comes from.
@@ -86,7 +112,7 @@ export function Speak({ snap, left, only, hint, startNow = false, onSave }: Prop
   const tooLow = ways.accounts.filter((a) => { const from = sum(costs.filter((r) => r.paid?.accountId === a.id).map((r) => r.item.amount ?? 0)); return from > 0 && from > a.balance; });
   const effect = (item: Item, byCard: boolean) => {
     // One question is answered in full below its card.
-    if (item.kind !== "ask" || item.amount === null || (answer && rows.length === 1)) return null;
+    if (item.kind !== "ask" || item.amount === null || (effectOfAll && rows.length === 1)) return null;
     const basket = sum([snap.limits[item.category], -snap.spent[item.category], -item.amount]);
     const wallet = byCard ? left : sum([left, -item.amount]);
     const tell = (n: number, where: string) => (n < 0 ? `${rupees(-n)} over in ${where}` : `${rupees(n)} left in ${where}`);
@@ -99,9 +125,15 @@ export function Speak({ snap, left, only, hint, startNow = false, onSave }: Prop
       {rows.length === 0 && (
         <>
           <MicButton state={mic.state} busy={busy} hint={hint} onStart={() => { setProblem(""); setSaid(null); wakeVoice(); mic.start(); }} onStop={mic.stop} />
+          {examples && !busy && !look && (
+            <div className="examples">
+              <p className="note">Or tap one to try it</p>
+              {examples.map((e) => <button key={e} type="button" className="soft" onClick={() => { wakeVoice(); run(sendText(e), true, e); }}>“{e}”</button>)}
+            </div>
+          )}
           {!typing && <button type="button" className="quiet" onClick={openTyping}>Type instead</button>}
           {typing && (
-            <form className="type-row" onSubmit={(e) => { e.preventDefault(); if (text.trim()) run(sendText(text)); }}>
+            <form className="type-row" onSubmit={(e) => { e.preventDefault(); if (text.trim()) run(sendText(text), false, text); }}>
               <input ref={textBox} value={text} onChange={(e) => setText(e.target.value)} maxLength={500} aria-label={only === "budget" ? "Type a budget amount" : only === "request" ? "Type what you need" : "Type what you spent"}
                 placeholder={example} />
               <button type="submit" disabled={busy || !text.trim()}>Read it</button>
@@ -112,8 +144,10 @@ export function Speak({ snap, left, only, hint, startNow = false, onSave }: Prop
       )}
       <div aria-live="polite">
         {said && <p className="heard">“{said}”</p>}
-        {said && rows.length === 0 && !busy && <p>No amounts in that. Try again, with the amount.</p>}
+        {said && rows.length === 0 && !busy && !look && <p>No amounts in that. Try again, with the amount.</p>}
+        {typeof look === "string" && <p>{look}</p>}
       </div>
+      {look && <div ref={lookBox}>{typeof look !== "string" && <Listen say={look} auto={aloud} />}</div>}
       {rows.length > 0 && (
         <>
           <ul className="cards">
@@ -127,7 +161,7 @@ export function Speak({ snap, left, only, hint, startNow = false, onSave }: Prop
             ))}
           </ul>
           {costs.length > 1 && <p className="total">In total: {rupees(sum(costs.map((r) => r.item.amount ?? 0)))}</p>}
-          {answer && <Listen say={answer} auto={aloud} />}
+          {effectOfAll && <Listen say={effectOfAll} auto={aloud} />}
           {tooLow.map((a) => <p key={a.id} className="effect short">{a.name} has only {rupees(a.balance)}.</p>)}
           {askHead && <p className="effect short">This is more than the wallet has. Ask {heads} first.</p>}
           {noCard && <p className="note">This will come out of the wallet. To pay by card instead, {snap.me.role === "head" ? <a href="#repay">add your card</a> : `ask ${heads} to add the card`} first.</p>}

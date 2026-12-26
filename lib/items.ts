@@ -1,4 +1,5 @@
 // What one spoken sentence can turn into. Shared by the server and the screens.
+import type { Asked } from "./look";
 
 export const KINDS = ["purchase", "ask", "request", "budget"] as const;
 export const CATEGORIES = ["food", "transport", "groceries", "shopping", "fun", "bills_other"] as const;
@@ -18,7 +19,7 @@ export type Item = {
   feeling: Feeling | null;
 };
 
-export type Heard = { transcript: string; language: string | null; items: Item[]; feeling: Feeling | null };
+export type Heard = { transcript: string; language: string | null; items: Item[]; feeling: Feeling | null; /** Set when the sentence asked about the family's own money. Then there are no items. */ question?: Asked };
 
 export const KIND_NAMES: Record<Kind, string> = {
   purchase: "Spent",

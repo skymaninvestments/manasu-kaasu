@@ -71,7 +71,7 @@ export function NudgeCard({ nudge: { sub: s, on, kind }, snap, act }: { nudge: N
   );
   return (
     <section className="card stack nudge" aria-label={s.name}>
-      <p>{kind === "check" ? <><strong>Still using {s.name}?</strong> {rupees(s.amount)} goes out {when}.</>
+      <p>{kind === "check" ? <><strong>Still using {s.name}?</strong> {rupees(s.amount)} goes out {when}. Cancelling saves {rupees(costOf([s]).year)} a year.</>
         : kind === "cancel" ? <><strong>Cancel {s.name} before {dayMonth(on)}</strong> in its own app or website, or {rupees(s.amount)} goes out.</>
         : same ? <><strong>{s.name} is already in your spending.</strong> Is that the {rupees(s.amount)} due {when}?</>
         : <><strong>Did {rupees(s.amount)} go out for {s.name}?</strong> It was due {when}.</>}</p>

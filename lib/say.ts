@@ -16,7 +16,12 @@ export type ReportSay = {
   type: "report"; /** 1 to 12 */ month: number; /** The month is still going. */ soFar: boolean; /** A Member's own spending, not the family's. */ own: boolean;
   spent: number; left: number | null; /** The basket that moved most since the month before. Below zero means less. */ change: { category: Category; amount: number } | null;
 };
-export type Say = Answer | MonthLine | ReportSay;
+/** The answer to a question about the family's own money. */
+export type Look = {
+  type: "look"; ask: "left" | "spent" | "today" | "saving"; /** null means all of it. */ category: Category | null; /** 1 to 12 for a past month, null for this one. */ month: number | null; own: boolean;
+  /** Below zero means over by that much. */ amount: number; /** What the budget still has, said after what was spent. */ left: number | null;
+};
+export type Say = Answer | MonthLine | ReportSay | Look;
 
 // Written the way people talk at home, English words included, not the way a book would put it.
 const NAMES: Record<Lang, Record<Category, string>> = {
@@ -44,6 +49,12 @@ type Words = {
   /** `month` is null while the month is still going. */
   spent: (month: string | null, own: boolean, amount: string) => string;
   budget: (left: number, amount: string, soFar: boolean) => string;
+  /** How things are now, not after buying something. */
+  has: (name: string, left: number, amount: string) => string;
+  holds: (left: number, amount: string) => string;
+  spentOn: (name: string, month: string | null, own: boolean, amount: string) => string;
+  aDay: (n: number, amount: string) => string;
+  saving: (n: number, amount: string) => string;
   /** `before` is null while the month is still going: then it is compared with the same days of last month. */
   change: (name: string, more: boolean, amount: string, before: string | null) => string;
 };
@@ -70,6 +81,11 @@ const WORDS: Record<Lang, Words> = {
     next: (day, month, amount) => `அடுத்து, ${MONTHS.ta[month - 1]} ${day}ஆம் தேதிக்குள்ள ${amount} கட்டணும்.`,
     spent: (m, own, amount) => `${m ? `${m} மாசம்` : "இந்த மாசம் இதுவரைக்கும்"} ${own ? `நீங்க ${amount} செலவு பண்ணிருக்கீங்க.` : `வீட்ல மொத்தம் ${amount} செலவாயிருக்கு.`}`,
     budget: (left, amount) => (left < 0 ? `பட்ஜெட்ட விட ${amount} அதிகம்.` : left === 0 ? "பட்ஜெட் முழுசா செலவாயிடுச்சு." : `பட்ஜெட்ல ${amount} மிச்சம்.`),
+    has: (name, left, amount) => (left < 0 ? `${name} பட்ஜெட்ட விட ${amount} அதிகமா போயிடுச்சு.` : left === 0 ? `${name} பட்ஜெட்ல ஒண்ணும் மிச்சம் இல்ல.` : `${name} பட்ஜெட்ல இன்னும் ${amount} இருக்கு.`),
+    holds: (left, amount) => (left < 0 ? `மொத்த பட்ஜெட்ட விட ${amount} அதிகமா போயிடுச்சு.` : left === 0 ? "பர்ஸ்ல ஒண்ணும் மிச்சம் இல்ல." : `பர்ஸ்ல இன்னும் ${amount} இருக்கு.`),
+    spentOn: (name, m, own, amount) => `${m ? `${m} மாசம்` : "இந்த மாசம் இதுவரைக்கும்"} ${own ? "உங்க " : ""}${name} செலவு ${amount}.`,
+    aDay: (n, amount) => (n > 0 ? `இந்த மாசம் முடியற வரைக்கும், ஒரு நாளைக்கு ${amount} வரைக்கும் செலவு பண்ணலாம்.` : "இந்த மாசம் தினசரி செலவுக்கு ஒண்ணும் மிச்சம் இல்ல."),
+    saving: (n, amount) => (n > 0 ? `இந்த மாசம் சேவிங்ஸுக்கு ${amount} எடுத்து வெச்சிருக்கு.` : "இந்த மாசம் சேவிங்ஸுக்கு எதுவும் எடுத்து வெக்கல."),
     change: (name, more, amount, before) => `${name} செலவு, ${before ? `${before} மாசத்த விட` : "போன மாசம் இதே தேதி வரைக்கும் ஆனத விட"} ${amount} ${more ? "அதிகம்" : "கம்மி"}.`,
   },
   hi: {
@@ -84,6 +100,11 @@ const WORDS: Record<Lang, Words> = {
     next: (day, month, amount) => `और ${day} ${MONTHS.hi[month - 1]} तक ${amount} चुकाने हैं।`,
     spent: (m, own, amount) => `${m ? `${m} में` : "इस महीने अब तक"} ${own ? `आपने ${amount} खर्च किए।` : `घर में कुल ${amount} खर्च हुए।`}`,
     budget: (left, amount) => (left < 0 ? `बजट से ${amount} ज़्यादा।` : left === 0 ? "पूरा बजट खर्च हो गया।" : `बजट में ${amount} बचे।`),
+    has: (name, left, amount) => (left < 0 ? `${name} के बजट से ${amount} ज़्यादा लग चुके हैं।` : left === 0 ? `${name} के बजट में कुछ नहीं बचा।` : `${name} के बजट में अभी ${amount} बचे हैं।`),
+    holds: (left, amount) => (left < 0 ? `पूरे बजट से ${amount} ज़्यादा लग चुके हैं।` : left === 0 ? "पर्स में कुछ नहीं बचा।" : `पर्स में अभी ${amount} हैं।`),
+    spentOn: (name, m, own, amount) => `${m ? `${m} में` : "इस महीने अब तक"} ${own ? "आपके " : ""}${name} पर ${amount} खर्च हुए।`,
+    aDay: (n, amount) => (n > 0 ? `महीने के आखिर तक, रोज़ ${amount} तक खर्च कर सकते हैं।` : "इस महीने रोज़ के खर्च के लिए कुछ नहीं बचा।"),
+    saving: (n, amount) => (n > 0 ? `इस महीने सेविंग्स के लिए ${amount} अलग रखे हैं।` : "इस महीने सेविंग्स के लिए कुछ अलग नहीं रखा है।"),
     change: (name, more, amount, before) => `${name} पर, ${before ? `${before} के मुकाबले` : "पिछले महीने इसी तारीख तक के मुकाबले"} ${amount} ${more ? "ज़्यादा" : "कम"} लगे।`,
   },
   te: {
@@ -98,6 +119,11 @@ const WORDS: Record<Lang, Words> = {
     next: (day, month, amount) => `తర్వాత, ${MONTHS.te[month - 1]} ${day}వ తేదీలోపు ${amount} కట్టాలి.`,
     spent: (m, own, amount) => `${m ? `${m} నెలలో` : "ఈ నెల ఇప్పటివరకు"} ${own ? `మీరు ${amount} ఖర్చు పెట్టారు.` : `ఇంట్లో మొత్తం ${amount} ఖర్చయ్యాయి.`}`,
     budget: (left, amount) => (left < 0 ? `బడ్జెట్ కన్నా ${amount} ఎక్కువ.` : left === 0 ? "బడ్జెట్ అంతా ఖర్చయిపోయింది." : `బడ్జెట్‌లో ${amount} మిగిలాయి.`),
+    has: (name, left, amount) => (left < 0 ? `${name} బడ్జెట్ కన్నా ${amount} ఎక్కువ అయింది.` : left === 0 ? `${name} బడ్జెట్‌లో ఏమీ మిగల్లేదు.` : `${name} బడ్జెట్‌లో ఇంకా ${amount} ఉన్నాయి.`),
+    holds: (left, amount) => (left < 0 ? `మొత్తం బడ్జెట్ కన్నా ${amount} ఎక్కువ అయింది.` : left === 0 ? "పర్స్‌లో ఏమీ మిగల్లేదు." : `పర్స్‌లో ఇంకా ${amount} ఉన్నాయి.`),
+    spentOn: (name, m, own, amount) => `${m ? `${m} నెలలో` : "ఈ నెల ఇప్పటివరకు"} ${own ? "మీ " : ""}${name} ఖర్చు ${amount}.`,
+    aDay: (n, amount) => (n > 0 ? `ఈ నెలాఖరు వరకు, రోజుకి ${amount} వరకు ఖర్చు పెట్టొచ్చు.` : "ఈ నెల రోజువారీ ఖర్చుకి ఏమీ మిగల్లేదు."),
+    saving: (n, amount) => (n > 0 ? `ఈ నెల సేవింగ్స్‌కి ${amount} పక్కన పెట్టారు.` : "ఈ నెల సేవింగ్స్‌కి ఏమీ పక్కన పెట్టలేదు."),
     change: (name, more, amount, before) => `${name} ఖర్చు, ${before ? `${before} నెల కన్నా` : "పోయిన నెల ఇదే తేదీ వరకు అయిన దానికన్నా"} ${amount} ${more ? "ఎక్కువ" : "తక్కువ"}.`,
   },
   kn: {
@@ -112,6 +138,11 @@ const WORDS: Record<Lang, Words> = {
     next: (day, month, amount) => `ಮುಂದೆ, ${MONTHS.kn[month - 1]} ${day}ನೇ ತಾರೀಖಿನೊಳಗೆ ${amount} ಕಟ್ಟಬೇಕು.`,
     spent: (m, own, amount) => `${m ? `${m} ತಿಂಗಳಲ್ಲಿ` : "ಈ ತಿಂಗಳು ಇಲ್ಲಿವರೆಗೆ"} ${own ? `ನೀವು ${amount} ಖರ್ಚು ಮಾಡಿದ್ದೀರ.` : `ಮನೇಲಿ ಒಟ್ಟು ${amount} ಖರ್ಚಾಗಿದೆ.`}`,
     budget: (left, amount) => (left < 0 ? `ಬಜೆಟ್‌ಗಿಂತ ${amount} ಜಾಸ್ತಿ.` : left === 0 ? "ಬಜೆಟ್ ಪೂರ್ತಿ ಖರ್ಚಾಗಿದೆ." : `ಬಜೆಟ್‌ನಲ್ಲಿ ${amount} ಉಳಿದಿದೆ.`),
+    has: (name, left, amount) => (left < 0 ? `${name} ಬಜೆಟ್‌ಗಿಂತ ${amount} ಜಾಸ್ತಿ ಆಗಿದೆ.` : left === 0 ? `${name} ಬಜೆಟ್‌ನಲ್ಲಿ ಏನೂ ಉಳಿದಿಲ್ಲ.` : `${name} ಬಜೆಟ್‌ನಲ್ಲಿ ಇನ್ನೂ ${amount} ಇದೆ.`),
+    holds: (left, amount) => (left < 0 ? `ಒಟ್ಟು ಬಜೆಟ್‌ಗಿಂತ ${amount} ಜಾಸ್ತಿ ಆಗಿದೆ.` : left === 0 ? "ಪರ್ಸ್‌ನಲ್ಲಿ ಏನೂ ಉಳಿದಿಲ್ಲ." : `ಪರ್ಸ್‌ನಲ್ಲಿ ಇನ್ನೂ ${amount} ಇದೆ.`),
+    spentOn: (name, m, own, amount) => `${m ? `${m} ತಿಂಗಳಲ್ಲಿ` : "ಈ ತಿಂಗಳು ಇಲ್ಲಿವರೆಗೆ"} ${own ? "ನಿಮ್ಮ " : ""}${name} ಖರ್ಚು ${amount}.`,
+    aDay: (n, amount) => (n > 0 ? `ಈ ತಿಂಗಳ ಕೊನೆವರೆಗೂ, ದಿನಕ್ಕೆ ${amount} ವರೆಗೆ ಖರ್ಚು ಮಾಡಬಹುದು.` : "ಈ ತಿಂಗಳು ದಿನದ ಖರ್ಚಿಗೆ ಏನೂ ಉಳಿದಿಲ್ಲ."),
+    saving: (n, amount) => (n > 0 ? `ಈ ತಿಂಗಳು ಸೇವಿಂಗ್ಸ್‌ಗೆ ${amount} ತೆಗೆದಿಟ್ಟಿದ್ದೀರ.` : "ಈ ತಿಂಗಳು ಸೇವಿಂಗ್ಸ್‌ಗೆ ಏನೂ ತೆಗೆದಿಟ್ಟಿಲ್ಲ."),
     change: (name, more, amount, before) => `${name} ಖರ್ಚು, ${before ? `${before} ತಿಂಗಳಿಗಿಂತ` : "ಹೋದ ತಿಂಗಳು ಇದೇ ತಾರೀಖಿನವರೆಗೆ ಆಗಿದ್ದಕ್ಕಿಂತ"} ${amount} ${more ? "ಜಾಸ್ತಿ" : "ಕಮ್ಮಿ"}.`,
   },
   ml: {
@@ -126,6 +157,11 @@ const WORDS: Record<Lang, Words> = {
     next: (day, month, amount) => `അടുത്തത്, ${MONTHS.ml[month - 1]} ${day}-ാം തീയതിക്കുള്ളിൽ ${amount} അടയ്ക്കണം.`,
     spent: (m, own, amount) => `${m ? `${m} മാസം` : "ഈ മാസം ഇതുവരെ"} ${own ? `നിങ്ങൾ ${amount} ചെലവാക്കി.` : `വീട്ടിൽ ആകെ ${amount} ചെലവായി.`}`,
     budget: (left, amount) => (left < 0 ? `ബജറ്റിനേക്കാൾ ${amount} കൂടുതൽ.` : left === 0 ? "ബജറ്റ് മുഴുവൻ ചെലവായി." : `ബജറ്റിൽ ${amount} ബാക്കിയുണ്ട്.`),
+    has: (name, left, amount) => (left < 0 ? `${name} ബജറ്റിനേക്കാൾ ${amount} കൂടുതലായി.` : left === 0 ? `${name} ബജറ്റിൽ ഒന്നും ബാക്കിയില്ല.` : `${name} ബജറ്റിൽ ഇനി ${amount} ഉണ്ട്.`),
+    holds: (left, amount) => (left < 0 ? `മൊത്തം ബജറ്റിനേക്കാൾ ${amount} കൂടുതലായി.` : left === 0 ? "പേഴ്സിൽ ഒന്നും ബാക്കിയില്ല." : `പേഴ്സിൽ ഇനി ${amount} ഉണ്ട്.`),
+    spentOn: (name, m, own, amount) => `${m ? `${m} മാസം` : "ഈ മാസം ഇതുവരെ"} ${own ? "നിങ്ങളുടെ " : ""}${name} ചെലവ് ${amount}.`,
+    aDay: (n, amount) => (n > 0 ? `ഈ മാസം തീരുന്നതുവരെ, ഒരു ദിവസം ${amount} വരെ ചെലവാക്കാം.` : "ഈ മാസം ദിവസച്ചെലവിന് ഒന്നും ബാക്കിയില്ല."),
+    saving: (n, amount) => (n > 0 ? `ഈ മാസം സേവിംഗ്സിന് ${amount} മാറ്റിവെച്ചിട്ടുണ്ട്.` : "ഈ മാസം സേവിംഗ്സിന് ഒന്നും മാറ്റിവെച്ചിട്ടില്ല."),
     change: (name, more, amount, before) => `${name} ചെലവ്, ${before ? `${before} മാസത്തേക്കാൾ` : "കഴിഞ്ഞ മാസം ഇതേ തീയതി വരെ ആയതിനേക്കാൾ"} ${amount} ${more ? "കൂടുതൽ" : "കുറവ്"}.`,
   },
   en: {
@@ -138,6 +174,11 @@ const WORDS: Record<Lang, Words> = {
     next: (day, month, amount) => `Next, pay back ${amount} by ${day} ${MONTHS.en[month - 1]}.`,
     spent: (m, own, amount) => `${m ? `In ${m},` : "So far this month,"} ${own ? "you" : "the family"} spent ${amount}.`,
     budget: (left, amount, soFar) => (left < 0 ? `That's ${amount} over the budget.` : left === 0 ? "That's the whole budget." : `The budget ${soFar ? "has" : "had"} ${amount} left.`),
+    has: (name, left, amount) => (left < 0 ? `You're ${amount} over on ${name}.` : left === 0 ? `There's nothing left for ${name}.` : `You still have ${amount} for ${name}.`),
+    holds: (left, amount) => (left < 0 ? `You're ${amount} over your whole budget.` : left === 0 ? "The wallet is empty." : `You still have ${amount} in the wallet.`),
+    spentOn: (name, m, own, amount) => `${m ? `In ${m},` : "So far this month,"} ${own ? "you" : "the family"} spent ${amount} on ${name}.`,
+    aDay: (n, amount) => (n > 0 ? `Up to ${amount} a day is safe for the rest of this month.` : "There's nothing left for everyday spending this month."),
+    saving: (n, amount) => (n > 0 ? `${amount} is set aside for savings this month.` : "Nothing is set aside for savings this month."),
     change: (name, more, amount, before) => `Spending on ${name} was ${amount} ${more ? "more" : "less"} than ${before ? `in ${before}` : "by this day last month"}.`,
   },
 };
@@ -160,6 +201,15 @@ export function sentence(say: Say, lang: Lang): string {
     if (say.change) lines.push(w.change(NAMES[lang][say.change.category], say.change.amount > 0, money(say.change.amount, lang), before));
     return lines.join(" ");
   }
+  if (say.type === "look") {
+    const name = say.category && NAMES[lang][say.category], amount = money(say.amount, lang), month = say.month && MONTHS[lang][say.month - 1];
+    if (say.ask === "today") return w.aDay(say.amount, amount);
+    if (say.ask === "saving") return w.saving(say.amount, amount);
+    if (say.ask === "left") return name ? w.has(name, say.amount, amount) : w.holds(say.amount, amount);
+    const spent = name ? w.spentOn(name, month || null, say.own, amount) : w.spent(month || null, say.own, amount);
+    if (say.left === null) return spent;
+    return `${spent} ${name ? w.has(name, say.left, money(say.left, lang)) : w.budget(say.left, money(say.left, lang), true)}`;
+  }
   const parts = say.baskets.map((b) => w.basket(NAMES[lang][b.category], b.left, money(b.left, lang)));
   const wallet = w.wallet(say.wallet, money(say.wallet, lang));
   parts.push(say.wallet > 0 && say.baskets.some((b) => b.left < 0) ? `${w.but} ${wallet}` : wallet);
@@ -174,7 +224,7 @@ export function answerFor(costs: { category: Category; amount: number; /** Paid 
   return { type: "answer", baskets: touched.length === 1 ? touched : touched.filter((b) => b.left < 0), wallet: sum([wallet, ...costs.filter((x) => !x.byCard).map((x) => -x.amount)]) };
 }
 
-export const isShort = (say: Say) => (say.type === "month" ? say.left < 0 : say.type === "report" ? (say.left ?? 0) < 0 : say.wallet < 0 || say.baskets.some((b) => b.left < 0));
+export const isShort = (say: Say) => (say.type === "month" ? say.left < 0 : say.type === "report" ? (say.left ?? 0) < 0 : say.type === "look" ? say.amount < 0 || (say.left ?? 0) < 0 : say.wallet < 0 || say.baskets.some((b) => b.left < 0));
 
 /** Speech recognition answers with codes such as "ta-IN". */
 export function langOf(code: string | null): Lang | null {
@@ -210,6 +260,14 @@ export function readSay(raw: unknown): { say: Say; lang: Lang } | null {
       report.change = { category, amount: change.amount };
     }
     return { lang: language, say: report };
+  }
+  if (say.type === "look") {
+    const { own, month, left } = say;
+    const ask = (["left", "spent", "today", "saving"] as const).find((a) => a === say.ask);
+    const category = CATEGORIES.find((c) => c === say.category) ?? null;
+    if (!ask || (say.category !== null && !category) || typeof own !== "boolean" || !amount(say.amount) || (ask !== "left" && say.amount < 0) || !(left === null || amount(left))) return null;
+    if (month !== null && (typeof month !== "number" || !MONTHS.en[month - 1])) return null;
+    return { lang: language, say: { type: "look", ask, category, month, own, amount: say.amount, left } };
   }
   if (say.type !== "answer" || !amount(say.wallet) || !Array.isArray(say.baskets) || say.baskets.length > CATEGORIES.length) return null;
   const baskets: Answer["baskets"] = [];

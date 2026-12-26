@@ -9,7 +9,6 @@ import { CATEGORIES } from "./items";
 /** A made-up family that lives only in this tab, so anyone can try the app without an account. */
 export function sampleStore(): Store {
   const date = today();
-  const ago = (days: number) => `${date.slice(0, 8)}${String(Math.max(1, Number(date.slice(8)) - days)).padStart(2, "0")}`;
   const id = () => crypto.randomUUID();
   const head: Member = { id: "sample-head", name: "Meena", role: "head" };
   const partner: Member = { id: "sample-partner", name: "Arun", role: "partner" };
@@ -18,9 +17,7 @@ export function sampleStore(): Store {
   const bills: Line[] = [["Rent", 18000], ["EMI", 6000], ["School fees", 4000]].map(([label, amount]) => ({ id: id(), label: String(label), amount: Number(amount) }));
   const card: Lender = { id: id(), kind: "card", name: "Credit card", statementDay: 15, dueDay: 5, owed: 0, emi: null, dueOn: null, finished: false };
   const account = (bank: string, name: string, opening: number): Account => ({ id: id(), bank, name, opening, openedOn: `${date.slice(0, 8)}01`, balance: opening, closed: false });
-  const accounts = [account("HDFC Bank", "Salary account", 45000), account("SBI", "House savings", 80000)];
-  const bought = (label: string, amount: number, category: Purchase["category"], feeling: Purchase["feeling"], days: number, by = head, billId: string | null = null, lenderId: string | null = null): Purchase =>
-    ({ id: id(), userId: by.id, label, amount, category, feeling, date: ago(days), billId, lenderId, nextStatement: false, accountId: lenderId ? null : accounts[0].id });
+  const accounts = [account("HDFC Bank", "Salary account", 60000), account("SBI", "House savings", 80000)];
   const ahead = (days: number) => new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10);
   const renews = (name: string, amount: number, every: Sub["every"], days: number, usedBy: string | null = null, onCard = true): Sub =>
     ({ id: id(), name, amount, every, firstOn: ahead(days), settledOn: null, checkedOn: null, stopping: false, usedBy, category: "fun", lenderId: onCard ? card.id : null, accountId: onCard ? null : accounts[0].id });
@@ -37,14 +34,7 @@ export function sampleStore(): Store {
     limits: zero(), spent: zero(), bills, invites: [],
     cash: noCash(), lenders: [card], topUps: [], repayments: [], cardBuys: [], accounts, moves: [],
     subs: [renews("Netflix", 649, "month", 2, "Everyone"), renews("Music app", 119, "month", 11, "Divya"), renews("Kids' learning app", 499, "month", 17, "Kavin", false), renews("Amazon Prime", 1499, "year", 74)],
-    purchases: [
-      bought("Auto", 120, "transport", "calm", 0, member),
-      bought("Swiggy", 450, "food", "tired", 1, partner),
-      bought("Vegetables", 850, "groceries", "calm", 2),
-      bought("Movie", 600, "fun", "happy", 4, member),
-      bought("Petrol", 1500, "transport", null, 6, partner, null, card.id),
-      bought("Rent", 18000, "bills_other", null, 20, head, bills[0].id),
-    ],
+    purchases: [],
     requests: [
       { id: id(), userId: member.id, forName: null, label: "New shoes", said: "Enakku pudhu shoe venum, 2,000 rupees", amount: 2000, category: "shopping", status: "waiting" },
       { id: id(), userId: partner.id, forName: "Kavin", label: "School trip", said: null, amount: 3000, category: "bills_other", status: "waiting" },
@@ -58,6 +48,15 @@ export function sampleStore(): Store {
   }));
   const last = monthBefore(date);
   const fixed: Old[] = [["Rent", 18000, "bills_other", null, 1], ["EMI", 6000, "bills_other", null, 5], ["School fees", 4000, "bills_other", null, 10]];
+  // This month is filled in up to today, so the family looks lived in on any date.
+  data.purchases = month(date, [...fixed,
+    ["Bus pass", 370, "transport", null, 2, member], ["Vegetables", 850, "groceries", null, 3], ["Swiggy", 450, "food", "stressed", 4], ["Petrol", 1500, "transport", null, 5, partner, true],
+    ["Office lunches", 900, "food", null, 6, partner], ["Monthly groceries", 2950, "groceries", null, 7], ["Notebooks", 200, "shopping", "calm", 8, member], ["Auto", 160, "transport", "stressed", 9],
+    ["Biryani", 480, "food", "stressed", 11], ["Canteen", 240, "food", "bored", 12, member], ["Vegetables", 780, "groceries", null, 13], ["Family dinner", 1250, "food", "happy", 14, partner],
+    ["Rice and oil", 1100, "groceries", null, 16], ["Pizza", 420, "food", "tired", 18], ["Vegetables", 820, "groceries", null, 20], ["Movie", 600, "fun", "happy", 21, member],
+    ["Office lunches", 700, "food", null, 23, partner], ["Swiggy", 380, "food", "tired", 24], ["Auto", 120, "transport", "calm", 25, member], ["Vegetables", 640, "groceries", null, 27],
+    ["Milk and curd", 260, "groceries", null, 28], ["Auto", 140, "transport", null, 29], ["Dosa", 210, "food", "happy", 30],
+  ]).filter((p) => p.date <= date);
   let past: Purchase[] = [
     ...month(last, [...fixed,
       ["Swiggy", 620, "food", "stressed", 4], ["Biryani", 480, "food", "stressed", 11], ["Pizza", 540, "food", "stressed", 18], ["Bakery", 160, "food", "stressed", 25],

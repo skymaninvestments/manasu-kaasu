@@ -8,6 +8,7 @@
     "build": "next build",
     "typecheck": "tsc --noEmit && tsc --noEmit -p worker",
     "test": "vitest run",
+    "eval:look": "node scripts/eval-look.mjs",
     "eval": "node scripts/eval.mjs"
   },
   "dependencies": {

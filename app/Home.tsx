@@ -1,8 +1,9 @@
 import { IconCalendarDollar, IconMessageQuestion } from "@tabler/icons-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CATEGORIES, CATEGORY_NAMES, type Category } from "@/lib/items";
 import { dayMonth, fullness, rupees, sum, zero } from "@/lib/money";
 import { saveRows } from "@/lib/save";
+import { savingNow } from "@/lib/look";
 import { duesOf, purseOf } from "@/lib/snap";
 import { nudgesOf } from "@/lib/subs";
 import type { Purchase, Snapshot } from "@/lib/store";
@@ -10,14 +11,19 @@ import { BasketIcon, MoodIcon } from "./icons";
 import type { Act } from "./page";
 import { Purse } from "./Purse";
 import { Speak } from "./Speak";
+import { StoreContext } from "./StoreContext";
 import { NudgeCard } from "./Subs";
 import { calm, useGlide } from "./useGlide";
+
+const EXAMPLES = ["How much is left for food?", "2,500 ரூபாக்கு ஷூ வாங்கலாமா?", "Auto 120, coffee 40"] as const;
 
 export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
   const month = purseOf(snap);
   const waiting = snap.requests.filter((r) => r.status === "waiting").length;
   const due = duesOf(snap).find((d) => d.left > 0); // Earliest first, so one that was missed comes before the next.
   const head = snap.me.role === "head";
+  const saving = savingNow(snap); // A Member is never told the goal, so for them it is 0.
+  const learning = useContext(StoreContext)?.sample || snap.purchases.length === 0;
   const nudge = nudgesOf(snap.subs, snap.date)[0];
   const asked = nudge && `${nudge.sub.id}${nudge.kind}${nudge.on}`;
   const [open, setOpen] = useState(""); // Which question is open. A small button until then, so the mic stays on screen.
@@ -40,7 +46,7 @@ export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
         </a>
         <a className="round" href="#plan" aria-label="Monthly plan"><IconCalendarDollar size={24} stroke={1.75} aria-hidden /></a>
       </header>
-      <Purse month={month} budget={sum(Object.values(snap.limits))} clasp={clasp} canPlan={head} />
+      <Purse month={month} budget={sum(Object.values(snap.limits))} clasp={clasp} canPlan={head} saving={saving} />
       {(month.left < 0 || due || nudge) && (
         <div className="next">
           {month.left < 0 && (head ? <a className="status unplanned" href="#money/wallet">Where will this money come from?</a> : <span className="note">Ask {heads} before you spend more</span>)}
@@ -59,7 +65,8 @@ export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
       <Speak
         snap={snap}
         left={month.left}
-        hint="Tap and say what you spent"
+        hint="Say what you spent, or ask what’s left"
+        examples={learning ? EXAMPLES : undefined}
         onSave={(rows, said) => {
           let bought: Purchase[] = [];
           return act(async (s) => { bought = await saveRows(s, rows, snap, said); }, () => {

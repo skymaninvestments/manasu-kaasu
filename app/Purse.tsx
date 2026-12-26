@@ -5,9 +5,9 @@ import { calm, useGlide } from "./useGlide";
 const WORDS = { on_track: "On track", too_fast: "Spending too fast", unplanned: "No plan yet" };
 const SHAPE = "M58 50 C20 70 8 122 26 150 Q36 168 62 168 H168 Q194 168 204 150 C222 122 210 70 172 50";
 
-type Props = { month: Omit<Month, "basketLeft">; budget: number; canPlan: boolean; clasp: RefObject<SVGGElement | null>; /** The picture on the welcome page, which leads nowhere. */ still?: boolean };
+type Props = { month: Omit<Month, "basketLeft">; budget: number; canPlan: boolean; clasp: RefObject<SVGGElement | null>; /** What is still set aside this month, out of the goal. */ saving?: { goal: number; kept: number }; /** The picture on the welcome page, which leads nowhere. */ still?: boolean };
 
-export function Purse({ month, budget, canPlan, clasp, still }: Props) {
+export function Purse({ month, budget, canPlan, clasp, saving, still }: Props) {
   const { left, status, safePerDay } = month;
   const over = status === "overspent";
   const shown = useGlide(left);
@@ -46,6 +46,7 @@ export function Purse({ month, budget, canPlan, clasp, still }: Props) {
         ? <a className="status unplanned" href="#plan">Plan your month</a>
         : <p className={`status ${status}`} role="status">{over ? `Overspent by ${rupees(-left)}` : WORDS[status as keyof typeof WORDS]}</p>}
       {!still && <> <a className="status month-link" href="#report">Your month</a></>}
+      {saving && saving.goal > 0 && <> <a className="status saving" href="#plan">Saving {rupees(saving.kept)}{saving.kept < saving.goal && ` of ${rupees(saving.goal)}`}</a></>}
     </section>
   );
 }

@@ -45,10 +45,10 @@ export function FloatingMic({ snap, act, named, problem }: { snap: Snapshot; act
       {open && (
         <dialog className="sheet" tabIndex={-1} ref={openSheet} aria-labelledby="sheet-title" onClose={close}>
           <div className="bar">
-            <h2 id="sheet-title">What did you spend?</h2>
+            <h2 id="sheet-title">Say it or ask it</h2>
             <button type="button" className="round" aria-label="Close" onClick={close}><IconX size={20} stroke={1.75} aria-hidden /></button>
           </div>
-          <p className="note example">“Auto 120, coffee 40”, or “Can I buy shoes for 2,000?”</p>
+          <p className="note example">“Auto 120, coffee 40”, or “How much is left for food?”</p>
           <Speak snap={snap} left={left} hint="Tap and speak" startNow
             onSave={async (rows, said) => {
               setFailed(false);

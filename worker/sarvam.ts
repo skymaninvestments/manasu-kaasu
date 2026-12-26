@@ -3,7 +3,8 @@ import { kannadaAmounts } from "../lib/kannada";
 import { readPlain } from "../lib/plain";
 import type { Lang } from "../lib/say";
 import { readHeardSubs } from "../lib/subs";
-import { hintsFor, SUBSCRIPTION_PROMPT, SYSTEM_PROMPT } from "./prompt";
+import { type Asked, readQuestion, soundsLikeAsking } from "../lib/look";
+import { hintsFor, QUESTION_PROMPT, SUBSCRIPTION_PROMPT, SYSTEM_PROMPT } from "./prompt";
 
 const BASE = "https://api.sarvam.ai";
 
@@ -117,10 +118,15 @@ function json(text: string): unknown {
 export const parseReply = (text: string, sentence?: string): { items: Item[]; feeling: Feeling | null } => readItems(json(text), sentence);
 
 /** Sarvam reads every sentence. If it can't answer and the sentence is simple, our own reader does, so nobody waits. */
-export async function understand(key: string, sentence: string): Promise<{ items: Item[]; feeling: Feeling | null }> {
+export async function understand(key: string, sentence: string): Promise<{ items: Item[]; feeling: Feeling | null; question?: Asked }> {
   const plain = readPlain(sentence);
   try {
-    return await ask(key, SYSTEM_PROMPT + hintsFor(sentence), sentence, (text) => parseReply(text, sentence), plain !== null);
+    const read = await ask(key, SYSTEM_PROMPT + hintsFor(sentence), sentence, (text) => parseReply(text, sentence), plain !== null);
+    if (read.items.some((i) => i.amount !== null)) return read;
+    // No amount in it, so it may be a question about their own money. If this step fails, the first reading still stands.
+    const question = await ask(key, QUESTION_PROMPT, sentence, (text) => readQuestion(json(text))).catch(() => null);
+    if (!soundsLikeAsking(sentence) && (question === "other" ? read.items.length : read.items.some((i) => i.kind === "purchase"))) return read;
+    return question ? { items: [], feeling: null, question } : read;
   } catch (e) {
     if (!plain) throw e;
     console.error("sarvam", "used the backup reader");
