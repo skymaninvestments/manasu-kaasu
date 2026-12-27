@@ -5,6 +5,8 @@ import { sendAudio, sendBill, sendList, sendText } from "@/lib/api";
 import { type Bill, billDate, fitText, mayBeUnpaid } from "@/lib/bill";
 import { CATEGORY_NAMES, ownFeelings, type Heard, type Item, type Kind } from "@/lib/items";
 import { canKeep } from "@/lib/kept";
+import { openAccounts } from "@/lib/accounts";
+import { cardDues } from "@/lib/cardbill";
 import { lookUp, typedLang } from "@/lib/look";
 import { dayMonth, monthStart, rupees, sum } from "@/lib/money";
 import { smallPhoto } from "@/lib/photo";
@@ -118,6 +120,11 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
   async function answer(q: NonNullable<Heard["question"]>): Promise<Look | string> {
     if (q === "other") return `I can't answer that one yet. Ask what's left, what was spent this month or last month, or how much a day is safe.`;
     if (q.ask === "saving" && snap.me.role === "member") return `Only the head and partner can see savings.`;
+    if (q.ask === "card") {
+      if (snap.me.role === "member") return "Only the head and partner can see the card bills.";
+      if (!cardDues(snap).length) return "There is no card bill to pay in the app. Add your card under Repayments.";
+      if (!openAccounts(snap.accounts).length) return "Add your bank account first, so I know what is free for the card bill.";
+    }
     if (!q.lastMonth) return lookUp(q, snap);
     if (!store) throw new Error("Something went wrong. Please try again.");
     const month = await store.report(monthBefore(monthStart(snap.date)));
@@ -219,7 +226,8 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
         {said && rows.length === 0 && !busy && !look && <p>No amounts in that. Try again, with the amount.</p>}
         {typeof look === "string" && <p>{look}</p>}
       </div>
-      {look && <div ref={lookBox}>{typeof look !== "string" && <Listen say={look} auto={aloud} />}</div>}
+      {look && <div ref={lookBox}>{typeof look !== "string" && <Listen say={look} auto={aloud} />}
+        {typeof look !== "string" && look.ask === "card" && <p className="note"><a href={`#repay/${cardDues(snap)[0]?.lender.id ?? ""}`}>See full, part and minimum</a></p>}</div>}
       {rows.length > 0 && (
         <>
           <ul className="cards">

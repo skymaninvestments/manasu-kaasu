@@ -59,7 +59,8 @@ question:
 - spent: how much was spent ("how much did we spend", "evlo selavu", "kitna kharch hua").
 - today: how much they can spend, today or each day, with no thing named ("how much can we spend today", "oru naalaikku evlo selavu pannalam", "aaj kitna kharch kar sakte hain").
 - saving: only how much is being saved or set aside this month. Asking for advice or how to save is other.
-- other: any other question about their money, such as what was bought, who spent the most, how to save more, debts, bills or a bank balance.
+- card: whether they can pay their credit card bill, or how much of it to pay: in full, in part or only the minimum due ("can I pay my credit card bill fully", "credit card bill full-a katta mudiyuma", "minimum due mattum kattanuma", "credit card ka pura bill bhar sakte hain kya").
+- other: any other question about their money, such as what was bought, who spent the most, how to save more, debts, other bills, when a card bill is due, or a bank balance.
 - none: everything else. Asking whether to buy a thing, or whether they can afford a thing, is none. Needing or wanting a thing is none. Saying that something was bought or paid is none, even with no amount ("Paid the electricity bill", "petrol potten"). Greetings are none.
 
 basket: food (eating out, snacks, sapadu, khana), groceries (vegetables, milk, rice, maligai, ration), transport (auto, bus, petrol), shopping (clothes, gadgets), fun (movies, outings), bills_other (rent, electricity, school, medicine), or all when no kind of spending is named. If one shop or one item is named, such as Swiggy or coffee, use "other".

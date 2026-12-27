@@ -270,3 +270,8 @@ button.status.due { min-height: 0; line-height: inherit; font-weight: inherit; p
 .pay-row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
 label.pay-row { font-size: 1rem; color: var(--ink); min-height: 2.75rem; }
 label.pay-row.off > :not(input) { opacity: 0.62; }
+.choices { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.choices li { display: grid; gap: 0.15rem; padding: 0.7rem 0.9rem; border-radius: 1rem; background: #eef3f7; }
+.choices li.fits { background: #d9f2df; }
+.choices .quiet { justify-self: start; padding-left: 0; }
+.choices .tag { margin-left: 0.5rem; padding: 0.1rem 0.6rem; border-radius: 1rem; background: #fff; color: #05421a; font-size: 0.85rem; }

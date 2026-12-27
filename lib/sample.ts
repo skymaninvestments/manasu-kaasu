@@ -41,6 +41,7 @@ export function sampleStore(): Store {
     cash: noCash(), lenders: [card], topUps: [], repayments: [], cardBuys: [], accounts, moves: [],
     subs: [renews("Netflix", 649, "month", 2, "Everyone"), renews("Music app", 119, "month", 11, "Divya"), renews("Kids' learning app", 499, "month", 17, "Kavin", false), renews("Amazon Prime", 1499, "year", 74)],
     skips: [], kept: 0, toPay: [], aside: zero(), big: [insurance],
+    holdings: [{ id: id(), kind: "deposit", name: "Fixed deposit", amount: 50000, asOf: date }, { id: id(), kind: "gold", name: "Gold coins", amount: 30000, asOf: date }],
     purchases: [],
     requests: [
       { id: id(), userId: member.id, forName: null, label: "New shoes", said: "Enakku pudhu shoe venum, 2,000 rupees", amount: 2000, category: "shopping", status: "waiting" },
@@ -125,7 +126,7 @@ export function sampleStore(): Store {
       if (data.me.role !== "member") return seen;
       // What the database would hide from a Member.
       const own = (x: { userId: string }) => x.userId === viewer;
-      return { ...seen, income: [], savingsGoal: 0, bills: [], purchases: seen.purchases.filter(own), requests: seen.requests.filter(own), lenders: [], topUps: [], repayments: [], cardBuys: [], accounts: [], moves: [], subs: [], big: [] };
+      return { ...seen, income: [], savingsGoal: 0, bills: [], purchases: seen.purchases.filter(own), requests: seen.requests.filter(own), lenders: [], topUps: [], repayments: [], cardBuys: [], accounts: [], moves: [], subs: [], big: [], holdings: [] };
     },
     async report(start) {
       const role = data.members.find((m) => m.id === viewer)!.role;
@@ -225,6 +226,9 @@ export function sampleStore(): Store {
     async addBig(b) { if (!data.big.some((x) => x.id === b.id)) data.big = [...data.big, { ...b, paidOn: null }].sort((a, c) => a.dueOn.localeCompare(c.dueOn)); },
     async editBig(key, next) { edit<Big>(data.big, key, next); data.big.sort((a, c) => a.dueOn.localeCompare(c.dueOn)); },
     async removeBig(key) { drop(data.big, key); },
+    async addHolding(h) { if (!data.holdings.some((x) => x.id === h.id)) data.holdings.push({ ...h, asOf: date }); },
+    async editHolding(key, next) { edit(data.holdings, key, { ...next, asOf: date }); },
+    async removeHolding(key) { drop(data.holdings, key); },
     async settleSub(key, due, purchaseId) {
       const s = data.subs.find((x) => x.id === key);
       if (!s) throw new Friendly("That has already been removed.");

@@ -1,6 +1,7 @@
 // Questions about the family's own money, such as "How much is left for food?".
 // Sarvam says which question it is. The numbers come from here, never from the AI.
 import { goalLeft } from "./borrow";
+import { cardDues, fitsNow } from "./cardbill";
 import { CATEGORIES, type Category } from "./items";
 import { monthStart, sum } from "./money";
 import { monthBefore } from "./report";
@@ -8,7 +9,7 @@ import type { Lang, Look } from "./say";
 import { leftInPlan, purseOf } from "./snap";
 import type { Purchase, Snapshot } from "./store";
 
-export const ASKS = ["left", "spent", "today", "saving"] as const;
+export const ASKS = ["left", "spent", "today", "saving", "card"] as const;
 export type Question = { ask: (typeof ASKS)[number]; /** null means all the baskets together. */ category: Category | null; lastMonth: boolean; /** "How much did I spend", not the family. */ mine: boolean };
 /** "other" is a question about money that the app has no answer for. */
 export type Asked = Question | "other";
@@ -21,6 +22,7 @@ export function readQuestion(raw: unknown): Asked | null {
   if (question === "other") return "other";
   const ask = ASKS.find((a) => a === question);
   if (!ask) throw new Error("The reply was not a question");
+  if (ask === "card") return who === "other" ? "other" : { ask, category: null, lastMonth: false, mine: false };
   const category = CATEGORIES.find((c) => c === basket) ?? null;
   if (who === "other" || (ask !== "today" && when === "other") || ((ask === "left" || ask === "spent") && !category && basket !== "all")) return "other"; // Never answer a different question from the one that was asked.
   const lastMonth = when === "last_month";
@@ -28,7 +30,7 @@ export function readQuestion(raw: unknown): Asked | null {
   return { ask, category: ask === "left" || ask === "spent" ? category : null, lastMonth, mine: ask === "spent" && who === "me" };
 }
 
-const ASKING = /\?|\b(?:how|what|which|who|when|where|why|ev+a?lavu|ev+a?lo|enna|yaar|kitn[aei]|kya|kaun|kab|entha|eshtu|ethra|evaru)\b|எவ்வள|எத்தன|என்ன|யார்|எப்ப|कितन|क्या|कौन|कब|कैसे|ఎంత|ఏమి|ఏం|ఎవరు|ಎಷ್ಟು|ಏನು|ಯಾರು|എത്ര|എന്ത|ആര്/i;
+const ASKING = /\?|\bcan (?:i|we)\b|mudiyum|முடியும|sakt[aei]|सकत|\b(?:how|what|which|who|when|where|why|ev+a?lavu|ev+a?lo|enna|yaar|kitn[aei]|kya|kaun|kab|entha|eshtu|ethra|evaru)\b|எவ்வள|எத்தன|என்ன|யார்|எப்ப|कितन|क्या|कौन|कब|कैसे|ఎంత|ఏమి|ఏం|ఎవరు|ಎಷ್ಟು|ಏನು|ಯಾರು|എത്ര|എന്ത|ആര്/i;
 /** "School fees kattiten" says something was paid. Only a sentence that sounds like a question may be answered as one. */
 export const soundsLikeAsking = (sentence: string) => ASKING.test(sentence);
 
@@ -44,6 +46,10 @@ export function lookUp(q: Question, snap: Snapshot, earlier: Purchase[] = []): L
   const look = (rest: Partial<Look>): Look => ({ type: "look", ask: q.ask, category: q.category, month: null, own: false, amount: 0, left: null, ...rest });
   const purse = purseOf(snap);
   const c = q.category;
+  if (q.ask === "card") { // The next bill. What fits now, and what would stay unpaid.
+    const due = cardDues(snap)[0], fits = due ? fitsNow(due, snap) : 0;
+    return look({ amount: fits, left: due ? sum([due.left, -fits]) : 0 });
+  }
   if (q.ask === "saving") return look({ amount: savingNow(snap).kept });
   if (q.ask === "today") return look({ amount: purse.safePerDay });
   if (q.ask === "left") return look({ amount: c ? purse.basketLeft[c] : purse.left });

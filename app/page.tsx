@@ -178,7 +178,7 @@ export default function App() {
         : screen === "topay" ? <ToPayList key={snap.me.id} snap={snap} act={act} />
         : screen === "money" && snap.me.role === "head" ? <Money key={detail} snap={snap} act={act} forPurse={detail === "wallet"} />
         : screen === "accounts" && snap.me.role !== "member" ? <Accounts snap={snap} act={act} />
-        : screen === "repay" && snap.me.role !== "member" ? <Repay snap={snap} act={act} />
+        : screen === "repay" && snap.me.role !== "member" ? <Repay key={detail} snap={snap} act={act} asked={detail} />
         : screen === "subscriptions" && snap.me.role !== "member" ? <Subs snap={snap} act={act} />
         : screen === "ahead" && snap.me.role !== "member" ? <Ahead snap={snap} act={act} />
         : screen === "family" ? <Family snap={snap} act={act} sample={sample !== null} onGone={leave} />

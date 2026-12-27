@@ -7,6 +7,7 @@ import { dayMonth, readAmount, rupees, sum } from "@/lib/money";
 import type { Snapshot } from "@/lib/store";
 import type { Act } from "./page";
 import { intoView } from "./PaidWith";
+import { Holdings } from "./Holdings";
 import { useGlide } from "./useGlide";
 
 /** What is in each bank account. The wallet is the month's budget; this is where the money sits. */
@@ -33,6 +34,7 @@ export function Accounts({ snap, act }: { snap: Snapshot; act: Act }) {
       {adding ? <AddAccount act={act} onDone={() => setAdding(false)} />
         : <button type="button" className="soft" onClick={() => setAdding(true)}><IconPlus size={18} stroke={1.75} aria-hidden /> Add a bank account</button>}
       {open.length > 0 && <p className="note">The app isn&apos;t connected to your bank. If a balance looks wrong, correct it here.</p>}
+      <Holdings snap={snap} act={act} />
       {closed.length > 0 && (
         <section className="card stack">
           <h2>Closed</h2>

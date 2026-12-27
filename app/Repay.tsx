@@ -1,19 +1,22 @@
 import { IconArrowLeft, IconPlus } from "@tabler/icons-react";
 import { useState } from "react";
-import { blankLender, type Due, fromPurse, type Lender, LENDER_KINDS, type LenderDraft, type LenderKind, owedInAll, owedTo, readLender, sameMonth } from "@/lib/borrow";
+import { blankLender, type Due, type Lender, LENDER_KINDS, type LenderDraft, type LenderKind, owedInAll, owedTo, readLender, sameMonth } from "@/lib/borrow";
 import { mainAccount, openAccounts, type Paid } from "@/lib/accounts";
+import { walletShare } from "@/lib/cardbill";
 import { dayMonth, readAmount, rupees } from "@/lib/money";
 import { duesOf } from "@/lib/snap";
 import type { Snapshot } from "@/lib/store";
+import { CardCheck } from "./CardCheck";
 import { LENDER_ICONS, LENDER_NAMES, LenderFields, ordinal } from "./Lender";
 import type { Act } from "./page";
 import { intoView, PaidWith } from "./PaidWith";
 import { useGlide } from "./useGlide";
 
 /** What to pay back, and when. The head marks it as paid; the partner can see it. */
-export function Repay({ snap, act }: { snap: Snapshot; act: Act }) {
+export function Repay({ snap, act, asked = "" }: { snap: Snapshot; act: Act; /** The card whose bill to open, from a question asked aloud. */ asked?: string }) {
   const head = snap.me.role === "head";
   const dues = duesOf(snap).filter((d) => d.left > 0);
+  const first = dues.find((d) => d.lender.id === asked);
   const paid = snap.repayments.filter((r) => sameMonth(r.paidOn, snap.date));
   const owed = owedInAll(snap);
   const shown = useGlide(owed);
@@ -32,7 +35,7 @@ export function Repay({ snap, act }: { snap: Snapshot; act: Act }) {
       {dues.length > 0 && (
         <section className="stack">
           <h2>What to pay, and when</h2>
-          <ul className="cards">{dues.map((d) => <DueCard key={d.lender.id + d.dueOn} due={d} snap={snap} act={act} />)}</ul>
+          <ul className="cards">{dues.map((d) => <DueCard key={d.lender.id + d.dueOn} due={d} snap={snap} act={act} checking={d === first} />)}</ul>
         </section>
       )}
       {paid.length > 0 && (
@@ -63,8 +66,9 @@ const Chip = ({ kind }: { kind: LenderKind }) => {
   return <span className={`chip square s-${kind}`}><Icon size={20} stroke={1.75} aria-hidden /></span>;
 };
 
-function DueCard({ due: d, snap, act }: { due: Due; snap: Snapshot; act: Act }) {
+function DueCard({ due: d, snap, act, checking }: { due: Due; snap: Snapshot; act: Act; checking: boolean }) {
   const [open, setOpen] = useState(false);
+  const [check, setCheck] = useState(checking);
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState("");
   const [note, setNote] = useState("");
@@ -73,7 +77,8 @@ function DueCard({ due: d, snap, act }: { due: Due; snap: Snapshot; act: Act }) 
   const accounts = openAccounts(snap.accounts);
   const late = d.dueOn < snap.date;
   const amount = readAmount(text);
-  const purse = amount ? fromPurse(d, Math.min(amount, d.left), snap.date) : 0;
+  const purse = amount ? walletShare(d, Math.min(amount, d.left), paid.accountId, snap) : 0;
+  const pay = (n: number) => { setText(String(n)); setNote(""); setCheck(false); setOpen(true); };
   async function save() {
     if (!amount) return setNote("Enter an amount above zero.");
     if (amount > d.left) return setNote(`Only ${rupees(d.left)} is left to pay here.`);
@@ -86,8 +91,10 @@ function DueCard({ due: d, snap, act }: { due: Due; snap: Snapshot; act: Act }) 
       <div className="line">
         <span className="name"><Chip kind={d.lender.kind} /><span>{d.lender.name}<span className="note block">{late ? `Was due ${dayMonth(d.dueOn)}, not marked as paid` : `Pay by ${dayMonth(d.dueOn)}`}{d.paid > 0 && ` · ${rupees(d.paid)} paid`}</span></span></span>
         <strong>{rupees(d.left)}</strong>
-        {snap.me.role === "head" && !open && <button type="button" className="quiet" aria-label={`Mark ${d.lender.name}, ${dayMonth(d.dueOn)}, as paid`} onClick={() => { setText(String(d.left)); setNote(""); setOpen(true); }}>Mark as paid</button>}
+        {snap.me.role === "head" && !open && <button type="button" className="quiet" aria-label={`Mark ${d.lender.name}, ${dayMonth(d.dueOn)}, as paid`} onClick={() => pay(d.left)}>Mark as paid</button>}
       </div>
+      {d.lender.kind === "card" && !open && <button type="button" className="soft" aria-expanded={check} onClick={() => setCheck(!check)}>{check ? "Close" : "Pay full, part or minimum?"}</button>}
+      {check && !open && <CardCheck due={d} snap={snap} onPaid={snap.me.role === "head" ? pay : undefined} />}
       {open && (
         <>
           <label>How much did you pay? (₹)<input inputMode="decimal" value={text} onChange={(e) => { setText(e.target.value); setNote(""); }} /></label>

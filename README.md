@@ -12,6 +12,10 @@ Most money apps tell you what you spent after it is gone. Ask My Wallet answers 
 
 Built for the Sarvam Year-End Hackathon 2026, Save More Money track. `manasu-kaasu` is the project's internal name.
 
+## New on 27 December
+
+- **Pay the card bill in full, in part, or only the minimum?** Someone who tried the app asked for this on X. Ask aloud, or tap the bill under Repayments. The wallet compares the bill with what is in the bank after this month's needs, shows the interest on whatever stays unpaid, and says whether savings such as a fixed deposit could cover the rest. The app does the sums, and it never tells anyone to sell an investment.
+
 ## New on 26 December
 
 - **Small UPI payments, all at once.** Choose a screenshot of your payment history. Document AI reads each payment, you say which account it came from, and each one goes into its basket. Money received goes into the account you pick.
@@ -85,8 +89,8 @@ flowchart LR
 - **Questions about money:** 36 of 36 typed questions and look-alikes in six languages are sorted correctly (`npm run eval:look`).
 - **Bills:** eight made-up bills, in English, Tamil, Hindi, Telugu, Kannada and Malayalam and one of them a dim, tilted photo, all gave the right amount and basket, most in about four seconds. One Telugu shop name came back with one vowel different. Crumpled and handwritten bills have not been tested.
 - **UPI history:** two made-up lists with 18 payments were read fully right: name, amount, date, basket, and paid, received or failed. It usually takes 4 to 20 seconds, and once took over 25. Three real screenshots, from PhonePe, Paytm and Google Pay and two of them in dark mode, were also read right: all 18 payments shown in full. A payment cut off at the edge of the picture can be misread, so one without a date starts without a tick.
-- **Money rules:** 265 automated tests cover the sums, dates, repayments, reports and wording.
-- **Privacy rules:** `supabase/tests` holds 253 database checks on who can see and change what.
+- **Money rules:** 275 automated tests cover the sums, dates, repayments, reports and wording.
+- **Privacy rules:** `supabase/tests` holds 266 database checks on who can see and change what.
 
 ## Run it on your computer
 

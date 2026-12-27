@@ -34,5 +34,12 @@
   ["Petrol potten", "none"],
   ["ಔಷಧಿ ತಗೊಂಡೆ", "none"],
   ["दूध खरीदा", "none"],
-  ["School fees kattiten", "none"]
+  ["School fees kattiten", "none"],
+  ["Can I pay my credit card bill fully?", "card"],
+  ["Should I pay only the minimum due on my card this month?", "card"],
+  ["Credit card bill full-a katta mudiyuma?", "card"],
+  ["கிரெடிட் கார்டு பில் முழுசா கட்டலாமா?", "card"],
+  ["क्या मैं क्रेडिट कार्ड का पूरा बिल भर सकता हूँ?", "card"],
+  ["Can we pay the electricity bill?", "other"],
+  ["When is my credit card bill due?", "other"]
 ]

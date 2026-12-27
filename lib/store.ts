@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Account, Move, NewMove } from "./accounts";
 import type { CardBuy, Lender, Repayment, TopUp } from "./borrow";
 import type { Category, Feeling } from "./items";
+import type { Holding, HoldingEdit } from "./holdings";
 import type { Skip } from "./kept";
 import { monthBefore, type MonthData } from "./report";
 import type { NewSub, Sub } from "./subs";
@@ -65,6 +66,8 @@ export type Snapshot = {
   aside: Amounts;
   /** Waiting, or paid this month. Head and partner only. */
   big: Big[];
+  /** Savings outside the bank accounts. Head and partner only. */
+  holdings: Holding[];
 };
 export type NewAccount = Pick<Account, "id" | "bank" | "name" | "opening">;
 export type NewLender = Omit<Lender, "finished">;
@@ -105,6 +108,10 @@ export interface Store {
   addBig(cost: Omit<Big, "paidOn">): Promise<void>;
   editBig(id: string, edit: Partial<Omit<Big, "id">>): Promise<void>;
   removeBig(id: string): Promise<void>;
+  addHolding(holding: HoldingEdit & { id: string }): Promise<void>;
+  /** Also counts as checked today. */
+  editHolding(id: string, edit: HoldingEdit): Promise<void>;
+  removeHolding(id: string): Promise<void>;
   setBudget(category: Category, amount: number): Promise<void>;
   setSavingsGoal(amount: number): Promise<void>;
   addIncome(userId: string, label: string, amount: number): Promise<void>;
@@ -215,7 +222,7 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
       const mine = members.find((m) => m.user_id === userId);
       if (!mine) return null;
       family = mine.family_id;
-      const [families, plans, income, budgets, bills, purchases, totals, requests, extra, invites, cash, lenders, topUps, repayments, cardBuys, accounts, balances, moves, subs, skips, kept, toPay, asideRows, big] = await Promise.all([
+      const [families, plans, income, budgets, bills, purchases, totals, requests, extra, invites, cash, lenders, topUps, repayments, cardBuys, accounts, balances, moves, subs, skips, kept, toPay, asideRows, big, holdings] = await Promise.all([
         read(db.from("families").select("id, name")),
         read(db.from("plans").select("savings_goal")),
         read(db.from("income").select("id, user_id, label, amount").order("created_at")),
@@ -243,6 +250,7 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
         read(db.from("to_pay").select("id, label, amount, category, due_on").order("due_on").order("created_at")),
         read(db.rpc("month_to_pay", { month_start: monthStart(date) }) as PromiseLike<Reply<{ category: Category; total: number }[]>>),
         read(db.from("big_costs").select("id, label, amount, had, start_on, due_on, paid_on").or(`paid_on.is.null,paid_on.gte.${monthStart(date)}`).order("due_on").order("created_at")),
+        read(db.from("savings").select("id, kind, name, amount, as_of").order("created_at")),
       ]);
       const people: Member[] = members.map((m) => ({ id: m.user_id, name: m.display_name, role: m.role }));
       const spent = zero();
@@ -280,6 +288,7 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
         toPay: toPay.filter((b) => !purchases.some((p) => p.id === b.id)).map((b) => ({ id: b.id, label: b.label, amount: Number(b.amount), category: b.category, dueOn: b.due_on })),
         aside,
         big: big.map((b) => ({ id: b.id, label: b.label, amount: Number(b.amount), had: Number(b.had), startOn: b.start_on, dueOn: b.due_on, paidOn: b.paid_on })),
+        holdings: holdings.map((h) => ({ id: h.id, kind: h.kind, name: h.name, amount: Number(h.amount), asOf: h.as_of })),
       };
     },
     async report(month) {
@@ -397,6 +406,12 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
     },
     editBig: (id, b) => change(db.from("big_costs").update({ label: b.label, amount: b.amount, had: b.had, start_on: b.startOn, due_on: b.dueOn, paid_on: b.paidOn }).eq("id", id).select("id")),
     removeBig: (id) => change(db.from("big_costs").delete().eq("id", id).select("id")),
+    async addHolding(h) {
+      const { error } = await db.from("savings").insert({ id: h.id, family_id: family, kind: h.kind, name: h.name, amount: h.amount });
+      if (error && error.code !== "23505") throw new Friendly("That could not be saved. Check your connection and try again."); // 23505: the first try did arrive.
+    },
+    editHolding: (id, h) => change(db.from("savings").update({ kind: h.kind, name: h.name, amount: h.amount, as_of: today() }).eq("id", id).select("id")),
+    removeHolding: (id) => change(db.from("savings").delete().eq("id", id).select("id")),
     settleSub: (sub, due, purchase) => call(db.rpc("settle_subscription", { sub, due, purchase })),
     correctBalance: (account, actual) => call(db.rpc("correct_balance", { account, actual })),
   };
