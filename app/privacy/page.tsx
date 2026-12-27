@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Privacy policy · Ask My Wallet", de
 
 export default function Privacy() {
   return (
-    <Policy at="/privacy" title="Privacy policy" short={
+    <Policy at="/privacy" title="Privacy policy" updated="27 December 2026" short={
       <ul>
         <li>We store only what you and your family enter, and your email address for signing in.</li>
         <li>We never ask for card numbers, account numbers, PINs or bank passwords.</li>
@@ -33,7 +33,7 @@ export default function Privacy() {
         <p>We don&apos;t send your name, email address or family&apos;s name along with it. If you say a name aloud, it is part of the recording. <strong>We don&apos;t keep the recording.</strong> The words are kept only when you send a family request, so the head of the family can see what was asked.</p>
         <p>When you snap a bill, the photo goes through our server to Sarvam, which reads the shop, total and dates. The app first makes the photo smaller, which also leaves out where and when it was taken. Everything printed on the bill is in the photo, so cover anything private. <strong>We don&apos;t keep the photo.</strong> Sarvam says it keeps documents and results for 8 days.</p>
         <p>A screenshot of your UPI history goes the same way. It can show the names of people you paid or who paid you, so crop out anything you don&apos;t want read. <strong>We don&apos;t keep the screenshot.</strong> Only the payments you tick are saved, without phone numbers or UPI IDs.</p>
-        <p>Sarvam handles what it receives under <a href="https://www.sarvam.ai/privacy-policy">its own privacy policy</a>. That policy says Sarvam may use inputs to train and improve its models unless the account holder opts out. If you would rather send nothing to Sarvam, use &ldquo;Fill in a card myself&rdquo;, and don&apos;t tap the mic, &ldquo;Snap a bill&rdquo;, &ldquo;UPI history&rdquo;, &ldquo;Read it&rdquo; or &ldquo;Listen&rdquo;.</p>
+        <p>Sarvam handles what it receives under <a href="https://www.sarvam.ai/privacy-policy">its own privacy policy</a>. Sarvam can use what it receives to improve its AI only if we allow it. <strong>We have that setting switched off.</strong> If you would rather send nothing to Sarvam, use &ldquo;Fill in a card myself&rdquo;, and don&apos;t tap the mic, &ldquo;Snap a bill&rdquo;, &ldquo;UPI history&rdquo;, &ldquo;Read it&rdquo; or &ldquo;Listen&rdquo;.</p>
       </section>
       <section>
         <h2>How we use it</h2>
