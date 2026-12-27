@@ -65,7 +65,7 @@ You can type instead of speaking anywhere there is a mic.
 | Speech to text | Saaras, `saaras:v4` | Hears Tamil, Hindi, Telugu, Kannada, Malayalam and English, mixed freely, with shop names and money words given as hints |
 | Language model | Sarvam 105B, `sarvam-105b` | Turns one sentence into a list: bought, thinking of buying, request, or budget. If there is no amount, a second reading works out which question about the family's money was asked |
 | Document AI | Extract, `/doc-ai/v1/job/extract` | Reads the shop, total, dates and kind of purchase from a photo of a bill, and every payment from a screenshot of a UPI history |
-| Voice cloning | Instant voice cloning, `/voices/clone` | Speaks every answer in one voice across all six languages. It is a copy of the maker's own voice, made from 13 seconds of speech |
+| Voice cloning | Instant voice cloning, `/voices/clone` | Speaks every answer in one voice across all six languages. It is a copy of the maker's own voice, made from 15 seconds of speech |
 | Text to speech | Bulbul, `bulbul:v4-flash` | Takes over with a ready-made voice if the copy fails or takes more than five seconds |
 
 ```mermaid

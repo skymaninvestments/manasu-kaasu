@@ -95,13 +95,15 @@ const bytes = (base64: string) => Uint8Array.from(atob(base64), (c) => c.charCod
 
 /** How long the app's own voice may take before a ready-made one answers instead. It is usually about two seconds. */
 const OWN_VOICE_WAIT = 5000;
-/** It speaks a little slower: 1,540 to 2,570 bytes for each letter in 30 sentences. */
-const OWN_SHORTEST = 1100;
+/** Whole sentences measured 1,330 to 2,250 bytes for each letter in the six languages. */
+const OWN_SHORTEST = 850;
+/** Left alone, the copy talks slower than its maker does. This brings it back to their speed. */
+const OWN_PACE = "1.1";
 
 /** The app's own voice, a copy of its maker's. null when it is slow, busy, broken or cut short. */
 async function ownVoice(key: string, voice: string, text: string, lang: Lang): Promise<Uint8Array<ArrayBuffer> | null> {
   const body = new FormData();
-  for (const [name, value] of Object.entries({ voice_id: voice, text, language_code: `${lang}-IN`, output_audio_codec: "mp3", speech_sample_rate: "24000" })) body.set(name, value);
+  for (const [name, value] of Object.entries({ voice_id: voice, text, language_code: `${lang}-IN`, output_audio_codec: "mp3", speech_sample_rate: "24000", pace: OWN_PACE })) body.set(name, value);
   try {
     const res = await fetch(`${BASE}/voices/clone`, { method: "POST", headers: { "api-subscription-key": key }, body, signal: AbortSignal.timeout(OWN_VOICE_WAIT) });
     if (!res.ok) {
