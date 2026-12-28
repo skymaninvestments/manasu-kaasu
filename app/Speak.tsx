@@ -11,7 +11,7 @@ import { lookUp, typedLang } from "@/lib/look";
 import { dayMonth, monthStart, rupees, sum } from "@/lib/money";
 import { smallPhoto } from "@/lib/photo";
 import { monthBefore } from "@/lib/report";
-import { blocker, cardsOf, ownKind, type Row, saysCard, spokenPaid } from "@/lib/save";
+import { blocker, cardsOf, overBudget, ownKind, type Row, saysCard, spokenPaid } from "@/lib/save";
 import { answerFor, answerNext, langOf, saysNextMonth, type Look } from "@/lib/say";
 import type { Snapshot } from "@/lib/store";
 import { useRecorder } from "@/lib/useRecorder";
@@ -247,6 +247,7 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
           {fits && <p className={fits.short ? "effect short" : "effect"}>{fits.text}</p>}
           {buying && !later && asideNow(snap) > 0 && <p className="note">{rupees(asideNow(snap))} of what&apos;s in the wallet is for bills to pay.</p>}
           {later && <p className="note">Checked against your usual monthly budget. Nothing is added now.</p>}
+          {!unpaid && overBudget(rows, snap.limits, snap.spent).map((text) => <p key={text} className="effect short">{text}</p>)}
           {tooLow.map((a) => <p key={a.id} className="effect short">{a.name} has only {rupees(a.balance)}.</p>)}
           {askHead && <p className="effect short">This is more than the wallet has. Ask {heads} first.</p>}
           {noCard && <p className="note">This will come out of the wallet. To pay by card instead, {snap.me.role === "head" ? <a href="#repay">add your card</a> : `ask ${heads} to add the card`} first.</p>}

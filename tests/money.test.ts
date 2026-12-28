@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { daysInMonth, fullness, leftToAllocate, monthSoFar, nextMonth, readAmount, rupees, sum, today, zero } from "../lib/money";
 import { sampleStore } from "../lib/sample";
-import { blocker, saveRows, type Row } from "../lib/save";
+import { blocker, overBudget, saveRows, type Row } from "../lib/save";
 import type { Item } from "../lib/items";
 
 const budgets = { food: 6000, transport: 4000, groceries: 9000, shopping: 2000, fun: 1000, bills_other: 28000 }; // 50,000
@@ -93,5 +93,26 @@ describe("saving spoken cards", () => {
     expect(blocker([card({ amount: null })], snap)).toMatch(/amount/);
     expect(blocker([card({ kind: "request" })], { ...snap, me: { ...snap.me, role: "member" } })).toBeNull();
     expect(blocker([card({ kind: "budget" })], { ...snap, me: { ...snap.me, role: "member" } })).toMatch(/head/);
+  });
+});
+
+describe("the warning before Add", () => {
+  const row = (amount: number | null, category: Item["category"] = "fun", kind: Item["kind"] = "purchase"): Row => ({ id: `${amount}${category}${kind}`, item: { kind, label: "Movie ticket", amount, category, feeling: null } });
+  const spent = { ...zero(), fun: 600 };
+  it("says how far a purchase goes over", () => {
+    expect(overBudget([row(560)], budgets, spent)).toEqual(["This takes Fun ₹160 over its budget."]);
+    expect(overBudget([row(400)], budgets, spent)).toEqual([]); // exactly used up is not over
+    expect(overBudget([row(400.5)], budgets, spent)).toEqual(["This takes Fun ₹0.5 over its budget."]);
+  });
+  it("counts purchases in one basket together, and names each basket", () => {
+    expect(overBudget([row(250), row(200)], budgets, spent)).toEqual(["This takes Fun ₹50 over its budget."]);
+    expect(overBudget([row(500), row(2100, "shopping")], budgets, spent)).toHaveLength(2);
+  });
+  it("says so when the basket was over already", () => {
+    expect(overBudget([row(100)], budgets, { ...zero(), fun: 1200 })).toEqual(["Fun is already over its budget. This makes it ₹300 over."]);
+  });
+  it("stays quiet for a question, a missing amount, or no plan", () => {
+    expect(overBudget([row(5000, "fun", "ask"), row(5000, "fun", "budget"), row(null)], budgets, { ...zero(), fun: 1200 })).toEqual([]);
+    expect(overBudget([row(560)], zero(), zero())).toEqual([]);
   });
 });

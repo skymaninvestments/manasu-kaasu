@@ -89,7 +89,7 @@ flowchart LR
 - **Questions about money:** 36 of 36 typed questions and look-alikes in six languages are sorted correctly (`npm run eval:look`).
 - **Bills:** eight made-up bills, in English, Tamil, Hindi, Telugu, Kannada and Malayalam and one of them a dim, tilted photo, all gave the right amount and basket, most in about four seconds. One Telugu shop name came back with one vowel different. Crumpled and handwritten bills have not been tested.
 - **UPI history:** two made-up lists with 18 payments were read fully right: name, amount, date, basket, and paid, received or failed. It usually takes 4 to 20 seconds, and once took over 25. Three real screenshots, from PhonePe, Paytm and Google Pay and two of them in dark mode, were also read right: all 18 payments shown in full. A payment cut off at the edge of the picture can be misread, so one without a date starts without a tick.
-- **Money rules:** 275 automated tests cover the sums, dates, repayments, reports and wording.
+- **Money rules:** 279 automated tests cover the sums, dates, repayments, reports and wording.
 - **Privacy rules:** `supabase/tests` holds 266 database checks on who can see and change what.
 
 ## Run it on your computer

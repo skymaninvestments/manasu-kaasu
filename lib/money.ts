@@ -7,7 +7,7 @@ export const zero = (): Amounts => ({ food: 0, transport: 0, groceries: 0, shopp
 
 /** Adds in whole paise, so 0.1 + 0.2 is exactly 0.3. */
 export const sum = (list: number[]) => list.reduce((total, n) => total + Math.round(n * 100), 0) / 100;
-const total = (a: Amounts, only: readonly Category[] = CATEGORIES) => sum(only.map((c) => a[c]));
+export const total = (a: Amounts, only: readonly Category[] = CATEGORIES) => sum(only.map((c) => a[c]));
 
 /** Basket by basket, such as the standing plan plus this month's accepted requests. */
 export function plus(a: Amounts, b: Amounts): Amounts {

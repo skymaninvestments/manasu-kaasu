@@ -1,6 +1,7 @@
 import { mainAccount, namedAccount, openAccounts, type Paid, saysCash } from "./accounts";
-import type { Item } from "./items";
+import { CATEGORIES, CATEGORY_NAMES, type Item } from "./items";
 import { forget } from "./kept";
+import { type Amounts, rupees, sum, total } from "./money";
 import type { Purchase, Snapshot, Store } from "./store";
 import { settleSame } from "./topay";
 
@@ -55,4 +56,15 @@ export async function saveRows(store: Store, rows: Row[], snap: Snapshot, said: 
     }
   }
   return bought;
+}
+
+/** Said before "Add": the baskets these purchases would take over their budget. Purchases in one basket count together. */
+export function overBudget(rows: Row[], limits: Amounts, spent: Amounts): string[] {
+  if (total(limits) <= 0) return []; // Nothing is planned yet, so nothing can go over.
+  return CATEGORIES.flatMap((c) => {
+    const adding = sum(rows.filter((r) => r.item.kind === "purchase" && r.item.category === c).map((r) => r.item.amount ?? 0));
+    const over = sum([spent[c], adding, -limits[c]]);
+    if (adding <= 0 || over <= 0) return [];
+    return spent[c] > limits[c] ? `${CATEGORY_NAMES[c]} is already over its budget. This makes it ${rupees(over)} over.` : `This takes ${CATEGORY_NAMES[c]} ${rupees(over)} over its budget.`;
+  });
 }
