@@ -17,7 +17,7 @@ function Data({ name, why, who, kept, children }: { name: string; why: string; w
 export default function DataPolicy() {
   const all = "Until you delete it, or the account or family it belongs to";
   return (
-    <Policy at="/data-policy" title="Data policy" short={<p>This page lists what data we use and how. If something isn&apos;t listed here, we don&apos;t collect it on purpose. The <a href="/privacy">privacy policy</a> covers your rights and the companies we work with.</p>}>
+    <Policy at="/data-policy" updated="28 December 2026" title="Data policy" short={<p>This page lists what data we use and how. If something isn&apos;t listed here, we don&apos;t collect it on purpose. The <a href="/privacy">privacy policy</a> covers your rights and the companies we work with.</p>}>
       <section>
         <h2>What you give us</h2>
         <Data name="Sign-in details" why="To let you in, and nobody else" who="Only us and Supabase" kept="Until you delete your account">Email address, and a scrambled password we cannot read.</Data>
@@ -59,7 +59,8 @@ export default function DataPolicy() {
         <h2>What we don&apos;t do</h2>
         <ul>
           <li>Connect to your bank or read your messages</li>
-          <li>Sell or rent your data, or use it for ads</li>
+          <li>Sell or rent your data</li>
+          <li>Use it for ads, marketing, upselling or cross-selling</li>
           <li>Use it to decide on loans, credit or insurance</li>
         </ul>
       </section>

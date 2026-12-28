@@ -71,14 +71,24 @@ main:has(.landing) { max-width: none; padding: 0; gap: 0; }
 .landing summary { font-size: 1.2rem; font-weight: 600; color: var(--ink); min-height: 3.4rem; margin: 0; border-radius: 0.6rem; }
 .landing summary::after { content: "+"; font-size: 1.6rem; font-weight: 400; color: var(--soft); } .landing [open] summary::after { content: "–"; }
 .asked p { padding-bottom: 1.1rem; color: var(--soft); max-width: 40em; }
-.closer { text-align: center; } .closer h2 { margin: 0 auto; } .closer .actions { justify-content: center; }
-.landing footer { border-top: 1px solid var(--line); padding-block: 1.75rem 2.5rem; font-size: 1rem; color: var(--soft); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 2rem; }
-.landing footer p { max-width: 40em; }
+.pledge { display: inline-flex; align-items: center; gap: 0.7rem; margin-top: 1rem; text-decoration: none; line-height: 1.35; } .pledge svg { flex: none; color: var(--green); } .pledge:hover strong { text-decoration: underline; }
+.promises { display: grid; gap: 1rem; margin-top: 2.25rem; }
+.promises > div { background: var(--card); border-radius: 1.8rem; padding: 1.5rem; }
+.landing .promises ul { margin: 0.9rem 0 0; gap: 0.8rem; }
+.promises li { display: flex; gap: 0.7rem; line-height: 1.4; } .promises svg { flex: none; margin-top: 0.15rem; color: var(--green); }
+.closer { text-align: center; background: #071a35; color: #fff; border-radius: 2.2rem; padding: clamp(2.5rem, 6vw, 4.5rem) 1.25rem; } .closer h2 { margin: 0 auto; } .closer .actions { justify-content: center; } .closer p { color: #cfdbe8; }
+.landing footer { border-top: 1px solid var(--line); padding-block: 2.5rem; font-size: 1rem; color: var(--soft); }
+.landing footer .wide { display: grid; gap: 2rem 1rem; grid-template-columns: 1fr 1fr; } .landing footer .wide > :first-child, .landing footer .made { grid-column: 1 / -1; }
+.landing footer p { max-width: 26em; margin-top: 0.75rem; } .landing footer .made { max-width: 44em; margin: 0; }
+.landing footer nav { display: grid; justify-items: start; align-content: start; } .landing footer h3 { font-size: 1rem; color: var(--ink); margin-bottom: 0.3rem; }
+.landing footer nav a { text-decoration: none; padding: 0.35rem 0; } .landing footer nav a:hover { text-decoration: underline; }
 
 @media (min-width: 46rem) {
   .stories, .people, .steps { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
   .extras { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .talk { grid-template-columns: 1fr 1fr; gap: 3rem; }
+  .promises { grid-template-columns: 1fr 1fr; gap: 1.5rem; } .promises > div { padding: 1.9rem; }
+  .landing footer .wide { grid-template-columns: 2fr 1fr 1fr; } .landing footer .wide > :first-child { grid-column: auto; }
 }
 @media (min-width: 56rem) { .opener { grid-template-columns: 1.15fr 1fr; gap: 3.5rem; } }
 @media (max-width: 30rem) { .actions > * { flex: 1 1 100%; } }

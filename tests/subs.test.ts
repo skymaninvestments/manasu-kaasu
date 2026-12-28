@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sampleStore } from "../lib/sample";
-import { alreadyIn, costOf, dateFrom, nextOn, nudgesOf, readHeardSubs, readSub, type Sub } from "../lib/subs";
+import { alreadyIn, costOf, dateFrom, nextOn, nudgesOf, readHeardSubs, readSub, renewalsIn, type Sub } from "../lib/subs";
 
 const sub = (x: Partial<Sub> = {}): Sub => ({ id: "s", name: "Netflix", amount: 649, every: "month", firstOn: "2026-12-28", settledOn: null, checkedOn: null, stopping: false, usedBy: null, category: "fun", lenderId: null, accountId: null, ...x });
 const kinds = (s: Sub, date: string) => nudgesOf([s], date).map((n) => `${n.kind} ${n.on}`);
@@ -17,6 +17,20 @@ describe("renewal dates", () => {
     const on = (every: Sub["every"], day: number | null, month: number | null = null) => dateFrom({ every, day, month }, "2026-12-25");
     expect([on("month", 12), on("month", 25), on("month", 31), on("year", 5, 3), on("year", 28, 12), on("quarter", 10, 11)]).toEqual(["2027-01-12", "2026-12-25", "2026-12-31", "2027-03-05", "2026-12-28", "2027-02-10"]);
     expect([on("month", null), on("year", 5), on("quarter", 5)]).toEqual(["", "", ""]);
+  });
+});
+
+describe("the renewal calendar", () => {
+  const days = (s: Sub, ...months: string[]) => months.map((m) => renewalsIn([s], `${m}-01`).map((r) => r.on + (r.done ? " done" : "")).join());
+  it("puts each renewal in its month, and none before the first", () => {
+    expect(days(sub({ firstOn: "2026-12-31", settledOn: "2026-12-31" }), "2026-11", "2026-12", "2027-01", "2027-02")).toEqual(["", "2026-12-31 done", "2027-01-31", "2027-02-28"]);
+    expect(days(sub({ firstOn: "2026-11-30", every: "quarter" }), "2026-12", "2027-02", "2027-05")).toEqual(["", "2027-02-28", "2027-05-30"]);
+    expect(days(sub({ firstOn: "2026-03-12", every: "year" }), "2026-12", "2027-03", "2028-03")).toEqual(["", "2027-03-12", "2028-03-12"]);
+  });
+  it("adds up to the yearly cost over any 12 months", () => {
+    const subs = [sub(), sub({ amount: 299, every: "quarter", firstOn: "2026-11-30" }), sub({ amount: 1499, every: "year", firstOn: "2026-03-12" })];
+    const months = Array.from({ length: 12 }, (_, i) => `${i < 1 ? 2026 : 2027}-${String(((i + 11) % 12) + 1).padStart(2, "0")}-01`);
+    expect(months.flatMap((m) => renewalsIn(subs, m)).reduce((n, r) => n + r.sub.amount, 0)).toBe(costOf(subs).year);
   });
 });
 

@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Privacy policy · Ask My Wallet", de
 
 export default function Privacy() {
   return (
-    <Policy at="/privacy" title="Privacy policy" updated="27 December 2026" short={
+    <Policy at="/privacy" title="Privacy policy" updated="28 December 2026" short={
       <ul>
         <li>We store only what you and your family enter, and your email address for signing in.</li>
         <li>We never ask for card numbers, account numbers, PINs or bank passwords.</li>
@@ -37,7 +37,7 @@ export default function Privacy() {
       </section>
       <section>
         <h2>How we use it</h2>
-        <p>To run your family&apos;s budget, keep you signed in, protect the service from misuse, and answer you when you write to us. We don&apos;t use it for advertising, we don&apos;t sell it, and we don&apos;t train AI models with it ourselves.</p>
+        <p>To run your family&apos;s budget, keep you signed in, protect the service from misuse, and answer you when you write to us. We don&apos;t use it for advertising, or for marketing, upselling or cross-selling, ours or anyone else&apos;s. We don&apos;t sell it, and we don&apos;t train AI models with it ourselves.</p>
       </section>
       <section>
         <h2>Who can see it</h2>

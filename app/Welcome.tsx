@@ -1,6 +1,6 @@
 import {
-  IconBuildingBank, IconCalendarDollar, IconCalendarStar, IconListDetails, IconCoinRupee, IconCreditCard, IconEyeOff, IconMicrophone, IconPigMoney, IconPlayerPlayFilled,
-  IconPlayerStopFilled, IconReceipt, IconRepeat, IconShieldLock, IconSpeakerphone, IconUsers,
+  IconBuildingBank, IconCalendarDollar, IconCalendarStar, IconCheck, IconListDetails, IconCreditCard, IconEyeOff, IconMicrophone, IconPigMoney, IconPlayerPlayFilled,
+  IconPlayerStopFilled, IconReceipt, IconRepeat, IconShieldLock, IconSpeakerphone, IconUsers, IconX,
 } from "@tabler/icons-react";
 import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { CATEGORIES, type Category } from "@/lib/items";
@@ -10,7 +10,7 @@ import { hush, play, wakeVoice } from "@/lib/voice";
 import { BasketIcon } from "./icons";
 import { Basket } from "./Home";
 import { Logo } from "./Logo";
-import { PolicyLinks } from "./Policy";
+import { CONTACT, PolicyLinks } from "./Policy";
 import { Purse } from "./Purse";
 import "./welcome.css";
 
@@ -45,10 +45,10 @@ export function Welcome({ unsure, onSample }: { unsure: boolean; onSample: () =>
         <div className="wide">
           <span className="brand"><Logo /></span>
           <nav aria-label="On this page">
+            <a href="#privacy" onClick={jump}>Privacy</a>
             <a href="#what" onClick={jump}>What it does</a>
             <a href="#family" onClick={jump}>For the family</a>
             <a href="#how" onClick={jump}>How it works</a>
-            <a href="#privacy" onClick={jump}>Privacy</a>
             <a href="#questions" onClick={jump}>Questions</a>
           </nav>
           <a className="button plain" href="#signin">Sign in</a>
@@ -62,12 +62,26 @@ export function Welcome({ unsure, onSample }: { unsure: boolean; onSample: () =>
           <h1>Can we afford it? Just ask.</h1>
           <p className="lead">Say what you spent, or what you&apos;re thinking of buying, in Tamil, Hindi, Telugu, Kannada, Malayalam or English. Ask My Wallet tells you what will be left, before the money is gone.</p>
           <div className="actions">{start}{sample}</div>
-          <p className="note">The sample needs no sign-up. The app opens in your phone&apos;s browser, so there is nothing to install.</p>
+          <p className="note">No sign-up for the sample, and nothing to install.</p>
+          <a className="pledge" href="#privacy" onClick={jump}><IconShieldLock size={26} stroke={1.75} aria-hidden /><span><strong>We never sell your data.</strong> No ads, and no bank login.</span></a>
         </div>
         <Picture />
       </section>
 
-      <Conversation />
+      <section className="band green" id="privacy">
+        <div className="wide">
+          <h2>Your family&apos;s money is not our product</h2>
+          <p className="lead">Your data is for your family&apos;s budget, and nothing else. When we charge one day, it will be a simple subscription. That is how we&apos;ll earn, never from your data.</p>
+          <div className="promises">
+            <Promises title="We never" icon={<IconX size={20} stroke={2.25} aria-hidden />} of={["Sell or rent your data", "Show ads, or offer you loans, cards or insurance", "Use your data for marketing, upselling or cross-selling", "Ask for card numbers, PINs or bank passwords"]} />
+            <Promises title="And no trouble" icon={<IconCheck size={20} stroke={2.25} aria-hidden />} of={["No bank to connect, no messages to share", "Nothing to install", "No long forms. Just say it", "Leave when you like. You can delete your account in the app"]} />
+          </div>
+          <ul className="extras">
+            <Extra icon={<IconEyeOff />} title="We don't keep your recordings">Your voice is sent to Sarvam, an Indian AI company, to be turned into words. We save the entry you approve, not the sound. <a href="/privacy">Read how Sarvam may use it</a>.</Extra>
+            <Extra icon={<IconShieldLock />} title="Each family sees only its own">Your budget is stored in a database in Mumbai, and the database itself checks who may see each entry.</Extra>
+          </ul>
+        </div>
+      </section>
 
       <section className="wide" id="what">
         <h2>Talk about money the way you already do</h2>
@@ -100,14 +114,16 @@ export function Welcome({ unsure, onSample }: { unsure: boolean; onSample: () =>
           <Extra icon={<IconReceipt />} title="Bills, before they are late">Snap a bill. If it isn&apos;t paid yet, the wallet keeps that money aside and reminds you, inside the app, before the last date.</Extra>
           <Extra icon={<IconListDetails />} title="Small UPI payments, all at once">Choose a screenshot of your payment history. Tick the ones to add, and each goes to its basket.</Extra>
           <Extra icon={<IconCalendarStar />} title="Big costs ahead">Insurance, a festival or a trip? See how much to set aside each month, and whether your plan has room.</Extra>
-          <Extra icon={<IconRepeat />} title="Subscriptions">See what they all cost in a year. Before each one renews, the wallet asks if you still use it.</Extra>
+          <Extra icon={<IconRepeat />} title="Subscriptions">See every renewal on a calendar, and what they all cost in a year. Before each one renews, the wallet asks if you still use it.</Extra>
           <Extra icon={<IconSpeakerphone />} title="Your reports">See where the money went in any month, quarter, financial year or dates you choose, and how you felt when you spent. Download it as a PDF or spreadsheet.</Extra>
           <Extra icon={<IconMicrophone />} title="A mic on every screen">Remembered something? Tap the mic wherever you are. You can always type instead.</Extra>
         </ul>
       </section>
 
-      <section className="band" id="family">
-        <div className="wide">
+      <Conversation />
+
+      <section className="wide" id="family">
+        <div>
           <h2>One wallet. Everyone sees what they should.</h2>
           <p className="lead">Each person joins from their own phone with an invite code.</p>
           <ul className="people">
@@ -127,18 +143,6 @@ export function Welcome({ unsure, onSample }: { unsure: boolean; onSample: () =>
         </ol>
       </section>
 
-      <section className="band green" id="privacy">
-        <div className="wide">
-          <h2>Your family&apos;s money stays your family&apos;s business</h2>
-          <ul className="extras">
-            <Extra icon={<IconCreditCard />} title="We never ask for card or account numbers">No card number, expiry, CVV, PIN or bank password. A name like “Salary account” is enough.</Extra>
-            <Extra icon={<IconCoinRupee />} title="It can't move your money">The app is not connected to any bank. It only knows what you tell it.</Extra>
-            <Extra icon={<IconEyeOff />} title="We don't keep your recordings">Your voice is sent to Sarvam, an Indian AI company, to be turned into words. We save the entry you approve, not the sound. <a href="/privacy">Read how Sarvam may use it</a>.</Extra>
-            <Extra icon={<IconShieldLock />} title="Each family sees only its own">Your budget is stored in a database in Mumbai, and the database itself checks who may see each entry.</Extra>
-          </ul>
-        </div>
-      </section>
-
       <section className="wide" id="questions">
         <h2>Questions people ask</h2>
         <div className="asked">
@@ -153,14 +157,21 @@ export function Welcome({ unsure, onSample }: { unsure: boolean; onSample: () =>
         </div>
       </section>
 
-      <section className="wide closer">
-        <h2>Next time someone says “can we buy this?”, ask the wallet.</h2>
-        <div className="actions">{start}{sample}</div>
+      <section className="wide">
+        <div className="closer">
+          <h2>Next time someone says “can we buy this?”, ask the wallet.</h2>
+          <div className="actions">{start}{sample}</div>
+          <p>Free today. No card needed.</p>
+        </div>
       </section>
 
-      <footer className="wide">
-        <p>Ask My Wallet is being built for the Sarvam Year-End Hackathon 2026. It listens, understands and speaks with Sarvam&apos;s Saaras, Sarvam 105B and Bulbul.</p>
-        <p className="links"><PolicyLinks /><a href="https://github.com/skymaninvestments/manasu-kaasu">See the code</a></p>
+      <footer>
+        <div className="wide">
+          <div><Logo /><p>The family budget you can talk to. Your data is never sold, and never used to sell to you.</p></div>
+          <nav aria-label="The app"><h3>The app</h3><a href="#what" onClick={jump}>What it does</a><a href="#how" onClick={jump}>How it works</a><a href="#questions" onClick={jump}>Questions</a><a href="#signin">Sign in</a></nav>
+          <nav aria-label="Your data"><h3>Your data</h3><PolicyLinks /><a href={`mailto:${CONTACT}`}>Write to us</a></nav>
+          <p className="made">Being built for the Sarvam Year-End Hackathon 2026. It listens, understands and speaks with Sarvam&apos;s Saaras, Sarvam 105B and Bulbul. <a href="https://github.com/skymaninvestments/manasu-kaasu">See the code</a></p>
+        </div>
       </footer>
     </div>
   );
@@ -245,6 +256,9 @@ function Row({ of, name, side }: { of: Category; name: string; side: string }) {
 }
 function Extra({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return <li><span className="round" aria-hidden="true">{icon}</span><div><h3>{title}</h3><p>{children}</p></div></li>;
+}
+function Promises({ title, icon, of }: { title: string; icon: ReactNode; of: string[] }) {
+  return <div><h3>{title}</h3><ul>{of.map((t) => <li key={t}>{icon}<span>{t}</span></li>)}</ul></div>;
 }
 function Asked({ q, children }: { q: string; children: ReactNode }) {
   return <details><summary>{q}</summary><p>{children}</p></details>;

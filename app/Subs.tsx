@@ -1,47 +1,49 @@
-import { IconArrowLeft, IconChevronDown, IconPlus, IconRepeat } from "@tabler/icons-react";
+import { IconArrowLeft, IconChevronDown, IconPlus } from "@tabler/icons-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { mainAccount, type Paid } from "@/lib/accounts";
 import { hearSub, readSubText } from "@/lib/api";
 import { CATEGORIES, CATEGORY_NAMES, type Category } from "@/lib/items";
-import { dayMonth, rupees } from "@/lib/money";
+import { dayMonth, monthStart, rupees } from "@/lib/money";
 import { spokenPaid } from "@/lib/save";
 import type { Snapshot } from "@/lib/store";
-import { alreadyIn, costOf, dateFrom, EVERY, EVERY_NAMES, EVERY_SHORT, type Every, nextOn, type Nudge, nudgesOf, readSub, type Sub } from "@/lib/subs";
+import { alreadyIn, costOf, dateFrom, EVERY, EVERY_NAMES, EVERY_SHORT, type Every, nextOn, type Nudge, nudgesOf, readSub, renewalsIn, type Sub } from "@/lib/subs";
 import { useRecorder } from "@/lib/useRecorder";
 import { MicButton } from "./MicButton";
 import type { Act } from "./page";
 import { anyWay, intoView, paidName, PaidWith, waysOf } from "./PaidWith";
-import { useGlide } from "./useGlide";
+import { beadOf, letterOf, monthName, SubCalendar } from "./SubCalendar";
+import { calm } from "./useGlide";
 
 type Draft = { id: string; name: string; amount: string; every: Every; on: string; usedBy: string; category: Category; paid: Paid };
 
-/** What renews, what it all costs, and what to stop paying for. */
+/** What renews and when, what it all costs, and what to stop paying for. */
 export function Subs({ snap, act }: { snap: Snapshot; act: Act }) {
-  const cost = costOf(snap.subs);
-  const shown = useGlide(cost.year);
   const nudges = nudgesOf(snap.subs, snap.date).filter((n) => n.kind !== "cancel"); // Those have their own list here.
-  const byDate = [...snap.subs].sort((a, b) => nextOn(a).localeCompare(nextOn(b)));
-  const stopping = byDate.filter((s) => s.stopping);
+  const [month, setMonth] = useState(monthStart(snap.date));
+  const [open, setOpen] = useState<string | null>(null);
+  const stopping = snap.subs.filter((s) => s.stopping).sort((a, b) => nextOn(a).localeCompare(nextOn(b)));
+  const inMonth = renewalsIn(snap.subs, month).filter((r) => !r.sub.stopping);
+  const others = snap.subs.filter((s) => !s.stopping && !inMonth.some((r) => r.sub.id === s.id)).map((sub) => ({ sub, on: nextOn(sub) })).sort((a, b) => a.on.localeCompare(b.on));
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const done = (id: string) => setDrafts((all) => all.filter((d) => d.id !== id));
   const blank = (): Draft => ({ id: crypto.randomUUID(), name: "", amount: "", every: "month", on: "", usedBy: "", category: "fun", paid: { lenderId: null, accountId: mainAccount(snap.accounts) } });
+  const list = (title: string, rows: { sub: Sub; on: string }[]) => rows.length > 0 && (
+    <section>
+      <h2>{title}</h2>
+      <ul className="cards">{rows.map(({ sub, on }) => <SubCard key={sub.id} sub={sub} shownOn={on} snap={snap} act={act} open={open === sub.id} onOpen={(yes) => setOpen(yes ? sub.id : null)} />)}</ul>
+    </section>
+  );
   return (
     <>
       <header className="bar">
         <a className="round" href="#plan" aria-label="Back to the plan"><IconArrowLeft size={24} stroke={1.75} aria-hidden /></a>
         <h1>Subscriptions</h1>
       </header>
-      {snap.subs.length > 0 && (
-        <section className="hero" aria-live="polite">
-          <span>{snap.subs.length === 1 ? "1 subscription costs" : `${snap.subs.length} subscriptions cost`}</span><strong>{rupees(shown)} a year</strong>
-          <span>About {rupees(cost.month)} a month</span>
-        </section>
-      )}
+      {snap.subs.length > 0 && <SubCalendar subs={snap.subs} date={snap.date} month={month} onMonth={setMonth} onPick={(id) => {
+        setOpen(id);
+        document.getElementById(`sub-${id}`)?.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" });
+      }} />}
       {nudges.map((n) => <NudgeCard key={`${n.sub.id}${n.kind}${n.on}`} nudge={n} snap={snap} act={act} />)}
-      {drafts.length === 0 && <SubMic onHeard={(list, said) => setDrafts(list.map((h) => ({ ...blank(), name: h.name, amount: h.amount ? String(h.amount) : "", every: h.every, on: dateFrom(h, snap.date), paid: spokenPaid(said, snap).paid })))} />}
-      {drafts.map((d) => <SubForm key={d.id} draft={d} snap={snap} text="Add" onCancel={() => done(d.id)}
-        onSave={async (next) => { const ok = await act((s) => s.addSub({ id: d.id, name: next.name, amount: next.amount, every: next.every, firstOn: next.on, usedBy: next.usedBy, category: next.category, ...next.paid })); if (ok) done(d.id); }} />)}
-      {drafts.length === 0 && <button type="button" className="soft" onClick={() => setDrafts([blank()])}><IconPlus size={18} stroke={1.75} aria-hidden /> Add one myself</button>}
       {stopping.length > 0 && (
         <section className="card stack">
           <h2>To cancel</h2>
@@ -49,7 +51,12 @@ export function Subs({ snap, act }: { snap: Snapshot; act: Act }) {
           {stopping.map((s) => <Stopping key={s.id} sub={s} act={act} />)}
         </section>
       )}
-      {snap.subs.length > 0 && <ul className="cards">{byDate.filter((s) => !s.stopping).map((s) => <SubCard key={s.id} sub={s} snap={snap} act={act} />)}</ul>}
+      {list(`In ${monthName(month)}`, inMonth)}
+      {list(inMonth.length ? "In other months" : "Coming up", others)}
+      {drafts.length === 0 && <SubMic onHeard={(list, said) => setDrafts(list.map((h) => ({ ...blank(), name: h.name, amount: h.amount ? String(h.amount) : "", every: h.every, on: dateFrom(h, snap.date), paid: spokenPaid(said, snap).paid })))} />}
+      {drafts.map((d) => <SubForm key={d.id} draft={d} snap={snap} text="Add" onCancel={() => done(d.id)}
+        onSave={async (next) => { const ok = await act((s) => s.addSub({ id: d.id, name: next.name, amount: next.amount, every: next.every, firstOn: next.on, usedBy: next.usedBy, category: next.category, ...next.paid })); if (ok) done(d.id); }} />)}
+      {drafts.length === 0 && <button type="button" className="soft" onClick={() => setDrafts([blank()])}><IconPlus size={18} stroke={1.75} aria-hidden /> Add one myself</button>}
     </>
   );
 }
@@ -86,7 +93,7 @@ export function NudgeCard({ nudge: { sub: s, on, kind }, snap, act }: { nudge: N
 function Stopping({ sub: s, act }: { sub: Sub; act: Act }) {
   const { busy, run } = useBusy(act);
   return (
-    <div className="stack">
+    <div className="stack" id={`sub-${s.id}`}>
       <div className="line"><span>{s.name}<span className="note block">Before {dayMonth(nextOn(s))}</span></span><span className="fixed">{rupees(s.amount)}<span className="note block">{EVERY_SHORT[s.every]}</span></span></div>
       <div className="pair">
         <button type="button" className="soft" disabled={busy} aria-label={`Keep ${s.name}`} onClick={() => run((st) => st.editSub(s.id, { stopping: false, checkedOn: nextOn(s) }))}>Keep it</button>
@@ -96,15 +103,14 @@ function Stopping({ sub: s, act }: { sub: Sub; act: Act }) {
   );
 }
 
-function SubCard({ sub: s, snap, act }: { sub: Sub; snap: Snapshot; act: Act }) {
-  const [open, setOpen] = useState(false);
+function SubCard({ sub: s, shownOn, snap, act, open, onOpen: setOpen }: { sub: Sub; /** The renewal in the month on screen. */ shownOn: string; snap: Snapshot; act: Act; open: boolean; onOpen: (yes: boolean) => void }) {
   const { busy, run } = useBusy(act);
   const on = nextOn(s), paid = { lenderId: s.lenderId, accountId: s.accountId }, ways = waysOf(snap, paid);
   return (
-    <li className="card stack">
+    <li className="card stack" id={`sub-${s.id}`}>
       <button type="button" className="pick line wide" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="name"><span className={`chip c-${s.category}`}><IconRepeat size={20} stroke={1.75} aria-hidden /></span>
-          <span>{s.name}<span className="note block">{[`${on < snap.date ? "Was due" : "Renews"} ${dayMonth(on)}`, s.usedBy, anyWay(ways) && paidName(ways, paid)].filter(Boolean).join(" · ")}</span></span></span>
+        <span className="name"><span className={`bead ${beadOf(s, snap.subs)}`} aria-hidden="true">{letterOf(s.name)}</span>
+          <span>{s.name}<span className="note block">{[`${shownOn < snap.date ? "Was due" : "Renews"} ${dayMonth(shownOn)}`, s.usedBy, anyWay(ways) && paidName(ways, paid)].filter(Boolean).join(" · ")}</span></span></span>
         <span className="fixed"><strong>{rupees(s.amount)}</strong><span className="note block">{EVERY_SHORT[s.every]}</span></span>
         <IconChevronDown size={20} stroke={1.75} aria-hidden className={open ? "turned" : ""} />
       </button>

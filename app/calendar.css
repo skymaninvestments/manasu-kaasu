@@ -1,0 +1,28 @@
+/* The subscription calendar. Renewals sit like beads on a string, one string for each week. */
+.bead { position: relative; flex: none; width: 2.2rem; height: 2.2rem; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: var(--deep); font-weight: 700; line-height: 1; }
+/* One colour each, so they are easy to tell apart. */
+.b-0 { --c: #afa9ec; --pale: #eeedfe; --deep: #26215c; } .b-1 { --c: #85b7eb; --pale: #e6f1fb; --deep: #042c53; } .b-2 { --c: #f0997b; --pale: #faece7; --deep: #4a1b0c; }
+.b-3 { --c: #97c459; --pale: #eaf3de; --deep: #173404; } .b-4 { --c: #ef9f27; --pale: #faeeda; --deep: #412402; } .b-5 { --c: #ed93b1; --pale: #fbeaf0; --deep: #4b1528; }
+.calendar { display: grid; gap: 0.75rem; grid-template-columns: minmax(0, 1fr); padding-block: 1.1rem; overflow: hidden; }
+.calendar p { margin: 0; }
+.month-strip { display: flex; gap: 1.1rem; overflow-x: auto; scrollbar-width: none; margin-right: -1rem; padding: 0.2rem 40% 0.2rem 0; }
+.month-strip::-webkit-scrollbar { display: none; }
+.month-strip button { flex: none; background: none; padding: 0 0.1rem; color: #64748a; font-size: 1.45rem; font-weight: 600; letter-spacing: -0.01em; transition: color 0.3s; }
+.month-strip [aria-pressed="true"] { color: var(--ink); }
+.month-strip sup { font-size: 0.75rem; font-weight: 500; margin-left: 0.2rem; letter-spacing: 0; vertical-align: 0.6em; line-height: 0; }
+.goes-out { color: var(--soft); } .goes-out strong { color: var(--ink); font-size: 2.1rem; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; margin-right: 0.3rem; font-variant-numeric: tabular-nums; }
+.week-names, .day-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.week-names { text-align: center; color: var(--soft); font-size: 0.85rem; }
+.day-grid { list-style: none; margin: 0; padding: 0; row-gap: 0.35rem; }
+.day-grid li { position: relative; display: grid; justify-items: center; grid-template-rows: 2.4rem auto; align-items: center; }
+.day-grid li::before { content: ""; position: absolute; inset: calc(1.2rem - 1px) 0 auto; height: 2px; background: #e4ebf1; }
+.day-grid .dot { position: relative; width: 6px; height: 6px; border-radius: 50%; background: #c3cfda; }
+.day-grid .day { font-size: 0.85rem; line-height: 1.4; color: var(--soft); font-variant-numeric: tabular-nums; padding: 0 0.4rem; border-radius: 0.7rem; }
+.day-grid button { position: relative; grid-row: 1 / 3; display: grid; grid-template-rows: subgrid; justify-items: center; align-items: center; width: 100%; min-height: 0; padding: 0; background: none; color: inherit; border-radius: 0.8rem; }
+.day-grid button .day { color: var(--ink); font-weight: 600; }
+.day-grid .bead { box-shadow: 0 0 0 4px var(--card); animation: bead-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
+.day-grid .bead.done { background: var(--pale); } .day-grid .bead.stopping { background: var(--card); outline: 2px dashed var(--c); outline-offset: -2px; }
+.day-grid .bead small { position: absolute; right: -0.35rem; bottom: -0.25rem; background: var(--ink); color: #fff; border-radius: 0.7rem; padding: 0.15rem 0.3rem; font-size: 0.7rem; }
+.day-grid .today .day, .day-grid .today button .day { background: var(--ink); color: #fff; }
+@keyframes bead-in { from { transform: scale(0.3); opacity: 0; } }
+.total-row { display: flex; align-items: center; justify-content: space-between; min-height: var(--control); } .total-row button { display: inline-flex; align-items: center; gap: 0.3rem; flex: none; color: var(--green); font-weight: 600; text-decoration: none; padding-right: 0; }

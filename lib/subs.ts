@@ -32,6 +32,17 @@ export function nextOn(s: Pick<Sub, "firstOn" | "every" | "settledOn">): string 
     if (!s.settledOn || on > s.settledOn) return on;
   }
 }
+/** Every renewal that falls in a month (given as its 1st), in date order. `done` means someone has already answered for it. */
+export type Renewal = { sub: Sub; on: string; done: boolean };
+export function renewalsIn(subs: Sub[], month: string): Renewal[] {
+  const [year, m] = parts(month);
+  return subs.flatMap((s): Renewal[] => {
+    const [y, first, d] = parts(s.firstOn), gap = (year - y) * 12 + m - first;
+    if (gap < 0 || gap % MONTHS[s.every]) return [];
+    const on = iso(year, m - 1, d);
+    return [{ sub: s, on, done: !!s.settledOn && on <= s.settledOn }];
+  }).sort((a, b) => a.on.localeCompare(b.on));
+}
 export const daysUntil = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
 export function costOf(subs: Pick<Sub, "amount" | "every">[]) {
