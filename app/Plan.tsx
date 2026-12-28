@@ -174,6 +174,9 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
         <span><strong>Family</strong><span className="note block">{snap.members.map((m) => m.name).join(", ")}</span></span>
         <span className="note">{head ? "Invite or change" : "See"}</span><IconChevronRight size={20} stroke={1.75} aria-hidden />
       </a>
+      <a className="card line go" href="#tour">
+        <span>Take the tour</span><IconChevronRight size={20} stroke={1.75} aria-hidden />
+      </a>
       <button type="button" className="quiet" onClick={onLeave}>{snap.family.id === "sample" ? "Leave the sample" : "Sign out"}</button>
     </>
   );

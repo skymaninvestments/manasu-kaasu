@@ -52,7 +52,7 @@ You can type instead of speaking anywhere there is a mic.
 - **Bills to pay.** Tap "Pay later" and the bill waits with its last date. If it is due this month, "a day is safe" leaves that money out at once, so paying it changes nothing. The nearest payment stays on the home screen and asks "Paid?" when the date is close. Reminders show inside the app only.
 - **Big costs ahead.** Enter insurance, a festival or a trip and when it is needed. The wallet works out what to set aside each month, says whether the plan has room, and keeps that money out of "Money left". It stays in your own account.
 - **Family requests.** A child or partner asks by voice. The head sees what saying yes does to the plan, then accepts or rejects.
-- **Your month.** Any month so far: each basket against its budget and the month before, the biggest purchases, and how you felt when you spent. Listen to a summary in six languages, or download a PDF or spreadsheet. Your moods are yours: the database gives them to nobody else, not even the head.
+- **Your reports.** Any month, quarter, financial year (April to March) or dates you choose: where it went, month by month, the biggest purchases, and how you felt when you spent. A month also shows each basket against its budget and the month before, and can be heard in six languages. Download any of them as a PDF or spreadsheet. Your moods are yours: the database gives them to nobody else, not even the head.
 - **Subscriptions.** Shows the yearly cost, asks "Still using it?" before each renewal, and keeps a list to cancel. It cannot cancel anything itself.
 - **Borrowed money.** When a plan runs short, choose where the money comes from. Cards, loans, and family or friends each get a pay-back date.
 - **Bank accounts.** Give an opening balance, and spending, income and repayments move it. The app is not connected to any bank.
@@ -65,7 +65,7 @@ You can type instead of speaking anywhere there is a mic.
 | Speech to text | Saaras, `saaras:v4` | Hears Tamil, Hindi, Telugu, Kannada, Malayalam and English, mixed freely, with shop names and money words given as hints |
 | Language model | Sarvam 105B, `sarvam-105b` | Turns one sentence into a list: bought, thinking of buying, request, or budget. If there is no amount, a second reading works out which question about the family's money was asked |
 | Document AI | Extract, `/doc-ai/v1/job/extract` | Reads the shop, total, dates and kind of purchase from a photo of a bill, and every payment from a screenshot of a UPI history |
-| Voice cloning | Instant voice cloning, `/voices/clone` | Speaks every answer in one voice across all six languages. It is a copy of the maker's own voice, made from 15 seconds of speech |
+| Voice cloning | Instant voice cloning, `/voices/clone` | Speaks every answer in one voice across all six languages. It is a copy of the maker's own voice, made from 15 seconds of speech, with a second copy from their Tamil talk for Tamil |
 | Text to speech | Bulbul, `bulbul:v4-flash` | Takes over with a ready-made voice if the copy fails or takes more than five seconds |
 
 ```mermaid
@@ -89,7 +89,7 @@ flowchart LR
 - **Questions about money:** 36 of 36 typed questions and look-alikes in six languages are sorted correctly (`npm run eval:look`).
 - **Bills:** eight made-up bills, in English, Tamil, Hindi, Telugu, Kannada and Malayalam and one of them a dim, tilted photo, all gave the right amount and basket, most in about four seconds. One Telugu shop name came back with one vowel different. Crumpled and handwritten bills have not been tested.
 - **UPI history:** two made-up lists with 18 payments were read fully right: name, amount, date, basket, and paid, received or failed. It usually takes 4 to 20 seconds, and once took over 25. Three real screenshots, from PhonePe, Paytm and Google Pay and two of them in dark mode, were also read right: all 18 payments shown in full. A payment cut off at the edge of the picture can be misread, so one without a date starts without a tick.
-- **Money rules:** 279 automated tests cover the sums, dates, repayments, reports and wording.
+- **Money rules:** 305 automated tests cover the sums, dates, repayments, reports and wording.
 - **Privacy rules:** `supabase/tests` holds 266 database checks on who can see and change what.
 
 ## Run it on your computer

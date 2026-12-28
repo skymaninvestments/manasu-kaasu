@@ -98,6 +98,12 @@ export function sampleStore(): Store {
   };
   const drop = (list: { id: string }[], key: string) => void list.splice(list.findIndex((x) => x.id === key) >>> 0, 1);
 
+  /** Every purchase this person may see, newest first. */
+  const visible = () => {
+    const role = data.members.find((m) => m.id === viewer)!.role;
+    return ownMoods(structuredClone([...data.purchases, ...past]), viewer).filter((p) => role !== "member" || p.userId === viewer).sort((a, b) => b.date.localeCompare(a.date));
+  };
+
   return {
     sample: true,
     async load() {
@@ -129,10 +135,13 @@ export function sampleStore(): Store {
       return { ...seen, income: [], savingsGoal: 0, bills: [], purchases: seen.purchases.filter(own), requests: seen.requests.filter(own), lenders: [], topUps: [], repayments: [], cardBuys: [], accounts: [], moves: [], subs: [], big: [], holdings: [] };
     },
     async report(start) {
-      const role = data.members.find((m) => m.id === viewer)!.role;
-      const all = ownMoods(structuredClone([...data.purchases, ...past]), viewer).filter((p) => role !== "member" || p.userId === viewer).sort((a, b) => b.date.localeCompare(a.date));
+      const all = visible();
       const within = (from: string) => all.filter((p) => p.date >= from && p.date < nextMonth(from));
       return { purchases: within(start), before: within(monthBefore(start)), limits: start.slice(0, 7) === date.slice(0, 7) ? { ...data.limits } : { ...data.budgets }, first: all.at(-1)?.date ?? null };
+    },
+    async between(from, to) {
+      const all = visible();
+      return { purchases: all.filter((p) => p.date >= from && p.date <= to), first: all.at(-1)?.date ?? null };
     },
     async createFamily() {},
     async joinFamily() {},

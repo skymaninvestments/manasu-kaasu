@@ -25,7 +25,7 @@ export type Say = Answer | MonthLine | ReportSay | Look;
 
 // Written the way people talk at home, English words included, not the way a book would put it.
 const NAMES: Record<Lang, Record<Category, string>> = {
-  ta: { food: "சாப்பாட்டு", transport: "டிரான்ஸ்போர்ட்", groceries: "மளிகை", shopping: "ஷாப்பிங்", fun: "என்டர்டெயின்மென்ட்", bills_other: "பில்ஸ்" },
+  ta: { food: "சாப்பாட்டு", transport: "transport", groceries: "மளிகை", shopping: "shopping", fun: "entertainment", bills_other: "bills" },
   hi: { food: "खाने", transport: "ट्रांसपोर्ट", groceries: "राशन", shopping: "शॉपिंग", fun: "एंटरटेनमेंट", bills_other: "बिल" },
   te: { food: "ఫుడ్", transport: "ట్రాన్స్‌పోర్ట్", groceries: "కిరాణా", shopping: "షాపింగ్", fun: "ఎంటర్‌టైన్‌మెంట్", bills_other: "బిల్స్" },
   kn: { food: "ಊಟದ", transport: "ಟ್ರಾನ್ಸ್‌ಪೋರ್ಟ್", groceries: "ದಿನಸಿ", shopping: "ಶಾಪಿಂಗ್", fun: "ಎಂಟರ್‌ಟೈನ್‌ಮೆಂಟ್", bills_other: "ಬಿಲ್ಸ್" },
@@ -34,7 +34,7 @@ const NAMES: Record<Lang, Record<Category, string>> = {
 };
 
 const digits = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
-const UNIT: Record<Lang, string> = { ta: "ரூபா", hi: "रुपये", te: "రూపాయలు", kn: "ರೂಪಾಯಿ", ml: "രൂപ", en: "rupees" };
+const UNIT: Record<Lang, string> = { ta: "ரூபாய்", hi: "रुपये", te: "రూపాయలు", kn: "ರೂಪಾಯಿ", ml: "രൂപ", en: "rupees" };
 const money = (n: number, lang: Lang) => `${digits.format(Math.abs(n))} ${lang === "en" && Math.abs(n) === 1 ? "rupee" : UNIT[lang]}`;
 
 type Words = {
@@ -74,25 +74,25 @@ const MONTHS: Record<Lang, string[]> = {
 
 const WORDS: Record<Lang, Words> = {
   ta: {
-    start: "இத வாங்கினா,",
-    later: "அடுத்த மாசம் இத வாங்கினா,",
+    start: "இத வாங்கினா",
+    later: "அடுத்த மாசம் இத வாங்கினா",
     basket: (name, left, amount) =>
-      left < 0 ? `${name} பட்ஜெட்ட விட ${amount} அதிகமா போயிடும்.` : left === 0 ? `${name} பட்ஜெட்ல ஒண்ணும் மிச்சம் இருக்காது.` : `${name} பட்ஜெட்ல இன்னும் ${amount} இருக்கும்.`,
-    wallet: (left, amount) => (left < 0 ? `மொத்த பட்ஜெட்ட விட ${amount} அதிகமா போயிடும்.` : left === 0 ? "பர்ஸ்ல ஒண்ணும் மிச்சம் இருக்காது." : `பர்ஸ்ல ${amount} மிச்சம் இருக்கும்.`),
-    but: "ஆனா",
+      left < 0 ? `${name} budget-ல ${amount} over ஆயிடும்.` : left === 0 ? `${name} budget-ல ஒண்ணும் இருக்காது.` : `${name} budget-ல இன்னும் ${amount} இருக்கும்.`,
+    wallet: (left, amount) => (left < 0 ? `மொத்த budget-ல ${amount} over ஆயிடும்.` : left === 0 ? "பர்ஸ் காலி ஆயிடும்." : `பர்ஸ்ல ${amount} இருக்கும்.`),
+    but: "ஆனாலும்",
     month: (left, amount) =>
-      left < 0 ? `இந்த மாசம் பிளான்ல ${amount} குறையுது.` : left === 0 ? "இந்த மாசம் எல்லா பணத்துக்கும் பிளான் போட்டாச்சு." : `இந்த மாசம் பிளான் பண்ண இன்னும் ${amount} இருக்கு.`,
-    waiting: (n) => (n === 0 ? "புது ரிக்வெஸ்ட் எதுவும் இல்ல." : n === 1 ? "ஒரு ரிக்வெஸ்ட் வெயிட்டிங்ல இருக்கு." : `${n} ரிக்வெஸ்ட் வெயிட்டிங்ல இருக்கு.`),
-    next: (day, month, amount) => `அடுத்து, ${MONTHS.ta[month - 1]} ${day}ஆம் தேதிக்குள்ள ${amount} கட்டணும்.`,
+      left < 0 ? `இந்த மாசம் plan-ல ${amount} குறையுது.` : left === 0 ? "இந்த மாசம் எல்லா பணத்துக்கும் plan போட்டாச்சு." : `இந்த மாசம் plan பண்ண இன்னும் ${amount} இருக்கு.`,
+    waiting: (n) => (n === 0 ? "புது request எதுவும் இல்ல." : n === 1 ? "ஒரு request waiting-ல இருக்கு." : `${n} request waiting-ல இருக்கு.`),
+    next: (day, month, amount) => `அடுத்து ${MONTHS.ta[month - 1]} ${day}ஆம் தேதிக்குள்ள ${amount} கட்டணும்.`,
     spent: (m, own, amount) => `${m ? `${m} மாசம்` : "இந்த மாசம் இதுவரைக்கும்"} ${own ? `நீங்க ${amount} செலவு பண்ணிருக்கீங்க.` : `வீட்ல மொத்தம் ${amount} செலவாயிருக்கு.`}`,
-    budget: (left, amount) => (left < 0 ? `பட்ஜெட்ட விட ${amount} அதிகம்.` : left === 0 ? "பட்ஜெட் முழுசா செலவாயிடுச்சு." : `பட்ஜெட்ல ${amount} மிச்சம்.`),
-    has: (name, left, amount) => (left < 0 ? `${name} பட்ஜெட்ட விட ${amount} அதிகமா போயிடுச்சு.` : left === 0 ? `${name} பட்ஜெட்ல ஒண்ணும் மிச்சம் இல்ல.` : `${name} பட்ஜெட்ல இன்னும் ${amount} இருக்கு.`),
-    holds: (left, amount) => (left < 0 ? `மொத்த பட்ஜெட்ட விட ${amount} அதிகமா போயிடுச்சு.` : left === 0 ? "பர்ஸ்ல ஒண்ணும் மிச்சம் இல்ல." : `பர்ஸ்ல இன்னும் ${amount} இருக்கு.`),
+    budget: (left, amount, soFar) => (left < 0 ? `Budget-ல ${amount} over ஆயிடுச்சு.` : left === 0 ? "Budget முழுசா செலவாயிடுச்சு." : soFar ? `Budget-ல இன்னும் ${amount} இருக்கு.` : `Budget-ல ${amount} மிச்சம் ஆச்சு.`),
+    has: (name, left, amount) => capital(left < 0 ? `${name} budget-ல ${amount} over ஆயிடுச்சு.` : left === 0 ? `${name} budget-ல ஒண்ணும் இல்ல.` : `${name} budget-ல இன்னும் ${amount} இருக்கு.`),
+    holds: (left, amount) => (left < 0 ? `மொத்த budget-ல ${amount} over ஆயிடுச்சு.` : left === 0 ? "பர்ஸ் காலி." : `பர்ஸ்ல இன்னும் ${amount} இருக்கு.`),
     spentOn: (name, m, own, amount) => `${m ? `${m} மாசம்` : "இந்த மாசம் இதுவரைக்கும்"} ${own ? "உங்க " : ""}${name} செலவு ${amount}.`,
-    aDay: (n, amount) => (n > 0 ? `இந்த மாசம் முடியற வரைக்கும், ஒரு நாளைக்கு ${amount} வரைக்கும் செலவு பண்ணலாம்.` : "இந்த மாசம் தினசரி செலவுக்கு ஒண்ணும் மிச்சம் இல்ல."),
-    saving: (n, amount) => (n > 0 ? `இந்த மாசம் சேவிங்ஸுக்கு ${amount} எடுத்து வெச்சிருக்கு.` : "இந்த மாசம் சேவிங்ஸுக்கு எதுவும் எடுத்து வெக்கல."),
-    card: (n, amount, rest) => (!rest ? `கிரெடிட் கார்டு பில் ${amount} முழுசா கட்டலாம்.` : n > 0 ? `கிரெடிட் கார்டு பில்லுக்கு இப்போ ${amount} கட்டலாம். இன்னும் ${rest} பாக்கி இருக்கும்.` : `கிரெடிட் கார்டு பில் கட்ட இப்போ பணம் இல்ல. ${rest} பாக்கி இருக்கு.`),
-    change: (name, more, amount, before) => `${name} செலவு, ${before ? `${before} மாசத்த விட` : "போன மாசம் இதே தேதி வரைக்கும் ஆனத விட"} ${amount} ${more ? "அதிகம்" : "கம்மி"}.`,
+    aDay: (n, amount) => (n > 0 ? `இந்த மாசம் முடியற வரைக்கும் ஒரு நாளைக்கு ${amount} வரைக்கும் செலவு பண்ணலாம்.` : "இந்த மாசம் தினசரி செலவுக்கு ஒண்ணும் மிச்சம் இல்ல."),
+    saving: (n, amount) => (n > 0 ? `இந்த மாசம் savings-க்கு ${amount} எடுத்து வெச்சிருக்கு.` : "இந்த மாசம் savings-க்கு எதுவும் எடுத்து வெக்கல."),
+    card: (n, amount, rest) => (!rest ? `Credit card bill ${amount} முழுசா கட்டலாம்.` : n > 0 ? `Credit card bill-க்கு இப்போ ${amount} கட்டலாம். இன்னும் ${rest} பாக்கி இருக்கும்.` : `Credit card bill கட்ட இப்போ பணம் இல்ல. ${rest} பாக்கி இருக்கு.`),
+    change: (name, more, amount, before) => capital(`${name} செலவு ${before ? `${before} மாசத்த விட` : "போன மாசம் இதே தேதி வரைக்கும் ஆனத விட"} ${amount} ${more ? "அதிகம்" : "கம்மி"}.`),
   },
   hi: {
     start: "ये ले लिया तो,",

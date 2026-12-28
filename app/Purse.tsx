@@ -45,7 +45,7 @@ export function Purse({ month, budget, canPlan, clasp, saving, still }: Props) {
       {status === "unplanned" && canPlan
         ? <a className="status unplanned" href="#plan">Plan your month</a>
         : <p className={`status ${status}`} role="status">{over ? `Overspent by ${rupees(-left)}` : WORDS[status as keyof typeof WORDS]}</p>}
-      {!still && <> <a className="status month-link" href="#report">Your month</a></>}
+      {!still && <> <a className="status month-link" href="#report">Reports</a></>}
       {saving && saving.goal > 0 && <> <a className="status saving" href="#plan">Saving {rupees(saving.kept)}{saving.kept < saving.goal && ` of ${rupees(saving.goal)}`}</a></>}
     </section>
   );

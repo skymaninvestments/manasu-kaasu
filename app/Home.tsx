@@ -19,12 +19,13 @@ import { Purse } from "./Purse";
 import { Speak } from "./Speak";
 import { StoreContext } from "./StoreContext";
 import { NudgeCard } from "./Subs";
+import { Tour, tourSeen } from "./Tour";
 import { BillCard, nextText } from "./ToPay";
 import { calm, useGlide } from "./useGlide";
 
 const EXAMPLES = ["How much is left for food?", "2,500 ரூபாக்கு ஷூ வாங்கலாமா?", "Auto 120, coffee 40"] as const;
 
-export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
+export function Home({ snap, act, tour }: { snap: Snapshot; act: Act; /** Show them around first. */ tour: boolean }) {
   const month = purseOf(snap);
   const waiting = snap.requests.filter((r) => r.status === "waiting").length;
   const coming = [...comingUp(snap).map((c) => ({ ...c, big: null })), ...nearCosts(snap).map((b) => ({ key: b.id, name: b.label, amount: b.amount, on: b.dueOn, bill: null, big: b }))].sort((a, b) => a.on.localeCompare(b.on));
@@ -34,6 +35,7 @@ export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
   const kept = useGlide(snap.kept);
   const saving = savingNow(snap); // A Member is never told the goal, so for them it is 0.
   const learning = useContext(StoreContext)?.sample || snap.purchases.length === 0;
+  const invite = learning && !tour && !tourSeen(); // Offered until it is taken once. After that it waits under the plan.
   const nudge = nudgesOf(snap.subs, snap.date)[0];
   const asked = nudge && `${nudge.sub.id}${nudge.kind}${nudge.on}`;
   const [open, setOpen] = useState(""); // Which question is open. A small button until then, so the mic stays on screen.
@@ -63,14 +65,15 @@ export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
         <a className="round" href="#plan" aria-label="Monthly plan"><IconCalendarDollar size={24} stroke={1.75} aria-hidden /></a>
       </header>
       <Purse month={month} budget={sum(Object.values(snap.limits))} clasp={clasp} canPlan={head} saving={saving} />
-      {(month.left < 0 || due || nudge || snap.kept > 0) && (
+      {(month.left < 0 || due || nudge || snap.kept > 0 || invite) && (
         <div className="next">
           {snap.kept > 0 && <a className="status kept" href="#kept"><IconPigMoney size={20} stroke={1.75} aria-hidden /><span>Kept <strong>{rupees(kept)}</strong> by asking first</span></a>}
           {month.left < 0 && (head ? <a className="status unplanned" href="#money/wallet">Where will this money come from?</a> : <span className="note">Ask {heads} before you spend more</span>)}
           {due && !((due.bill || due.big) && open === due.key) && (near && (due.bill || due.big)
             ? <button type="button" className="status due close" aria-expanded={false} onClick={() => setOpen(due.key)}><span className="cut">{due.name}</span> <span>{nextText(due.amount, due.on, snap.date)}</span></button>
             : <a className={near ? "status due close" : "status due"} href="#topay"><span className="cut">{due.name}</span> <span>{nextText(due.amount, due.on, snap.date)}</span></a>)}
-          {nudge && open !== asked && <button type="button" className="status ask" aria-expanded={false} onClick={() => setOpen(asked!)}>{nudge.kind === "check" ? `Still using ${nudge.sub.name}?` : nudge.kind === "cancel" ? `Cancel ${nudge.sub.name} before ${dayMonth(nudge.on)}` : `Did you pay for ${nudge.sub.name}?`}</button>}
+          {invite && <a className="status tour-link" href="#tour">Take the tour</a>}
+          {nudge && !invite && open !== asked && <button type="button" className="status ask" aria-expanded={false} onClick={() => setOpen(asked!)}>{nudge.kind === "check" ? `Still using ${nudge.sub.name}?` : nudge.kind === "cancel" ? `Cancel ${nudge.sub.name} before ${dayMonth(nudge.on)}` : `Did you pay for ${nudge.sub.name}?`}</button>}
         </div>
       )}
       {due?.bill && open === due.key && <section className="card stack near" aria-label={due.name}><BillCard key={due.key} bill={due.bill} snap={snap} act={act} onNotYet={() => setOpen("")} />{coming.length > 1 && <a href="#topay">See all {coming.length} to pay</a>}</section>}
@@ -98,6 +101,7 @@ export function Home({ snap, act }: { snap: Snapshot; act: Act }) {
             if (!calm()) setCoins((all) => [...all, ...bought]); });
         }}
       />
+      {tour && <Tour role={snap.me.role} onClose={() => { location.hash = ""; }} />}
       <div className="done home" role="status">{stays && <p>{stays}</p>}</div>
       {coins.map((coin, i) => (
         <Coin key={coin.id} coin={coin} delay={i * 180} from={clasp.current} to={baskets.current[coin.category]}

@@ -101,7 +101,7 @@ export function Welcome({ unsure, onSample }: { unsure: boolean; onSample: () =>
           <Extra icon={<IconListDetails />} title="Small UPI payments, all at once">Choose a screenshot of your payment history. Tick the ones to add, and each goes to its basket.</Extra>
           <Extra icon={<IconCalendarStar />} title="Big costs ahead">Insurance, a festival or a trip? See how much to set aside each month, and whether your plan has room.</Extra>
           <Extra icon={<IconRepeat />} title="Subscriptions">See what they all cost in a year. Before each one renews, the wallet asks if you still use it.</Extra>
-          <Extra icon={<IconSpeakerphone />} title="Your month, looked back on">See or hear where the money went, what changed since last month, and how you felt when you spent. Download it as a PDF or spreadsheet.</Extra>
+          <Extra icon={<IconSpeakerphone />} title="Your reports">See where the money went in any month, quarter, financial year or dates you choose, and how you felt when you spent. Download it as a PDF or spreadsheet.</Extra>
           <Extra icon={<IconMicrophone />} title="A mic on every screen">Remembered something? Tap the mic wherever you are. You can always type instead.</Extra>
         </ul>
       </section>

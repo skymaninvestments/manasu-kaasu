@@ -1,5 +1,6 @@
 import { readItems, type Feeling, type Item } from "../lib/items";
 import { kannadaAmounts } from "../lib/kannada";
+import { tamilAmounts } from "../lib/tamil";
 import { readPlain } from "../lib/plain";
 import type { Lang } from "../lib/say";
 import { readHeardSubs } from "../lib/subs";
@@ -99,6 +100,8 @@ const OWN_VOICE_WAIT = 5000;
 const OWN_SHORTEST = 850;
 /** Left alone, the copy talks slower than its maker does. This brings it back to their speed. */
 const OWN_PACE = "1.1";
+/** Amounts in words have more letters: whole Tamil sentences measured 880 to 1,180. */
+const OWN_SHORTEST_TAMIL = 650;
 
 /** The app's own voice, a copy of its maker's. null when it is slow, busy, broken or cut short. */
 async function ownVoice(key: string, voice: string, text: string, lang: Lang): Promise<Uint8Array<ArrayBuffer> | null> {
@@ -112,7 +115,7 @@ async function ownVoice(key: string, voice: string, text: string, lang: Lang): P
     }
     const { audio_b64 } = (await res.json()) as { audio_b64?: string };
     const audio = audio_b64 ? bytes(audio_b64) : null;
-    return audio && audio.length >= text.length * OWN_SHORTEST ? audio : null;
+    return audio && audio.length >= text.length * (lang === "ta" ? OWN_SHORTEST_TAMIL : OWN_SHORTEST) ? audio : null;
   } catch {
     console.error("sarvam", "/voices/clone", "too slow, used the backup voice");
     return null;
@@ -121,7 +124,7 @@ async function ownVoice(key: string, voice: string, text: string, lang: Lang): P
 
 /** One short sentence as an MP3. */
 export async function speak(key: string, sentence: string, lang: Lang, voice?: string): Promise<Uint8Array<ArrayBuffer>> {
-  const text = lang === "kn" ? kannadaAmounts(sentence) : sentence;
+  const text = lang === "kn" ? kannadaAmounts(sentence) : lang === "ta" ? tamilAmounts(sentence) : sentence;
   const own = voice ? await ownVoice(key, voice, text, lang) : null;
   if (own) return own;
   const body = JSON.stringify({

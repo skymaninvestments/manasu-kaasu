@@ -2,7 +2,8 @@ import { IconArrowLeft, IconChevronLeft, IconChevronRight, IconDownload, IconFil
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { CATEGORY_NAMES } from "@/lib/items";
-import { dayMonth, fullness, monthName, monthStart, nextMonth, rupees, sum } from "@/lib/money";
+import { dayMonth, fullness, monthName, monthStart, rupees, sum, zero } from "@/lib/money";
+import { badDates, byMonth, type Period, periodName, periodOf, SPAN_NAMES, SPANS, step } from "@/lib/period";
 import { csvOf, monthBefore, type MonthData, reportOf } from "@/lib/report";
 import type { Purchase, Snapshot, Store } from "@/lib/store";
 import { hush } from "@/lib/voice";
@@ -13,14 +14,20 @@ const longDay = (weekday: number) => new Date(Date.UTC(2023, 0, 1 + weekday)).to
 const shortDay = (date: string) => `${longDay(new Date(`${date}T00:00:00Z`).getUTCDay()).slice(0, 3)} ${dayMonth(date)}`;
 /** iPhones and iPads have no "Save as PDF". Their print screen has a Share button instead. */
 const apple = () => /iPhone|iPad/.test(navigator.userAgent) || (navigator.userAgent.includes("Mac") && navigator.maxTouchPoints > 1);
+/** Rounded for reading only. */
+const share = (part: number, whole: number) => (part > 0 && part / whole < 0.01 ? "Less than 1%" : `${Math.round((part / whole) * 100)}% of the total`);
 const openSheet = (el: HTMLDialogElement | null) => { if (el && !el.open) { el.showModal(); el.focus(); } };
 
 export function Report({ snap, store }: { snap: Snapshot; store: Store }) {
   const thisMonth = monthStart(snap.date);
   // In its first three days a month has little to show, so the one that just ended opens instead.
   const early = Number(snap.date.slice(8)) <= 3;
-  const [month, setMonth] = useState(early ? monthBefore(snap.date) : thisMonth);
-  const [got, setGot] = useState<{ month: string; data: MonthData } | null>(null);
+  const [period, setPeriod] = useState<Period>(() => periodOf("month", early ? monthBefore(snap.date) : snap.date));
+  const { span, from, to } = period;
+  const monthly = span === "month";
+  const wrong = span === "dates" ? badDates(from, to, snap.date) : null;
+  const key = `${span}/${from}/${to}`;
+  const [got, setGot] = useState<{ key: string; data: MonthData } | null>(null);
   const [problem, setProblem] = useState("");
   const [again, setAgain] = useState(0);
   const [sheet, setSheet] = useState(false);
@@ -29,29 +36,35 @@ export function Report({ snap, store }: { snap: Snapshot; store: Store }) {
   useEffect(() => {
     let stale = false;
     setProblem("");
-    store.report(month).then((data) => {
+    if (wrong) return;
+    // Older plans are not kept, so a longer report has no budget to compare with.
+    const load = monthly ? store.report(from) : store.between(from, to).then((d): MonthData => ({ ...d, before: [], limits: zero() }));
+    load.then((data) => {
       if (stale) return;
-      if (month < thisMonth && (!data.first || data.first >= thisMonth)) setMonth(thisMonth); // A family that has only just begun.
-      else setGot({ month, data });
-    }).catch((e) => { if (!stale) setProblem(e instanceof Error ? e.message : "This month could not be opened."); });
+      if (monthly && from < thisMonth && (!data.first || data.first >= thisMonth)) setPeriod(periodOf("month", thisMonth)); // A family that has only just begun.
+      else setGot({ key, data });
+    }).catch((e) => { if (!stale) setProblem(e instanceof Error ? e.message : "This report could not be opened."); });
     return () => { stale = true; };
     // `snap` changes whenever anyone in the family saves something.
-  }, [store, month, thisMonth, snap, again]);
+  }, [store, key, monthly, wrong, from, to, thisMonth, snap, again]);
 
-  const name = `${monthName(month)} ${month.slice(0, 4)}`;
+  const name = periodName(period);
   // Phones and computers name the PDF after the page. An iPhone reads it late, so it stays while this screen is open.
   useEffect(() => {
     const before = document.title;
     document.title = `Ask My Wallet ${name}`;
     return () => { document.title = before; };
   }, [name]);
-  const data = got?.month === month ? got.data : null;
+  const data = got?.key === key && !wrong ? got.data : null;
   const first = got?.data.first ?? null;
-  const report = data && reportOf(data, snap.me, month, snap.date);
+  const report = data && reportOf(data, snap.me, from, snap.date);
+  const soFar = to >= snap.date && span !== "dates";
+  const months = data && !monthly ? byMonth(data.purchases, first && first > from ? first : from, to < snap.date ? to : snap.date) : [];
+  const most = Math.max(...months.map((m) => m.spent), 0);
   const member = snap.me.role === "member";
   const who = (p: Purchase) => snap.members.find((m) => m.id === p.userId)?.name ?? "";
   const paidWith = (p: Purchase) => (snap.lenders.find((l) => l.id === p.lenderId) ?? snap.accounts.find((a) => a.id === p.accountId))?.name ?? "Cash";
-  const last = monthName(monthBefore(month));
+  const last = monthName(monthBefore(from));
   const than = report?.soFar ? `by this day in ${last}` : `in ${last}`;
   const differs = (n: number) => (n === 0 ? `The same as ${than}` : `${rupees(Math.abs(n))} ${n > 0 ? "more" : "less"} than ${than}`);
 
@@ -64,7 +77,7 @@ export function Report({ snap, store }: { snap: Snapshot; store: Store }) {
     const url = URL.createObjectURL(new Blob([csvOf(data!.purchases, { who, paidWith: member ? null : paidWith }, snap.me.id, moods)], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = `ask-my-wallet-${month.slice(0, 7)}.csv`;
+    link.download = `ask-my-wallet-${monthly ? from.slice(0, 7) : `${from}-to-${to}`}.csv`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 600_000); // An iPhone asks first, and people may take their time.
     setSheet(false);
@@ -74,13 +87,22 @@ export function Report({ snap, store }: { snap: Snapshot; store: Store }) {
     <div className={`report${moods ? " with-moods" : ""}`}>
       <header className="bar no-print">
         <a className="round" href="#" aria-label="Back to home"><IconArrowLeft size={24} stroke={1.75} aria-hidden /></a>
-        <h1>Your month</h1>
+        <h1>Your reports</h1>
         <button type="button" className="round" aria-label={`Download ${name}`} disabled={!data?.purchases.length} onClick={() => setSheet(true)}><IconDownload size={22} stroke={1.75} aria-hidden /></button>
       </header>
+      <div className="spans no-print" role="group" aria-label="How long">
+        {SPANS.map((s) => <button key={s} type="button" aria-pressed={s === span} onClick={() => setPeriod(periodOf(s, snap.date))}>{SPAN_NAMES[s]}</button>)}
+      </div>
+      {span === "dates" && (
+        <div className="from-to no-print">
+          <label>From<input type="date" className={from ? "" : "empty"} max={snap.date} value={from} onChange={(e) => setPeriod({ ...period, from: e.target.value })} /></label>
+          <label>To<input type="date" className={to ? "" : "empty"} max={snap.date} value={to} onChange={(e) => setPeriod({ ...period, to: e.target.value })} /></label>
+        </div>
+      )}
       <div className="months no-print">
-        <button type="button" className="round" aria-label="The month before" disabled={!first || first >= month} onClick={() => setMonth(monthBefore(month))}><IconChevronLeft size={22} stroke={1.75} aria-hidden /></button>
-        <h2 aria-live="polite">{name}</h2>
-        <button type="button" className="round" aria-label="The next month" disabled={month >= thisMonth} onClick={() => setMonth(nextMonth(month))}><IconChevronRight size={22} stroke={1.75} aria-hidden /></button>
+        {span !== "dates" && <button type="button" className="round" aria-label={`The ${span} before`} disabled={!first || first >= from} onClick={() => setPeriod(step(period, -1))}><IconChevronLeft size={22} stroke={1.75} aria-hidden /></button>}
+        {wrong ? <p className="note" role="status">{wrong}</p> : <h2 aria-live="polite">{name}{span === "year" && <span className="note block">April to March</span>}</h2>}
+        {span !== "dates" && <button type="button" className="round" aria-label={`The next ${span}`} disabled={to >= snap.date} onClick={() => setPeriod(step(period, 1))}><IconChevronRight size={22} stroke={1.75} aria-hidden /></button>}
       </div>
       <div className="print-only">
         <h1>{name}</h1>
@@ -88,12 +110,13 @@ export function Report({ snap, store }: { snap: Snapshot; store: Store }) {
       </div>
 
       {problem ? <><p className="problem" role="alert">{problem}</p><button type="button" onClick={() => setAgain((n) => n + 1)}>Try again</button></>
+        : wrong ? null
         : !report || !data ? <p role="status">Adding it up…</p>
         : data.purchases.length === 0 ? <p className="card">Nothing was spent in {name}.</p>
         : (
           <>
             <section className="hero">
-              <span>{member ? "You spent" : "The family spent"}{report.soFar && " so far"}</span>
+              <span>{member ? "You spent" : "The family spent"}{soFar && " so far"}</span>
               <strong>{rupees(report.total)}</strong>
               <span>
                 {report.budget ? report.total > report.budget ? `${rupees(sum([report.total, -report.budget]))} over the ${rupees(report.budget)} budget` : `${rupees(sum([report.budget, -report.total]))} left of the ${rupees(report.budget)} budget` : `on ${data.purchases.length} ${data.purchases.length === 1 ? "purchase" : "purchases"}`}
@@ -101,7 +124,19 @@ export function Report({ snap, store }: { snap: Snapshot; store: Store }) {
               {report.change !== null && <span>{differs(report.change)}</span>}
               {report.byCard > 0 && <span>{rupees(report.byCard)} of it was paid by card</span>}
             </section>
-            <div className="no-print"><Listen say={report.say} /></div>
+            {monthly && <div className="no-print"><Listen say={report.say} /></div>}
+
+            {months.length > 1 && (
+              <section className="card stack">
+                <h2>Month by month</h2>
+                {months.map((m) => (
+                  <div key={m.month} className="by-month">
+                    <div className="went-top"><span>{monthName(m.month)} {m.month.slice(0, 4)}</span><strong>{rupees(m.spent)}</strong></div>
+                    <div className="went-bar"><span style={{ width: `${fullness(m.spent, most) * 100}%` }} /></div>
+                  </div>
+                ))}
+              </section>
+            )}
 
             <section className="card stack">
               <h2>Where it went</h2>
@@ -112,16 +147,16 @@ export function Report({ snap, store }: { snap: Snapshot; store: Store }) {
                     <span className="chip"><BasketIcon of={b.category} size={20} /></span>
                     <div>
                       <div className="went-top"><span>{CATEGORY_NAMES[b.category]}</span><strong>{rupees(b.spent)}</strong></div>
-                      <div className="went-bar"><span style={{ width: `${fullness(b.spent, member ? report.total : b.limit) * 100}%` }} /></div>
+                      <div className="went-bar"><span style={{ width: `${fullness(b.spent, member || !monthly ? report.total : b.limit) * 100}%` }} /></div>
                       <span className="note block">
-                        {[!member && (left < 0 ? `${rupees(-left)} over` : left === 0 ? "All of it used" : `${rupees(left)} left`), b.change !== null && (b.change === 0 ? "same as before" : `${rupees(Math.abs(b.change))} ${b.change > 0 ? "more" : "less"}`)].filter(Boolean).join(" · ")}
+                        {[!monthly && share(b.spent, report.total), monthly && !member && (left < 0 ? `${rupees(-left)} over` : left === 0 ? "All of it used" : `${rupees(left)} left`), b.change !== null && (b.change === 0 ? "same as before" : `${rupees(Math.abs(b.change))} ${b.change > 0 ? "more" : "less"}`)].filter(Boolean).join(" · ")}
                       </span>
                     </div>
                   </div>
                 );
               })}
-              {report.change === null ? <p className="note">From your second month, you&apos;ll also see what went up or down.</p> : <p className="note">More or less is compared with what was spent {than}.</p>}
-              {!member && !report.soFar && <p className="note">What&apos;s left or over uses the budgets in your plan today.</p>}
+              {!monthly ? null : report.change === null ? <p className="note">From your second month, you&apos;ll also see what went up or down.</p> : <p className="note">More or less is compared with what was spent {than}.</p>}
+              {monthly && !member && !report.soFar && <p className="note">What&apos;s left or over uses the budgets in your plan today.</p>}
             </section>
 
             <section className="card stack moods">
@@ -155,7 +190,7 @@ export function Report({ snap, store }: { snap: Snapshot; store: Store }) {
                 <thead><tr><th>Date</th><th>What</th><th>Basket</th>{!member && <th>Who</th>}{moods && <th>My mood</th>}<th>Amount</th></tr></thead>
                 <tbody>
                   {[...data.purchases].reverse().map((p) => (
-                    <tr key={p.id}><td>{dayMonth(p.date)}</td><td>{p.label}</td><td>{CATEGORY_NAMES[p.category]}</td>{!member && <td>{who(p)}</td>}{moods && <td>{p.feeling}</td>}<td>{rupees(p.amount)}</td></tr>
+                    <tr key={p.id}><td>{dayMonth(p.date)}{from.slice(0, 4) !== to.slice(0, 4) && ` ${p.date.slice(0, 4)}`}</td><td>{p.label}</td><td>{CATEGORY_NAMES[p.category]}</td>{!member && <td>{who(p)}</td>}{moods && <td>{p.feeling}</td>}<td>{rupees(p.amount)}</td></tr>
                   ))}
                 </tbody>
               </table>

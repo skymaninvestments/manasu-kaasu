@@ -1,7 +1,9 @@
 import type { Bill } from "./bill";
 import type { Heard } from "./items";
-import type { Lang, Say } from "./say";
+import { type Lang, type Say, sentence } from "./say";
 import type { HeardSub } from "./subs";
+import { tamilAmounts } from "./tamil";
+import { tighten, toWav } from "./tighten";
 import type { Payment } from "./upi";
 
 async function post(path: string, init: RequestInit): Promise<Response> {
@@ -23,10 +25,17 @@ async function send<T = Heard>(path: string, init: RequestInit): Promise<T> {
   return body as T;
 }
 
-/** The sentence spoken by Bulbul. Only its numbers are sent. */
+/** The sentence spoken aloud. Only its numbers are sent. */
 export async function fetchVoice(say: Say, lang: Lang): Promise<Blob> {
   const res = await post("/api/speak", { body: JSON.stringify({ say, lang }), headers: { "content-type": "application/json" } });
-  return res.blob().catch(() => { throw new Error("The connection dropped. Please try again."); });
+  const clip = await res.blob().catch(() => { throw new Error("The connection dropped. Please try again."); });
+  if (lang !== "ta") return clip;
+  try {
+    const sound = await new OfflineAudioContext(1, 1, 24_000).decodeAudioData(await clip.arrayBuffer());
+    return toWav(tighten(sound.getChannelData(0), sound.sampleRate, tamilAmounts(sentence(say, lang))), sound.sampleRate);
+  } catch {
+    return clip; // It still plays, with its pauses.
+  }
 }
 
 export function sendAudio(audio: Blob) {

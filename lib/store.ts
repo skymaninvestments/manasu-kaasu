@@ -5,6 +5,7 @@ import type { CardBuy, Lender, Repayment, TopUp } from "./borrow";
 import type { Category, Feeling } from "./items";
 import type { Holding, HoldingEdit } from "./holdings";
 import type { Skip } from "./kept";
+import { purchasesBetween } from "./period";
 import { monthBefore, type MonthData } from "./report";
 import type { NewSub, Sub } from "./subs";
 import type { ToPay } from "./topay";
@@ -79,6 +80,8 @@ export interface Store {
   load(): Promise<Snapshot | null>;
   /** One month to look back on, given as its first day. */
   report(month: string): Promise<MonthData>;
+  /** Purchases between two dates, both counted in, and the date of the very first one. */
+  between(from: string, to: string): Promise<Pick<MonthData, "purchases" | "first">>;
   createFamily(family: string, name: string): Promise<void>;
   joinFamily(code: string, name: string): Promise<void>;
   /** Calls back whenever anyone in the family changes something. Returns a way to stop. */
@@ -209,6 +212,7 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
     for (const t of await read(db.rpc("month_accepted", { month_start: month }) as PromiseLike<Reply<{ category: Category; total: number }[]>>)) out[t.category] = Number(t.total);
     return out;
   };
+  const firstDay = async (): Promise<string | null> => (await read(db.from("purchases").select("spent_on").order("spent_on").limit(1)))[0]?.spent_on ?? null;
   const planned = async () => {
     const out = zero();
     for (const b of await read(db.from("baskets").select("category, budget"))) out[b.category as Category] = Number(b.budget);
@@ -293,10 +297,13 @@ export function familyStore(db: SupabaseClient, userId: string): Store {
     },
     async report(month) {
       const [purchases, before, budgets, extra, first] = await Promise.all([
-        purchasesIn(month), purchasesIn(monthBefore(month)), planned(), acceptedIn(month),
-        read(db.from("purchases").select("spent_on").order("spent_on").limit(1)),
+        purchasesIn(month), purchasesIn(monthBefore(month)), planned(), acceptedIn(month), firstDay(),
       ]);
-      return { purchases, before, limits: plus(budgets, extra), first: first[0]?.spent_on ?? null };
+      return { purchases, before, limits: plus(budgets, extra), first };
+    },
+    async between(from, to) {
+      const first = await firstDay();
+      return { purchases: await purchasesBetween(purchasesIn, first, from, to, today()), first };
     },
     async createFamily(name, me) {
       const { error } = await db.rpc("create_family", { family_name: name, my_name: me });

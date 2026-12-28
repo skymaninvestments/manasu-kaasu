@@ -15,6 +15,8 @@ type Env = {
   SARVAM_API_KEY?: string;
   /** The saved copy of the maker's voice at Sarvam. Without it, the ready-made voices speak. */
   VOICE_ID?: string;
+  /** The same person, copied from their Tamil talk. */
+  VOICE_ID_TA?: string;
   STT_MODE: string;
   PER_MINUTE: string;
   DAILY_PER_PERSON: string;
@@ -82,7 +84,7 @@ async function say(request: Request, env: Env): Promise<Response> {
   const key = await guard(request, env);
   const wanted = readSay(await request.json().catch(() => null));
   if (!wanted) throw new Friendly(400, "say", "That can't be read aloud.");
-  const audio = await speak(key, sentence(wanted.say, wanted.lang), wanted.lang, env.VOICE_ID);
+  const audio = await speak(key, sentence(wanted.say, wanted.lang), wanted.lang, (wanted.lang === "ta" && env.VOICE_ID_TA) || env.VOICE_ID);
   return new Response(audio, { headers: { "content-type": "audio/mpeg", "cache-control": "no-store" } });
 }
 
