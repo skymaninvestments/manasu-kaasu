@@ -4,7 +4,7 @@
 
 ### [Open the app: askmywallet.com](https://askmywallet.com)
 
-### [Watch the demo (74 seconds)](https://www.youtube.com/shorts/77hZ4oeRVB8)
+### [Watch the demo (94 seconds)](https://www.youtube.com/shorts/9RqirFyALEw)
 
 ![Ask My Wallet: Can we afford it? Just ask.](app/opengraph-image.png)
 
@@ -32,7 +32,7 @@ No sign-up needed. Open [askmywallet.com](https://askmywallet.com) on a phone, t
 
 1. Tap the big mic and say **"Auto 120, coffee 40"**. Two cards appear, each in the right basket. Tap **Add**.
 2. Tap the mic again and ask **"2,500 ரூபாக்கு ஷூ வாங்கலாமா?"**, **"2500 के जूते ले लूँ क्या?"** or **"Can we buy shoes for 2,500?"** The answer is spoken.
-3. Tap **Still using Netflix?** to see what a forgotten subscription costs in a year.
+3. Tap **Take the tour** for a quick look around. **Still using Netflix?** then takes its place: tap it to see what a forgotten subscription costs in a year.
 4. Ask **"How much is left for food?"**, **"போன மாசம் எவ்வளவு செலவாச்சு?"** or **"How much can we spend today?"**
 5. Tap **Try a sample bill**, or **Snap a bill** and use one of your own. Check the card, then add it.
 6. Tap **UPI history**, then **Try a sample list**. Untick what you don't want, then add the rest together.
