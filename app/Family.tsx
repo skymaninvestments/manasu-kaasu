@@ -1,6 +1,6 @@
 import { IconArrowLeft, IconShare2 } from "@tabler/icons-react";
 import { useState } from "react";
-import type { Invite, InviteRole, Member, Role, Snapshot, Store } from "@/lib/store";
+import { type Invite, type InviteRole, MAX_PEOPLE, type Member, placesLeft, type Role, type Snapshot, type Store } from "@/lib/store";
 import { DeleteAccount } from "./DeleteAccount";
 import type { Act } from "./page";
 
@@ -16,6 +16,7 @@ export function Family({ snap, act, sample, onGone }: { snap: Snapshot; act: Act
   const [role, setRole] = useState<InviteRole>("partner");
   const [busy, setBusy] = useState(false);
   const head = snap.me.role === "head";
+  const places = placesLeft(snap);
   async function run(change: (s: Store) => Promise<unknown>) {
     setBusy(true);
     await act(change);
@@ -28,12 +29,13 @@ export function Family({ snap, act, sample, onGone }: { snap: Snapshot; act: Act
         <h1>{snap.family.name}</h1>
       </header>
       <section className="card stack">
-        <h2>People</h2>
+        <div className="bar"><h2>People</h2><span className="note">{snap.members.length} of {MAX_PEOPLE}</span></div>
         {snap.members.map((m) => <Person key={m.id} person={m} snap={snap} busy={busy} run={run} />)}
       </section>
       {head && (
         <section className="card stack">
           <h2>Invite someone</h2>
+          {places > 0 ? (<>
           <label>
             They join as
             <select value={role} onChange={(e) => setRole(e.target.value as InviteRole)}>
@@ -43,6 +45,8 @@ export function Family({ snap, act, sample, onGone }: { snap: Snapshot; act: Act
           </label>
           <p className="note">{CAN[role]}</p>
           <button type="button" disabled={busy} onClick={() => run((s) => s.createInvite(role))}>Make a code</button>
+          <p className="note">Room for {places} more. A child or grandparent without a phone doesn&apos;t need a place: you can add their requests yourself.</p>
+          </>) : <p className="note">{snap.invites.length ? `Your unused codes keep the last places. A family can have up to ${MAX_PEOPLE} people, so cancel a code to make another.` : `Your family is full. A wallet is for up to ${MAX_PEOPLE} people.`}</p>}
           {snap.invites.length > 0 && <p className="note">Each code lets in one person. Send it only to them.</p>}
           {snap.invites.map((i) => <Code key={i.code} invite={i} sample={sample} busy={busy} onCancel={() => run((s) => s.cancelInvite(i.code))} />)}
         </section>

@@ -32,12 +32,12 @@ No sign-up needed. Open [askmywallet.com](https://askmywallet.com) on a phone, t
 
 1. Tap the big mic and say **"Auto 120, coffee 40"**. Two cards appear, each in the right basket. Tap **Add**.
 2. Tap the mic again and ask **"2,500 ரூபாக்கு ஷூ வாங்கலாமா?"**, **"2500 के जूते ले लूँ क्या?"** or **"Can we buy shoes for 2,500?"** The answer is spoken.
-3. Tap **Take the tour** for a quick look around. **Still using Netflix?** then takes its place: tap it to see what a forgotten subscription costs in a year.
+3. Tap **Take the tour** for a quick look around. Home shows one reminder at a time: tap **1 of 2** until you see **Still using Netflix?**, then tap it to see what a forgotten subscription costs in a year.
 4. Ask **"How much is left for food?"**, **"போன மாசம் எவ்வளவு செலவாச்சு?"** or **"How much can we spend today?"**
-5. Tap **Try a sample bill**, or **Snap a bill** and use one of your own. Check the card, then add it.
-6. Tap **UPI history**, then **Try a sample list**. Untick what you don't want, then add the rest together.
-7. Ask before buying, then tap **Not buying**. The amount joins **Kept by asking first**.
-8. Open **Requests** (top right) and accept or reject what the family asked for. Use the list at the top to see the app as Meena, Arun or Divya.
+5. Tap the mic, then **Try a sample bill**, or **Snap a bill** and use one of your own. Check the card, then add it.
+6. Tap the mic, then **UPI history**, then **Try a sample list**. Untick what you don't want, then add the rest together.
+7. Ask before buying, then tap **Not buying**. The amount joins **Kept by asking first**, under **Plan**.
+8. Open **Requests** in the bar at the bottom and accept or reject what the family asked for. Use the list at the top to see the app as Meena, Arun or Divya.
 
 You can type instead of speaking anywhere there is a mic.
 
@@ -56,6 +56,7 @@ You can type instead of speaking anywhere there is a mic.
 - **Subscriptions.** Shows the yearly cost, asks "Still using it?" before each renewal, and keeps a list to cancel. It cannot cancel anything itself.
 - **Borrowed money.** When a plan runs short, choose where the money comes from. Cards, loans, and family or friends each get a pay-back date.
 - **Bank accounts.** Give an opening balance, and spending, income and repayments move it. The app is not connected to any bank.
+- **Up to five people.** The head invites them with codes that work once. The database holds the limit, so no screen can get around it.
 - **Private inside the family.** Members see only their own purchases and requests, never income, accounts or subscriptions.
 
 ## How Sarvam is used
@@ -89,7 +90,7 @@ flowchart LR
 - **Questions about money:** 36 of 36 typed questions and look-alikes in six languages are sorted correctly (`npm run eval:look`).
 - **Bills:** eight made-up bills, in English, Tamil, Hindi, Telugu, Kannada and Malayalam and one of them a dim, tilted photo, all gave the right amount and basket, most in about four seconds. One Telugu shop name came back with one vowel different. Crumpled and handwritten bills have not been tested.
 - **UPI history:** two made-up lists with 18 payments were read fully right: name, amount, date, basket, and paid, received or failed. It usually takes 4 to 20 seconds, and once took over 25. Three real screenshots, from PhonePe, Paytm and Google Pay and two of them in dark mode, were also read right: all 18 payments shown in full. A payment cut off at the edge of the picture can be misread, so one without a date starts without a tick.
-- **Money rules:** 305 automated tests cover the sums, dates, repayments, reports and wording.
+- **Money rules:** 313 automated tests cover the sums, dates, repayments, reports and wording.
 - **Privacy rules:** `supabase/tests` holds 266 database checks on who can see and change what.
 
 ## Run it on your computer

@@ -32,6 +32,7 @@ export function useRecorder(onClip: (clip: Blob) => void, onProblem: (message: s
   const recorder = useRef<MediaRecorder | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const gone = useRef(false);
+  const dropped = useRef(false);
   const attempt = useRef(0);
   const handlers = useRef({ onClip, onProblem });
   useEffect(() => {
@@ -41,6 +42,14 @@ export function useRecorder(onClip: (clip: Blob) => void, onProblem: (message: s
   const stop = useCallback(() => {
     clearTimeout(timer.current);
     if (recorder.current?.state === "recording") recorder.current.stop();
+  }, []);
+
+  /** They chose another way, so what was heard is thrown away and nothing is said about it. */
+  const cancel = useCallback(() => {
+    attempt.current++;
+    clearTimeout(timer.current);
+    if (recorder.current?.state === "recording") { dropped.current = true; recorder.current.stop(); }
+    setState("idle");
   }, []);
 
   useEffect(() => {
@@ -59,6 +68,7 @@ export function useRecorder(onClip: (clip: Blob) => void, onProblem: (message: s
     setState("starting");
     const mine = ++attempt.current;
     const patience = setTimeout(() => {
+      if (mine !== attempt.current) return;
       attempt.current++;
       setState("idle");
       handlers.current.onProblem(micHelp("NoAnswer", navigator.userAgent));
@@ -85,6 +95,7 @@ export function useRecorder(onClip: (clip: Blob) => void, onProblem: (message: s
       rec.onstop = () => {
         release();
         recorder.current = null;
+        if (dropped.current) { dropped.current = false; return; }
         if (gone.current) return;
         setState("idle");
         if (Date.now() - began < 500 || !parts.length) handlers.current.onProblem("That was too short. Tap, speak, then tap again.");
@@ -101,5 +112,5 @@ export function useRecorder(onClip: (clip: Blob) => void, onProblem: (message: s
     }
   }, [stop]);
 
-  return { state, start, stop };
+  return { state, start, stop, cancel };
 }

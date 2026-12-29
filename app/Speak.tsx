@@ -60,7 +60,7 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
   const textBox = useRef<HTMLInputElement>(null);
 
   // iPhones open the keyboard only if the box is focused within the tap itself.
-  function openTyping() { flushSync(() => setTyping(true)); textBox.current?.focus(); }
+  function openTyping() { mic.cancel(); flushSync(() => setTyping(true)); textBox.current?.focus(); }
   const cards = cardsOf(snap);
   const ways = waysOf(snap);
   const show = (items: Item[], sentence = "") => { const { paid } = spokenPaid(sentence, snap); setRows(items.map((item) => ({ id: crypto.randomUUID(), item, paid }))); };
@@ -193,11 +193,11 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
       {rows.length === 0 && !upi && (
         <>
           <MicButton state={mic.state} busy={busy} doing={reading === "bill" ? "Reading your bill…" : reading === "list" ? "Reading your payments… it can take half a minute" : undefined} hint={hint} onStart={() => { setProblem(""); setSaid(null); wakeVoice(); mic.start(); }} onStop={mic.stop} />
-          {!only && !busy && mic.state === "idle" && (
+          {!only && !busy && (startNow || mic.state === "idle") && (
             <>
               <div className="snaps">
-                <button type="button" className="soft snap" onClick={() => photoBox.current?.click()}><IconCamera size={20} stroke={1.75} aria-hidden /> Snap a bill</button>
-                <button type="button" className="soft snap" aria-expanded={picking} onClick={() => setPicking(!picking)}><IconListDetails size={20} stroke={1.75} aria-hidden /> UPI history</button>
+                <button type="button" className="soft snap" onClick={() => { mic.cancel(); photoBox.current?.click(); }}><IconCamera size={20} stroke={1.75} aria-hidden /> Snap a bill</button>
+                <button type="button" className="soft snap" aria-expanded={picking} onClick={() => { mic.cancel(); setPicking(!picking); }}><IconListDetails size={20} stroke={1.75} aria-hidden /> UPI history</button>
               </div>
               {picking && <PickList sample={!!store?.sample} onPick={snapList} />}
               <input ref={photoBox} type="file" accept="image/*" hidden aria-label="Photo of a bill" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) snapBill(() => smallPhoto(file)); }} />
@@ -206,8 +206,8 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
           {examples && !busy && !look && !picking && (
             <div className="examples">
               <p className="note">Or tap one to try it</p>
-              {examples.map((e) => <button key={e} type="button" className="soft" onClick={() => { wakeVoice(); run(sendText(e), true, e); }}>“{e}”</button>)}
-              {store?.sample && <button type="button" className="soft" onClick={() => snapBill(async () => (await fetch("/sample-bill.jpg")).blob())}>Try a sample bill</button>}
+              {examples.map((e) => <button key={e} type="button" className="soft" onClick={() => { mic.cancel(); wakeVoice(); run(sendText(e), true, e); }}>“{e}”</button>)}
+              {store?.sample && <button type="button" className="soft" onClick={() => { mic.cancel(); snapBill(async () => (await fetch("/sample-bill.jpg")).blob()); }}>Try a sample bill</button>}
             </div>
           )}
           {!typing && <button type="button" className="quiet" onClick={openTyping}>Type instead</button>}

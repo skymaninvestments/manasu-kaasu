@@ -8,13 +8,13 @@ const markSeen = () => { try { localStorage.setItem(SEEN, "1"); } catch { /* Pri
 type Stop = { /** What is lit up on the home screen. */ at: string; title: string; text: string; not?: Role };
 const STOPS: Stop[] = [
   { at: ".purse", title: "What’s left", text: "The money left for this month, and how much a day is safe to spend." },
-  { at: ".baskets", title: "Six baskets", text: "Everything you buy goes into one of these. Tap a basket to see what’s inside, or to fix something." },
+  { at: ".baskets", title: "Six baskets", text: "Everything you buy goes into one of these, and each shows what’s left in it. Tap a basket to see what’s inside, or to fix something." },
   { at: ".mic", title: "Say what you spent", text: "Tap and talk, in Tamil, Hindi, Telugu, Kannada, Malayalam or English. Try “Auto 120, coffee 40”. You check it before it’s added." },
   { at: ".mic", title: "Ask before you buy", text: "Try “Can I buy shoes for 2,500?” You’ll hear what would be left. If you decide not to buy, the app remembers what you kept." },
-  { at: ".snaps", title: "Or show it", text: "Take a photo of a bill, or pick a screenshot of your UPI history." },
-  { at: "a[href='#requests']", title: "Need something?", text: "Anyone in the family can ask here, and the head says yes or no." },
-  { at: "header a[href='#plan']", title: "Your plan", text: "Budgets, bank accounts, card bills, subscriptions and big costs ahead, all in one place.", not: "member" },
-  { at: "a[href='#report']", title: "Your reports", text: "See any month, quarter, year or dates you choose. Download it as a PDF or a spreadsheet." },
+  { at: ".mic", title: "Or show it", text: "Tap the mic, then take a photo of a bill, or pick a screenshot of your UPI history." },
+  { at: ".dock a[href='#requests']", title: "Need something?", text: "Anyone in the family can ask here, and the head says yes or no." },
+  { at: ".dock a[href='#plan']", title: "Your plan", text: "Budgets, bank accounts, card bills, subscriptions and big costs ahead, all in one place.", not: "member" },
+  { at: ".dock a[href='#report']", title: "Your reports", text: "See any month, quarter, year or dates you choose. Download it as a PDF or a spreadsheet." },
 ];
 
 /** A short walk around the home screen. One thing is lit up at a time. */

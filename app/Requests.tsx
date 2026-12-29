@@ -1,13 +1,10 @@
-import { IconArrowLeft } from "@tabler/icons-react";
 import { useState } from "react";
 import { CATEGORY_NAMES } from "@/lib/items";
 import { rupees, sum } from "@/lib/money";
-import { saveRows } from "@/lib/save";
-import { leftInPlan, purseOf } from "@/lib/snap";
+import { leftInPlan } from "@/lib/snap";
 import type { Decision, FamilyRequest, Snapshot } from "@/lib/store";
 import { BasketIcon } from "./icons";
 import type { Act } from "./page";
-import { Speak } from "./Speak";
 import { useGlide } from "./useGlide";
 
 /** Members speak a request. The head sees what it does to the plan, then accepts or rejects. */
@@ -19,12 +16,10 @@ export function Requests({ snap, act }: { snap: Snapshot; act: Act }) {
   return (
     <>
       <header className="bar">
-        <a className="round" href="#" aria-label="Back to home"><IconArrowLeft size={24} stroke={1.75} aria-hidden /></a>
         <h1>Requests</h1>
       </header>
       {seesPlan && <Left left={left} asked={sum(waiting.map((r) => r.amount))} count={waiting.length} head={snap.me.role === "head"} />}
-      <Speak snap={snap} left={purseOf(snap).left} only="request" hint="Tap and ask: “New shoes, 2,000”"
-        onSave={(rows, said) => act((s) => saveRows(s, rows, snap, said))} />
+      <p className="note">Need something? Tap the mic and say “New shoes, 2,000”.</p>
       <section className="stack" aria-live="polite">
         <h2>Waiting</h2>
         {waiting.length === 0 && <p className="note">Nothing is waiting.</p>}

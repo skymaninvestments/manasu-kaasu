@@ -1,12 +1,12 @@
-import { IconArrowLeft, IconChevronRight, IconPigMoney, IconPlus, IconX } from "@tabler/icons-react";
+import { IconChevronRight, IconPigMoney, IconPlus, IconX } from "@tabler/icons-react";
 import { type FormEvent, useState } from "react";
 import { CATEGORIES, CATEGORY_NAMES, type Category } from "@/lib/items";
 import { openAccounts } from "@/lib/accounts";
 import { broughtIn, dueThisMonth, nextDue, owedInAll, planLeft } from "@/lib/borrow";
 import { dayMonth, EVERYDAY, monthName, monthStart, readAmount, rupees, sum } from "@/lib/money";
 import { piecesIn, waitingCosts } from "@/lib/big";
-import { saveRows } from "@/lib/save";
-import { duesOf, purseOf } from "@/lib/snap";
+import { savingNow } from "@/lib/look";
+import { duesOf } from "@/lib/snap";
 import { costOf } from "@/lib/subs";
 import type { Line, Member, Snapshot } from "@/lib/store";
 import { ROLE_NAMES } from "./Family";
@@ -16,7 +16,6 @@ import { SAVINGS_NAMES, SOURCE_NAMES } from "./Money";
 import { MoneyField } from "./MoneyField";
 import type { Act } from "./page";
 import { Settle } from "./PaidWith";
-import { Speak } from "./Speak";
 import { useGlide } from "./useGlide";
 
 export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave: () => void }) {
@@ -45,13 +44,13 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
   const owed = owedInAll(snap);
   const left = planLeft({ income, limits: withRequests, goal, topUps: snap.topUps, due, ahead });
   const month = monthName(snap.date);
+  const saving = savingNow(snap);
   const open = openAccounts(snap.accounts);
   const share = (n: number) => ({ width: `${(n / Math.max(1, sum([earned, extraMoney]), sum([earned, extraMoney, -left]))) * 100}%` });
 
   return (
     <>
       <header className="bar">
-        <a className="round" href="#" aria-label="Back to home"><IconArrowLeft size={24} stroke={1.75} aria-hidden /></a>
         <h1>{month} plan</h1>
         <span className="tag">{ROLE_NAMES[snap.me.role]}</span>
       </header>
@@ -64,10 +63,7 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
           <span className="c-save" style={share(sum([goal, ahead]))} />
         </div>
       )}
-      {head && (
-        <Speak snap={snap} left={purseOf(snap).left} only="budget" hint="Tap and fill a basket: “Groceries 8,000”"
-          onSave={(rows, said) => act((s) => saveRows(s, rows, snap, said))} />
-      )}
+      {head && <p className="note">To fill a basket, tap the mic and say “Groceries 8,000”.</p>}
 
       {seesAll && (
         <section className="card stack">
@@ -137,7 +133,7 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
       {seesAll && (
         <section className="card stack">
           <div className="line">
-            <span className="name"><span className="chip c-save"><IconPigMoney size={20} stroke={1.75} aria-hidden /></span>Savings goal</span>
+            <span className="name"><span className="chip c-save"><IconPigMoney size={20} stroke={1.75} aria-hidden /></span><span>Savings goal{saving.kept < saving.goal && <span className="note block">{rupees(saving.kept)} of {rupees(saving.goal)} is still set aside</span>}</span></span>
             {head ? <MoneyField label="Savings goal" value={snap.savingsGoal} onDraft={draft("goal")} onSave={(amount) => act((s) => s.setSavingsGoal(amount))} /> : <span className="fixed">{rupees(snap.savingsGoal)}</span>}
           </div>
         </section>
@@ -168,6 +164,12 @@ export function Plan({ snap, act, onLeave }: { snap: Snapshot; act: Act; onLeave
         <a className="card line go" href="#ahead">
           <span><strong>Big costs ahead</strong><span className="note block">{costs.length ? costs.map((b) => b.label).join(", ") : "Insurance, a festival or a trip, a little each month"}</span></span>
           {ahead > 0 && <span className="fixed">{rupees(ahead)}<span className="note block">this month</span></span>}<IconChevronRight size={20} stroke={1.75} aria-hidden />
+        </a>
+      )}
+      {snap.kept > 0 && (
+        <a className="card line go" href="#kept">
+          <span><strong>Kept by asking first</strong><span className="note block">What you asked about and chose not to buy</span></span>
+          <span className="fixed">{rupees(snap.kept)}</span><IconChevronRight size={20} stroke={1.75} aria-hidden />
         </a>
       )}
       <a className="card line go" href="#family">

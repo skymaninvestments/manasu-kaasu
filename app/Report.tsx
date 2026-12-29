@@ -1,4 +1,4 @@
-import { IconArrowLeft, IconChevronLeft, IconChevronRight, IconDownload, IconFileText, IconLock, IconTable, IconX } from "@tabler/icons-react";
+import { IconChevronLeft, IconChevronRight, IconDownload, IconFileText, IconLock, IconTable, IconX } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { CATEGORY_NAMES } from "@/lib/items";
@@ -86,7 +86,6 @@ export function Report({ snap, store }: { snap: Snapshot; store: Store }) {
   return (
     <div className={`report${moods ? " with-moods" : ""}`}>
       <header className="bar no-print">
-        <a className="round" href="#" aria-label="Back to home"><IconArrowLeft size={24} stroke={1.75} aria-hidden /></a>
         <h1>Your reports</h1>
         <button type="button" className="round" aria-label={`Download ${name}`} disabled={!data?.purchases.length} onClick={() => setSheet(true)}><IconDownload size={22} stroke={1.75} aria-hidden /></button>
       </header>

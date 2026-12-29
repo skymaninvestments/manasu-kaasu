@@ -2,9 +2,31 @@ import { describe, expect, it } from "vitest";
 import { leftToAllocate } from "../lib/money";
 import { sampleStore } from "../lib/sample";
 import { saveRows, type Row } from "../lib/save";
+import { readFileSync } from "node:fs";
+import { MAX_PEOPLE, placesLeft } from "../lib/store";
 
 const ask = (label: string, amount: number, forName?: string): Row =>
   ({ id: crypto.randomUUID(), forName, item: { kind: "request", label, amount, category: "shopping", feeling: "sad" } });
+
+describe("five people in a family", () => {
+  it("counts people and unused codes, and frees a place when a code is cancelled", async () => {
+    const store = sampleStore();
+    expect(placesLeft((await store.load())!)).toBe(2);
+    await store.createInvite("member");
+    await store.createInvite("member");
+    const full = (await store.load())!;
+    expect([full.members.length + full.invites.length, placesLeft(full)]).toEqual([MAX_PEOPLE, 0]);
+    await expect(store.createInvite("member")).rejects.toThrow("up to 5 people");
+    await store.cancelInvite(full.invites[0].code);
+    expect(placesLeft((await store.load())!)).toBe(1);
+    await store.createInvite("member");
+    expect(new Set((await store.load())!.invites.map((i) => i.code)).size).toBe(2);
+  });
+  it("uses the same number as the database", () => {
+    const sql = readFileSync("supabase/migrations/0014_five_people.sql", "utf8");
+    expect(sql.match(/>= (\d+) then raise exception '(full|family_full)'/g)).toEqual([`>= ${MAX_PEOPLE} then raise exception 'full'`, `>= ${MAX_PEOPLE} then raise exception 'family_full'`]);
+  });
+});
 
 describe("family requests", () => {
   it("adds an accepted request to its basket for this month, and takes it out again on undo", async () => {

@@ -14,6 +14,15 @@ import { CONTACT, PolicyLinks } from "./Policy";
 import { Purse } from "./Purse";
 import "./welcome.css";
 
+/** What the app is, in the form search engines read. Only what the page itself says. */
+const ABOUT = JSON.stringify({
+  "@context": "https://schema.org", "@type": "WebApplication", name: "Ask My Wallet", url: "https://askmywallet.com/", image: "https://askmywallet.com/opengraph-image.png",
+  description: "A family budget app you can talk to. Say what you spent, or ask before you buy, and see what is left for the month.",
+  applicationCategory: "FinanceApplication", operatingSystem: "Any phone or computer with a browser", browserRequirements: "Requires JavaScript",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+  featureList: ["Add spending by voice in Tamil, Hindi, Telugu, Kannada, Malayalam or English", "Ask before you buy", "One budget for the whole family", "Bill photos", "Subscription calendar", "Monthly reports"],
+});
+
 // The same made-up family as the sample, so the picture matches what people find when they try it.
 const LIMITS: Record<Category, number> = { food: 6000, transport: 4000, groceries: 9000, shopping: 2000, fun: 1000, bills_other: 28000 };
 const SPENT: Record<Category, number> = { food: 450, transport: 1620, groceries: 850, shopping: 0, fun: 600, bills_other: 18000 };
@@ -41,6 +50,7 @@ export function Welcome({ unsure, onSample }: { unsure: boolean; onSample: () =>
   const sample = <button type="button" className="soft" onClick={onSample}>Try a sample family</button>;
   return (
     <div className={`landing${unsure ? " unsure" : ""}`}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ABOUT }} />
       <header className="top">
         <div className="wide">
           <span className="brand"><Logo /></span>
@@ -125,7 +135,7 @@ export function Welcome({ unsure, onSample }: { unsure: boolean; onSample: () =>
       <section className="wide" id="family">
         <div>
           <h2>One wallet. Everyone sees what they should.</h2>
-          <p className="lead">Each person joins from their own phone with an invite code.</p>
+          <p className="lead">Up to five people, each on their own phone, with an invite code.</p>
           <ul className="people">
             <li><span className="tag">Head</span><h3>Runs the plan</h3><p>Sets the budget, accepts or rejects requests, and invites the family.</p></li>
             <li><span className="tag">Partner</span><h3>Sees the whole picture</h3><p>Sees the plan, the bills and the bank accounts, and adds their own income.</p></li>
@@ -148,6 +158,7 @@ export function Welcome({ unsure, onSample }: { unsure: boolean; onSample: () =>
         <div className="asked">
           <Asked q="Do I have to pay?">Not now. It&apos;s free today, and we don&apos;t ask for a card. It will become a paid subscription in the near future. We&apos;ll show you the price first, and you decide whether to continue.</Asked>
           <Asked q="Which phones does it work on?">Any recent iPhone or Android phone, in the browser. It opens on a computer too.</Asked>
+          <Asked q="How many of us can join?">Up to five people in one family. Someone without a phone doesn&apos;t need a place: the head or partner can ask for things on their behalf.</Asked>
           <Asked q="Do I have to speak?">No. You can type the same sentence, or fill in a card yourself.</Asked>
           <Asked q="Can I mix Tamil and English?">Yes. Hindi, Telugu, Kannada and Malayalam mix with English too. “Auto 120, kaaikari 300” works just as it is.</Asked>
           <Asked q="Does it read my bank messages?">No. It counts only what your family adds. If a balance looks wrong, you can correct it.</Asked>
@@ -186,7 +197,7 @@ function Picture() {
   return (
     <div className="picture">
       <div className="phone" aria-hidden="true">
-        <Purse month={{ left, status: "on_track", safePerDay: Math.floor(left / 15) }} budget={50000} canPlan={false} clasp={clasp} still />
+        <Purse month={{ left, status: "on_track", safePerDay: Math.floor(left / 15) }} budget={50000} canPlan={false} clasp={clasp} />
         <div className="baskets">
           {CATEGORIES.map((c) => <Basket key={c} still category={c} spent={SPENT[c] + added(c)} budget={LIMITS[c]} />)}
         </div>

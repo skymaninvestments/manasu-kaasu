@@ -1,5 +1,5 @@
 import { type Account, balanceOf, mainAccount } from "./accounts";
-import { type FamilyRequest, Friendly, type Line, type Member, type Purchase, type Snapshot, type Store, USED_ACCOUNT, USED_CARD } from "./store";
+import { type FamilyRequest, Friendly, type Line, type Member, placesLeft, type Purchase, REFUSALS, type Snapshot, type Store, USED_ACCOUNT, USED_CARD } from "./store";
 import type { Lender } from "./borrow";
 import type { Sub } from "./subs";
 import { daysInMonth, monthStart, noCash, nextMonth, plus, sum, today, zero } from "./money";
@@ -148,7 +148,9 @@ export function sampleStore(): Store {
     watch: () => () => {},
     viewAs(memberId) { viewer = memberId; },
     async createInvite(role) {
-      data.invites.push({ code: `SAMPLE${data.invites.length + 1}`, role, expires: new Date(Date.now() + 7 * 86_400_000).toISOString() });
+      if (!placesLeft(data)) throw new Friendly(REFUSALS.full);
+      const n = Math.max(0, ...data.invites.map((i) => Number(i.code.slice(6)))) + 1; // never the same as a code still waiting
+      data.invites.push({ code: `SAMPLE${n}`, role, expires: new Date(Date.now() + 7 * 86_400_000).toISOString() });
     },
     async cancelInvite(code) { data.invites = data.invites.filter((i) => i.code !== code); },
     async setRole(memberId, role) { edit(data.members, memberId, { role }); },

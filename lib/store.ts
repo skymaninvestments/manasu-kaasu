@@ -169,11 +169,17 @@ async function change(query: PromiseLike<Reply<unknown[] | null>>, used = USED_C
   if (!data?.length) throw new Friendly("That could not be changed. It may have been removed, or only the head can change it.");
 }
 
+/** The database holds to this too, in create_invite and join_family. */
+export const MAX_PEOPLE = 5;
+/** People who have joined, and codes still waiting to be used. */
+export const placesLeft = (snap: Pick<Snapshot, "members" | "invites">) => Math.max(0, MAX_PEOPLE - snap.members.length - snap.invites.length);
+
 /** The database names each refusal with one word. */
-const REFUSALS: Record<string, string> = {
+export const REFUSALS: Record<string, string> = {
   bad_code: "That code did not work. It may have been used already, or be more than 7 days old. Ask for a new one.",
   has_family: "You already belong to a family.",
-  too_many: "You have 10 unused codes. Cancel one first.",
+  full: `A family can have up to ${MAX_PEOPLE} people. An unused code keeps a place, so cancel one to make another.`,
+  family_full: `This family already has ${MAX_PEOPLE} people, the most a wallet can have. Ask the head of the family.`,
   only_head: "Only the head of the family can do that.",
   last_head: "A family needs at least one head. Make someone else the head first.",
   gone: "That has already been removed.",

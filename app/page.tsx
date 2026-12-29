@@ -8,6 +8,7 @@ import { CATEGORIES, type Category } from "@/lib/items";
 import { Ahead } from "./Ahead";
 import { Accounts } from "./Accounts";
 import { Family, ROLE_NAMES } from "./Family";
+import { Dock } from "./Dock";
 import { FamilySetup } from "./FamilySetup";
 import { FloatingMic } from "./FloatingMic";
 import { Home } from "./Home";
@@ -152,11 +153,13 @@ export default function App() {
   }
   if (snap === null) return <>{alert}<FamilySetup key={invite} act={act} invite={invite} onLeave={leave} /></>;
 
-  // Home has its own big mic. An address that shows Home instead must not get a second one.
+  // Home draws its own bar, because the coins start there. An address that shows Home instead must not get a second mic.
   const seesAll = snap.me.role !== "member";
   const away = ["plan", "spending", "report", "requests", "family", "kept", "topay"].includes(screen) || (screen === "money" && snap.me.role === "head") || (["accounts", "repay", "subscriptions", "ahead"].includes(screen) && seesAll);
   const basket = CATEGORIES.includes(detail as Category) ? (detail as Category) : null;
-  const ownMic = ["requests", "subscriptions"].includes(screen) || (screen === "plan" && snap.me.role === "head"); // One mic on a screen is enough.
+  const tab = screen === "requests" || screen === "plan" || screen === "report" ? screen : null;
+  const only = screen === "requests" ? "request" : screen === "plan" && snap.me.role === "head" ? "budget" : undefined;
+  const mic = away && screen !== "subscriptions" && <FloatingMic key={`${screen}/${detail}/${snap.me.id}`} snap={snap} act={act} problem={alert} docked={!!tab} only={only} />; // Subscriptions has its own mic, and one on a screen is enough.
   return (
     <StoreContext value={store}>
       {sample && (
@@ -182,8 +185,8 @@ export default function App() {
         : screen === "subscriptions" && snap.me.role !== "member" ? <Subs snap={snap} act={act} />
         : screen === "ahead" && snap.me.role !== "member" ? <Ahead snap={snap} act={act} />
         : screen === "family" ? <Family snap={snap} act={act} sample={sample !== null} onGone={leave} />
-        : <Home key={snap.me.id} snap={snap} act={act} tour={screen === "tour"} />}
-      {away && !ownMic && <FloatingMic key={`${screen}/${detail}/${snap.me.id}`} snap={snap} act={act} problem={alert} />}
+        : <Home key={snap.me.id} snap={snap} act={act} tour={screen === "tour"} problem={alert} />}
+      {tab ? <Dock at={tab} snap={snap}>{mic}</Dock> : mic}
       {alert && <div className="toast">{alert}</div>}
     </StoreContext>
   );

@@ -7,8 +7,8 @@ const font = Google_Sans({ subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://askmywallet.com"),
-  title: "Ask My Wallet: the family budget you can talk to",
-  description: "Say what you spent, or ask before you buy, in Tamil, Hindi, Telugu, Kannada, Malayalam or English. See what's left for the family before the money is gone.",
+  title: "Ask My Wallet: the family budget app you can talk to",
+  description: "A family budget app for India. Say what you spent, or ask before you buy, in Tamil, Hindi, Telugu, Kannada, Malayalam or English. Free today, with no ads.",
   alternates: { canonical: "/" },
   openGraph: { type: "website", url: "/", siteName: "Ask My Wallet", title: "Can we afford it? Just ask.", description: "The family budget you can talk to, in Tamil, Hindi, Telugu, Kannada, Malayalam and English." },
   twitter: { card: "summary_large_image" },

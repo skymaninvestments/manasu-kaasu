@@ -2,7 +2,7 @@ import { IconArrowLeft, IconChevronRight, IconPlus, IconReceipt } from "@tabler/
 import { type FormEvent, useState } from "react";
 import { mainAccount, type Paid } from "@/lib/accounts";
 import { CATEGORIES, CATEGORY_NAMES, type Category } from "@/lib/items";
-import { dayMonth, monthName, nextMonth, rupees, sum } from "@/lib/money";
+import { monthName, nextMonth, rupees, sum } from "@/lib/money";
 import type { Snapshot } from "@/lib/store";
 import { comingUp, isAside, keepBill, payBill, readToPay, type ToPay, whenDue } from "@/lib/topay";
 import { BasketIcon } from "./icons";
@@ -108,9 +108,4 @@ function BillForm({ bill, snap, text, onCancel, onSave }: { bill?: ToPay; snap: 
       <div className="pair" ref={intoView}><button type="button" className="soft" disabled={busy} onClick={onCancel}>Cancel</button><button type="submit" disabled={busy}>{busy ? "Saving…" : text}</button></div>
     </form>
   );
-}
-
-/** The nearest thing to pay, as one small button on Home, so the mic stays on the first screen. */
-export function nextText(amount: number, on: string, date: string) {
-  return on < date ? `${rupees(amount)} was due ${dayMonth(on)}` : on === date ? `${rupees(amount)} today` : `${rupees(amount)} by ${dayMonth(on)}`;
 }
