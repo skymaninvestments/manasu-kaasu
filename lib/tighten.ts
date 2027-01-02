@@ -2,7 +2,7 @@
 // Only silence is taken out. The pause at the end of each sentence stays.
 
 /** Longest silence kept between words, and at the end of a sentence, in seconds. */
-const INSIDE = 0.1, END = 0.3;
+const INSIDE = 0.05, END = 0.22;
 type Gap = { at: number; long: number };
 
 /** Silences of 60 ms or more after the first sound and before the last, in seconds. */
