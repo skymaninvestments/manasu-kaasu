@@ -56,6 +56,7 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
   const photoBox = useRef<HTMLInputElement>(null);
   const store = useContext(StoreContext);
   const lookBox = useRef<HTMLDivElement>(null);
+  const answerBox = useRef<HTMLDivElement>(null);
   const confirmBox = useRef<HTMLDivElement>(null);
 
   const textBox = useRef<HTMLInputElement>(null);
@@ -146,7 +147,7 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
   }, [problem]);
 
   useEffect(() => {
-    if (rows.length) confirmBox.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (rows.length) (answerBox.current ?? confirmBox.current)?.scrollIntoView({ block: "nearest", behavior: "smooth" }); // They asked, so the answer comes first.
   }, [rows.length]);
 
   useEffect(() => { if (look) lookBox.current?.scrollIntoView({ block: "center", behavior: "smooth" }); }, [look]);
@@ -163,8 +164,10 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
   const spentRows = rows.filter((r) => r.item.kind === "purchase"), on = spentRows[0]?.date ?? snap.date;
   const past = isPast(on, snap.date) && !badDay(on, snap.date);
   const nowCosts = costs.filter((r) => r.item.kind !== "purchase" || !past); // Last month's spending leaves this month's money alone.
-  const effectOfAll = later ? (rows.every((r) => r.item.amount !== null) ? answerNext(rows.map(({ item }) => ({ category: item.category, amount: item.amount! })), snap.budgets) : null) : buying && rows.every((r) => r.item.amount !== null)
+  const found = later ? (rows.every((r) => r.item.amount !== null) ? answerNext(rows.map(({ item }) => ({ category: item.category, amount: item.amount! })), snap.budgets) : null) : buying && rows.every((r) => r.item.amount !== null)
     ? answerFor(rows.map(({ item, paid }) => ({ category: item.category, amount: item.amount!, byCard: !!paid?.lenderId })), snap.limits, snap.spent, left) : null;
+  const planned = sum(Object.values(later ? snap.budgets : snap.limits)) > 0; // Without a plan there is no budget for it to fit.
+  const effectOfAll = found && planned ? { ...found, fits: true as const } : found;
   const heads = snap.members.filter((m) => m.role === "head").map((m) => m.name).join(" or ");
   // Someone else decides where more money comes from.
   const askHead = snap.me.role !== "head" && nowCosts.length > 0 && sum([left, ...nowCosts.filter((r) => !r.paid?.lenderId).map((r) => -(r.item.amount ?? 0))]) < 0;
@@ -172,7 +175,7 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
   // The bank balance is not the budget, so it is mentioned only when it is too small.
   const tooLow = ways.accounts.filter((a) => { const from = sum(costs.filter((r) => r.paid?.accountId === a.id).map((r) => r.item.amount ?? 0)); return from > 0 && from > a.balance && a.openedOn <= on; });
   const effect = (item: Item, byCard: boolean) => {
-    // One question is answered in full below its card.
+    // One question is answered in full above its card.
     if (item.kind !== "ask" || item.amount === null || later || (effectOfAll && rows.length === 1)) return null;
     const basket = sum([snap.limits[item.category], -snap.spent[item.category], -item.amount]);
     const wallet = byCard ? left : sum([left, -item.amount]);
@@ -239,6 +242,7 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
         {typeof look !== "string" && look.ask === "card" && <p className="note"><a href={`#repay/${cardDues(snap)[0]?.lender.id ?? ""}`}>See full, part and minimum</a></p>}</div>}
       {rows.length > 0 && (
         <>
+          {effectOfAll && <div ref={answerBox}><Listen say={effectOfAll} auto={aloud} /></div>}
           <ul className="cards">
             {rows.map(({ id, item, forName, paid }, i) => (
               <ItemCard key={id} item={item} index={i} only={only} effect={effect(item, !!paid?.lenderId)}
@@ -250,7 +254,6 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
             ))}
           </ul>
           {costs.length > 1 && <p className="total">In total: {rupees(sum(costs.map((r) => r.item.amount ?? 0)))}</p>}
-          {effectOfAll && <Listen say={effectOfAll} auto={aloud} />}
           {bill && <p className="note">Check the amount{unpaid ? "" : " and the date"} against your bill.</p>}
           {unpaid && onLater && <label className="pay-by">Pay by<input type="date" className={payBy ? "" : "empty"} min={snap.date} value={payBy!} onChange={(e) => { setProblem(""); setPayBy(e.target.value); }} /></label>}
           {spentRows.length > 0 && !unpaid && <label className="pay-by">Spent on<input type="date" min={earliest(snap.date)} max={snap.date} value={on} onChange={(e) => { const date = e.target.value || undefined; setRows((all) => all.map((r) => (r.item.kind === "purchase" ? { ...r, date } : r))); }} /></label>}

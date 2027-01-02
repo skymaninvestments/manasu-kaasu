@@ -30,9 +30,34 @@ export function spokenPaid(sentence: string, snap: Snapshot): { paid: Paid; /** 
   const named = namedAccount(sentence, openAccounts(snap.accounts));
   return { paid: { lenderId: null, accountId: named?.id ?? mainAccount(snap.accounts) }, said: named !== null || saysCard(sentence) };
 }
-/** The head has nobody to ask, so their "Can I buy…?" is a question about the money, not a request. */
-export const ownKind = (kind: Item["kind"], sentence: string, role: Snapshot["me"]["role"]) =>
-  kind === "request" && role === "head" && /^\s*can i (buy|get|spend|afford)\b/i.test(sentence) ? "ask" : kind;
+/** "I want a watch for 4,000. Do we have the budget?" The AI often hears only the wish. These words are always a question about the money. */
+const MONEY = "(?:budget|money|enough|funds|balance|afford)";
+const CHECKS = [
+  new RegExp(`\\b(?:do|will|would) (?:i|we)\\b[^.?!]*\\b${MONEY}\\b`, "i"),
+  new RegExp(`\\b(?:check|see|know|tell me|find out)\\b[^.?!]*\\b(?:if|whether)\\b[^.?!]*\\b(?:${MONEY}|fits?|can (?:i|we))\\b`, "i"),
+  new RegExp(`\\bwhether\\b[^.?!]*\\b${MONEY}\\b`, "i"),
+  new RegExp(`\\b(?:is|are) there\\b[^.?!]*\\b${MONEY}\\b`, "i"),
+  /\b(?:will|would|does|do|can|is) (?:it|this|that|a|an|the|they)\b[^.?!]*\b(?:fit|within|(?:in|over) (?:my|our|the) budget)\b/i,
+  /\b(?:have|got) (?:enough|(?:the |any )?(?:budget|money))\b[^.?!]*\?/i,
+  /\bcan (?:i|we) afford\b|\bhow much (?:will|would|money will|money would)\b[^.?!]*\b(?:left|remain)/i,
+  /\b(?:budget|panam|kaasu)(?:-?la)?\s+(?:iru(?:k|kk)(?:a+|udha+)|po(?:d|dh|th)uma+|undaa?)\b|\bbudget (?:hai|mein hai) kya\b|\bkya\b.*\bbudget (?:mein )?hai\b/i,
+  /(?:பட்ஜெட்|budget|பணம்|காசு)\S*\s+(?:\S+\s+)?(?:இருக்கா|இருக்குதா|உண்டா|போதுமா|பத்துமா)/iu,
+  /(?:बजट|budget).{0,12}(?:है क्या|हैं क्या|है या नहीं|आएगा क्या)|क्या.{0,25}(?:बजट|budget)/iu,
+  /(?:బడ్జెట్|budget|డబ్బు|డబ్బులు)\S*\s+(?:\S+\s+)?(?:ఉందా|ఉన్నాయా|సరిపోతుందా|సరిపోతాయా)/iu,
+  /(?:ಬಜೆಟ್|budget|ದುಡ್ಡು|ಹಣ)\S*\s+(?:\S+\s+)?(?:ಇದೆಯಾ|ಇದ್ಯಾ|ಇದೆಯೇ|ಸಾಕಾ|ಸಾಕಾಗುತ್ತಾ)/iu,
+  /(?:ബജറ്റ്|ബഡ്ജറ്റ്|ബജറ്റിൽ|budget|പണം|പൈസ|കാശ്)\S*\s+(?:\S+\s+)?(?:ഉണ്ടോ|മതിയോ|മതിയാകുമോ|തികയുമോ|ഒതുങ്ങുമോ)/iu,
+];
+/** Asking a person for money, or saying what was bought, is not a question for the wallet. */
+const GIVE = /\b(?:give|lend|send) (?:me|us)\b|\bcan (?:i|we) (?:please )?(?:have|get)\b/i;
+const WISH = /\b(?:want|wants|like|plan|planning|going|hoping|thinking|wish)\b[^.?!]*\b(?:to|of|on)\b|\bif (?:i|we) (?:buy|spend|get|take|order)\b/i;
+export const asksMoney = (sentence: string) => !GIVE.test(sentence) && CHECKS.some((c) => c.test(sentence));
+/** The head has nobody to ask, so their "Can I buy…?" or "Is it ok?" is a question about the money, not a request. */
+const HEAD_ASKS = /^\s*can i (?:buy|get|spend|afford)\b|\bis (?:it|that|this) (?:ok|okay|fine|all ?right)\b|\b(?:ok|okay) (?:va|na|vaa)\b|ஓகேவா|சரியா\s*\??$|ठीक है क्या/iu;
+export function ownKind(kind: Item["kind"], sentence: string, role: Snapshot["me"]["role"]): Item["kind"] {
+  if (kind === "purchase") return WISH.test(sentence) && asksMoney(sentence) ? "ask" : kind;
+  if (kind === "request" && role === "head" && HEAD_ASKS.test(sentence)) return "ask";
+  return kind !== "ask" && asksMoney(sentence) ? "ask" : kind;
+}
 export const saysCard = (sentence: string) => /credit\s*card|(கிரெடிட்|க்ரெடிட்|கிரடிட்|க்ரடிட்)\s*கார்ட|क्रेडिट\s*कार्ड/i.test(sentence);
 
 /** Saves confirmed cards. A budget for bills becomes a named bill, so its basket stays the total of its lines. */

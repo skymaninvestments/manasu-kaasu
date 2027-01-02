@@ -8,7 +8,7 @@ export type Lang = (typeof LANGS)[number];
 export const LANG_NAMES: Record<Lang, string> = { ta: "தமிழ்", hi: "हिंदी", te: "తెలుగు", kn: "ಕನ್ನಡ", ml: "മലയാളം", en: "English" };
 
 /** Below zero means over by that much. */
-export type Answer = { type: "answer"; baskets: { category: Category; left: number }[]; wallet: number; /** Bought next month, so it is measured against that month's budget and the wallet is left out. */ next?: true };
+export type Answer = { type: "answer"; baskets: { category: Category; left: number }[]; wallet: number; /** Bought next month, so it is measured against that month's budget and the wallet is left out. */ next?: true; /** Begin with a plain yes or no: does it fit the budget? It states the sum and never says what to do. */ fits?: true };
 /** For the head and partner. It never holds income. */
 export type MonthLine = { type: "month"; left: number; waiting: number; /** The next repayment still to be made. */ next?: { amount: number; date: string } | null };
 /** A month looked back on. Moods are never part of it, because others may be listening. */
@@ -39,6 +39,7 @@ const money = (n: number, lang: Lang) => `${digits.format(Math.abs(n))} ${lang =
 
 type Words = {
   start: string;
+  fits: [yes: string, no: string];
   /** The same, for something to buy next month. */
   later: string;
   basket: (name: string, left: number, amount: string) => string;
@@ -75,6 +76,7 @@ const MONTHS: Record<Lang, string[]> = {
 const WORDS: Record<Lang, Words> = {
   ta: {
     start: "இத வாங்கினா",
+    fits: ["ஆமா, budget-ல இருக்கு.", "இல்ல, budget பத்தாது."],
     later: "அடுத்த மாசம் இத வாங்கினா",
     basket: (name, left, amount) =>
       left < 0 ? `${name} budget-ல ${amount} over ஆயிடும்.` : left === 0 ? `${name} budget-ல ஒண்ணும் இருக்காது.` : `${name} budget-ல இன்னும் ${amount} இருக்கும்.`,
@@ -96,6 +98,7 @@ const WORDS: Record<Lang, Words> = {
   },
   hi: {
     start: "ये ले लिया तो,",
+    fits: ["हाँ, ये बजट में आ जाएगा।", "नहीं, ये बजट में नहीं आएगा।"],
     later: "अगले महीने ये ले लिया तो,",
     basket: (name, left, amount) =>
       left < 0 ? `${name} के बजट से ${amount} ज़्यादा लग जाएंगे।` : left === 0 ? `${name} के बजट में कुछ नहीं बचेगा।` : `${name} के बजट में अभी ${amount} बचेंगे।`,
@@ -117,6 +120,7 @@ const WORDS: Record<Lang, Words> = {
   },
   te: {
     start: "ఇది కొంటే,",
+    fits: ["అవును, బడ్జెట్‌లో ఉంది.", "లేదు, బడ్జెట్ సరిపోదు."],
     later: "వచ్చే నెల ఇది కొంటే,",
     basket: (name, left, amount) =>
       left < 0 ? `${name} బడ్జెట్ కన్నా ${amount} ఎక్కువ అవుతుంది.` : left === 0 ? `${name} బడ్జెట్‌లో ఏమీ మిగలదు.` : `${name} బడ్జెట్‌లో ఇంకా ${amount} ఉంటాయి.`,
@@ -138,6 +142,7 @@ const WORDS: Record<Lang, Words> = {
   },
   kn: {
     start: "ಇದನ್ನ ತಗೊಂಡ್ರೆ,",
+    fits: ["ಹೌದು, ಬಜೆಟ್‌ನಲ್ಲಿ ಇದೆ.", "ಇಲ್ಲ, ಬಜೆಟ್ ಸಾಕಾಗಲ್ಲ."],
     later: "ಮುಂದಿನ ತಿಂಗಳು ಇದನ್ನ ತಗೊಂಡ್ರೆ,",
     basket: (name, left, amount) =>
       left < 0 ? `${name} ಬಜೆಟ್‌ಗಿಂತ ${amount} ಜಾಸ್ತಿ ಆಗುತ್ತೆ.` : left === 0 ? `${name} ಬಜೆಟ್‌ನಲ್ಲಿ ಏನೂ ಉಳಿಯಲ್ಲ.` : `${name} ಬಜೆಟ್‌ನಲ್ಲಿ ಇನ್ನೂ ${amount} ಇರುತ್ತೆ.`,
@@ -159,6 +164,7 @@ const WORDS: Record<Lang, Words> = {
   },
   ml: {
     start: "ഇത് വാങ്ങിയാൽ,",
+    fits: ["ഉണ്ട്, ബജറ്റിൽ ഒതുങ്ങും.", "ഇല്ല, ബജറ്റിൽ ഒതുങ്ങില്ല."],
     later: "അടുത്ത മാസം ഇത് വാങ്ങിയാൽ,",
     basket: (name, left, amount) =>
       left < 0 ? `${name} ബജറ്റിനേക്കാൾ ${amount} കൂടുതലാകും.` : left === 0 ? `${name} ബജറ്റിൽ ഒന്നും ബാക്കി ഉണ്ടാവില്ല.` : `${name} ബജറ്റിൽ ഇനിയും ${amount} ഉണ്ടാകും.`,
@@ -180,6 +186,7 @@ const WORDS: Record<Lang, Words> = {
   },
   en: {
     start: "If you buy this,",
+    fits: ["Yes, it fits the budget.", "No, it doesn't fit the budget."],
     later: "If you buy this next month,",
     basket: (name, left, amount) => (left < 0 ? `you'll go ${amount} over on ${name}.` : left === 0 ? `there'll be nothing left for ${name}.` : `you'll still have ${amount} for ${name}.`),
     wallet: (left, amount) => (left < 0 ? `you'll go ${amount} over your whole budget.` : left === 0 ? "the wallet will be empty." : `you'll have ${amount} in the wallet.`),
@@ -228,10 +235,11 @@ export function sentence(say: Say, lang: Lang): string {
     return `${spent} ${name ? w.has(name, say.left, money(say.left, lang)) : w.budget(say.left, money(say.left, lang), true)}`;
   }
   const parts = say.baskets.map((b) => w.basket(NAMES[lang][b.category], b.left, money(b.left, lang)));
-  if (say.next) return `${w.later} ${parts.map((p, i) => (i ? capital(p) : p)).join(" ")}`;
+  const first = say.fits ? `${w.fits[isShort(say) ? 1 : 0]} ` : "";
+  if (say.next) return `${first}${w.later} ${parts.map((p, i) => (i ? capital(p) : p)).join(" ")}`;
   const wallet = w.wallet(say.wallet, money(say.wallet, lang));
   parts.push(say.wallet > 0 && say.baskets.some((b) => b.left < 0) ? `${w.but} ${wallet}` : wallet);
-  return `${w.start} ${parts.map((p, i) => (i ? capital(p) : p)).join(" ")}`;
+  return `${first}${w.start} ${parts.map((p, i) => (i ? capital(p) : p)).join(" ")}`;
 }
 
 /** What buying all of these would do. With several baskets, only the ones that go over are named. */
@@ -303,5 +311,5 @@ export function readSay(raw: unknown): { say: Say; lang: Lang } | null {
     if (!category || !amount(b?.left) || baskets.some((x) => x.category === category)) return null;
     baskets.push({ category, left: b.left });
   }
-  return { lang: language, say: { type: "answer", baskets, wallet: say.wallet, ...(say.next === true && { next: true as const }) } };
+  return { lang: language, say: { type: "answer", baskets, wallet: say.wallet, ...(say.next === true && { next: true as const }), ...(say.fits === true && { fits: true as const }) } };
 }
