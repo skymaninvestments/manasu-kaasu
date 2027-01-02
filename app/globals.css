@@ -210,7 +210,7 @@ body:has(.sub-form) .fab { display: none; }
 /* Your month, looked back on. */
 .report { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
 .report .card { margin: 0; } .report .bar h2 { flex: 1; }
-.report button.round { padding: 0; min-height: 0; color: var(--ink); }
+.report button.round, .months button.round { padding: 0; min-height: 0; color: var(--ink); }
 .months { display: flex; align-items: center; justify-content: center; gap: 1rem; } .months h2 { min-width: 9.5rem; text-align: center; }
 .spans { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.25rem; padding: 0.25rem; border-radius: 1.1rem; background: #e4ebf1; }
 .spans button { padding: 0.25rem 0; background: none; color: var(--ink); } .spans button[aria-pressed="true"] { background: var(--card); font-weight: 600; }

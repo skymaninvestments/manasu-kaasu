@@ -1,5 +1,6 @@
 // What a photo of a bill can turn into. Shared by the server and the screens.
 import { CATEGORIES, type Item } from "./items";
+import { monthAgo } from "./when";
 import { monthStart, rupees, sum } from "./money";
 
 export type Bill = { item: Item; /** The date printed on it. */ date: string | null; /** The last date to pay, if one is printed. */ due: string | null };
@@ -22,8 +23,8 @@ export function readBill(raw: unknown): Bill | null {
   return { item: { kind: "purchase", label, amount, category: CATEGORIES.find((c) => c === r.category) ?? "bills_other", feeling: null }, date: day(r.date), due: day(r.due_date) };
 }
 
-/** Saved on the bill's own date when that is earlier this month, or else today. */
-export const billDate = (bill: Bill, today: string) => (bill.date && bill.date >= monthStart(today) && bill.date <= today ? bill.date : today);
+/** Saved on the bill's own date, up to last month. One with a last date to pay is paid now, so it stays in this month. */
+export const billDate = (bill: Bill, today: string) => (bill.date && bill.date >= (bill.due ? monthStart(today) : monthAgo(today)) && bill.date <= today ? bill.date : today);
 /** A last date that has not passed means it may still have to be paid. */
 export const mayBeUnpaid = (bill: Bill, today: string) => bill.due !== null && bill.due >= today;
 

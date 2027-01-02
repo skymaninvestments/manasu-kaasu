@@ -8,7 +8,7 @@ import { canKeep } from "@/lib/kept";
 import { openAccounts } from "@/lib/accounts";
 import { cardDues } from "@/lib/cardbill";
 import { lookUp, typedLang } from "@/lib/look";
-import { dayMonth, monthStart, rupees, sum } from "@/lib/money";
+import { monthName, monthStart, rupees, sum } from "@/lib/money";
 import { smallPhoto } from "@/lib/photo";
 import { monthBefore } from "@/lib/report";
 import { blocker, cardsOf, overBudget, ownKind, type Row, saysCard, spokenPaid } from "@/lib/save";
@@ -24,6 +24,7 @@ import { StoreContext } from "./StoreContext";
 import { type Sorted, sortPayments } from "@/lib/upi";
 import type { NewMove } from "@/lib/accounts";
 import { PaymentList, PickList } from "./Upi";
+import { badDay, dayKind, earliest, isPast, monthAgo, spokenDay } from "@/lib/when";
 import { asideNow, readToPay, type ToPay } from "@/lib/topay";
 
 type Props = { snap: Snapshot; left: number; /** On the plan every card is a budget, and on the requests page every card is a request. */ only?: "budget" | "request"; hint: string; /** Record as soon as this appears. */ startNow?: boolean; /** Sentences to tap, for someone who has not used the mic yet. */ examples?: readonly string[]; /** They asked, and chose not to buy. */ onKeep?: (rows: Row[]) => Promise<boolean>; /** A bill to pay later. */ onLater?: (bill: ToPay) => Promise<boolean>; onSave: (rows: Row[], said: string | null, /** Money received, from a UPI history. */ moves?: NewMove[]) => Promise<boolean> };
@@ -63,7 +64,7 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
   function openTyping() { mic.cancel(); flushSync(() => setTyping(true)); textBox.current?.focus(); }
   const cards = cardsOf(snap);
   const ways = waysOf(snap);
-  const show = (items: Item[], sentence = "") => { const { paid } = spokenPaid(sentence, snap); setRows(items.map((item) => ({ id: crypto.randomUUID(), item, paid }))); };
+  const show = (items: Item[], sentence = "") => { const { paid } = spokenPaid(sentence, snap), date = spokenDay(sentence, snap.date) ?? undefined; setRows(items.map((item) => ({ id: crypto.randomUUID(), item, paid, date: item.kind === "purchase" ? date : undefined }))); };
   function clear() { setSaid(null); setRows([]); setProblem(""); setAloud(false); setLook(null); setBill(null); setPayBy(null); setUpi(null); setPicking(false); }
 
   async function run(job: Promise<Heard>, spoken = false, typed = "") {
@@ -73,7 +74,7 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
       const heard = await job;
       const lang = typed ? typedLang(typed) : langOf(heard.language);
       if (lang) saveLang(lang); // Answer in the language of the question.
-      const items = ownFeelings(heard).map((item) => ({ ...item, kind: only ?? ownKind(item.kind, heard.transcript, snap.me.role) }));
+      const items = ownFeelings(heard).map((item) => ({ ...item, kind: only ?? dayKind(ownKind(item.kind, heard.transcript, snap.me.role), heard.transcript, snap.date) }));
       if (heard.question) {
         const found = await answer(heard.question);
         setSaid(heard.transcript);
@@ -112,7 +113,11 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
     setBusy(true);
     setReading("list");
     clear();
-    try { setUpi(sortPayments(await sendList(await photo()), snap)); }
+    try {
+      const all = await sendList(await photo());
+      const old = store && all.some((p) => p.kind === "paid" && isPast(p.date ?? undefined, snap.date)); // To see which of them were added back then.
+      setUpi(sortPayments(all, snap, old ? (await store.report(monthAgo(snap.date))).purchases : []));
+    }
     catch (e) { setProblem(e instanceof Error ? e.message : "Something went wrong. Please try again."); setPicking(true); }
     setReading("");
     setBusy(false);
@@ -154,14 +159,18 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
   /** Not buying is remembered only when the wallet could have paid. */
   const keeps = buying && !later && canKeep(rows, left) ? onKeep : undefined;
   const costs = later ? [] : rows.filter((r) => r.item.kind === "purchase" || r.item.kind === "ask");
+  /** One sentence is about one day, so one date covers all its cards. */
+  const spentRows = rows.filter((r) => r.item.kind === "purchase"), on = spentRows[0]?.date ?? snap.date;
+  const past = isPast(on, snap.date) && !badDay(on, snap.date);
+  const nowCosts = costs.filter((r) => r.item.kind !== "purchase" || !past); // Last month's spending leaves this month's money alone.
   const effectOfAll = later ? (rows.every((r) => r.item.amount !== null) ? answerNext(rows.map(({ item }) => ({ category: item.category, amount: item.amount! })), snap.budgets) : null) : buying && rows.every((r) => r.item.amount !== null)
     ? answerFor(rows.map(({ item, paid }) => ({ category: item.category, amount: item.amount!, byCard: !!paid?.lenderId })), snap.limits, snap.spent, left) : null;
   const heads = snap.members.filter((m) => m.role === "head").map((m) => m.name).join(" or ");
   // Someone else decides where more money comes from.
-  const askHead = snap.me.role !== "head" && costs.length > 0 && sum([left, ...costs.filter((r) => !r.paid?.lenderId).map((r) => -(r.item.amount ?? 0))]) < 0;
-  const noCard = said && saysCard(said) && cards.length === 0 && costs.length > 0 && snap.me.role !== "member";
+  const askHead = snap.me.role !== "head" && nowCosts.length > 0 && sum([left, ...nowCosts.filter((r) => !r.paid?.lenderId).map((r) => -(r.item.amount ?? 0))]) < 0;
+  const noCard = said && saysCard(said) && cards.length === 0 && nowCosts.length > 0 && snap.me.role !== "member";
   // The bank balance is not the budget, so it is mentioned only when it is too small.
-  const tooLow = ways.accounts.filter((a) => { const from = sum(costs.filter((r) => r.paid?.accountId === a.id).map((r) => r.item.amount ?? 0)); return from > 0 && from > a.balance; });
+  const tooLow = ways.accounts.filter((a) => { const from = sum(costs.filter((r) => r.paid?.accountId === a.id).map((r) => r.item.amount ?? 0)); return from > 0 && from > a.balance && a.openedOn <= on; });
   const effect = (item: Item, byCard: boolean) => {
     // One question is answered in full below its card.
     if (item.kind !== "ask" || item.amount === null || later || (effectOfAll && rows.length === 1)) return null;
@@ -242,12 +251,14 @@ export function Speak({ snap, left, only, hint, startNow = false, examples, onSa
           </ul>
           {costs.length > 1 && <p className="total">In total: {rupees(sum(costs.map((r) => r.item.amount ?? 0)))}</p>}
           {effectOfAll && <Listen say={effectOfAll} auto={aloud} />}
-          {bill && <p className="note">{unpaid ? "" : billRow?.date && billRow.date !== snap.date ? `Goes in on ${dayMonth(billRow.date)}, the date on the bill.` : ""} Check the amount against your bill.</p>}
+          {bill && <p className="note">Check the amount{unpaid ? "" : " and the date"} against your bill.</p>}
           {unpaid && onLater && <label className="pay-by">Pay by<input type="date" className={payBy ? "" : "empty"} min={snap.date} value={payBy!} onChange={(e) => { setProblem(""); setPayBy(e.target.value); }} /></label>}
+          {spentRows.length > 0 && !unpaid && <label className="pay-by">Spent on<input type="date" min={earliest(snap.date)} max={snap.date} value={on} onChange={(e) => { const date = e.target.value || undefined; setRows((all) => all.map((r) => (r.item.kind === "purchase" ? { ...r, date } : r))); }} /></label>}
+          {past && spentRows.length > 0 && !unpaid && <p className="effect" role="status">This goes into {monthName(on)}. This month&apos;s money stays the same.</p>}
           {fits && <p className={fits.short ? "effect short" : "effect"}>{fits.text}</p>}
           {buying && !later && asideNow(snap) > 0 && <p className="note">{rupees(asideNow(snap))} of what&apos;s in the wallet is for bills to pay.</p>}
           {later && <p className="note">Checked against your usual monthly budget. Nothing is added now.</p>}
-          {!unpaid && overBudget(rows, snap.limits, snap.spent).map((text) => <p key={text} className="effect short">{text}</p>)}
+          {!unpaid && !past && overBudget(rows, snap.limits, snap.spent).map((text) => <p key={text} className="effect short">{text}</p>)}
           {tooLow.map((a) => <p key={a.id} className="effect short">{a.name} has only {rupees(a.balance)}.</p>)}
           {askHead && <p className="effect short">This is more than the wallet has. Ask {heads} first.</p>}
           {noCard && <p className="note">This will come out of the wallet. To pay by card instead, {snap.me.role === "head" ? <a href="#repay">add your card</a> : `ask ${heads} to add the card`} first.</p>}

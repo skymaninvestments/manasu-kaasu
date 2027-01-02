@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
 import { mainAccount, type NewMove, openAccounts, type Paid } from "@/lib/accounts";
 import { CATEGORIES, CATEGORY_NAMES, type Category } from "@/lib/items";
-import { dayMonth, monthStart, readAmount, rupees, sum } from "@/lib/money";
+import { dayMonth, readAmount, rupees, sum } from "@/lib/money";
 import { smallPhoto } from "@/lib/photo";
 import type { Row } from "@/lib/save";
 import type { Snapshot } from "@/lib/store";
 import { type Found, inBalance, leftOut, movesOf, type Received, rowsOf, type Sorted, WHY } from "@/lib/upi";
+import { monthAgo } from "@/lib/when";
 import { BasketIcon } from "./icons";
 import { anyWay, intoView, paidName, PaidWith, waysOf } from "./PaidWith";
 
@@ -38,7 +39,7 @@ export function PaymentList({ found, snap, onAdd, onCancel }: { found: Sorted; s
   const out = leftOut(found), on = list.filter((f) => f.on);
   const change = (id: string, next: Partial<Found>) => setList((all) => all.map((f) => (f.id === id ? { ...f, ...next } : f)));
   const take = (id: string, next: Partial<Received>) => setMoney((all) => all.map((r) => (r.id === id ? { ...r, ...next } : r)));
-  if (!list.length && !money.length) return <><p>No payments to add from this month. {out}</p><button type="button" className="soft" onClick={onCancel}>OK</button></>;
+  if (!list.length && !money.length) return <><p>No payments to add. {out}</p><button type="button" className="soft" onClick={onCancel}>OK</button></>;
   const moves = movesOf(money, snap);
   const wrong = on.some((f) => !(f.amount > 0)) ? "Fill in the missing amount first." : !paid && on.some((f) => !f.paid) ? "Choose where these were paid from." : money.some((r) => r.on && !r.accountId) ? "Choose which account got the money." : "";
   return (
@@ -61,7 +62,7 @@ export function PaymentList({ found, snap, onAdd, onCancel }: { found: Sorted; s
                 <label className="full">What was it?<input defaultValue={f.label} maxLength={60} autoComplete="off" onChange={(e) => change(f.id, { label: e.target.value.trim() })} /></label>
                 <label>Amount (₹)<input inputMode="decimal" autoComplete="off" defaultValue={f.amount} onChange={(e) => change(f.id, { amount: readAmount(e.target.value) ?? 0 })} /></label>
                 <label>Basket<select value={f.category} onChange={(e) => change(f.id, { category: e.target.value as Category })}>{CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_NAMES[c]}</option>)}</select></label>
-                <label className="full">Date<input type="date" min={monthStart(snap.date)} max={snap.date} value={f.date} onChange={(e) => e.target.value && change(f.id, { date: e.target.value, why: f.why === "unsure" ? null : f.why, on: f.why === "unsure" || f.on })} /></label>
+                <label className="full">Date<input type="date" min={monthAgo(snap.date)} max={snap.date} value={f.date} onChange={(e) => e.target.value && change(f.id, { date: e.target.value, why: f.why === "unsure" ? null : f.why, on: f.why === "unsure" || f.on })} /></label>
                 {ways.accounts.length + ways.cards.length > 1 && <PaidWith ways={ways} value={f.paid ?? paid} onChange={(p) => change(f.id, { paid: p })} label="This one was paid from" />}
               </div>
             )}

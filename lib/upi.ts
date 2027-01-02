@@ -3,7 +3,8 @@ import { type NewMove, openAccounts, type Paid } from "./accounts";
 import { CATEGORIES, type Category } from "./items";
 import { dayMonth, monthStart, rupees, sum } from "./money";
 import type { Row } from "./save";
-import type { Snapshot, Store } from "./store";
+import type { Purchase, Snapshot, Store } from "./store";
+import { monthAgo } from "./when";
 import { daysUntil } from "./subs";
 
 export type Payment = { label: string; amount: number; /** null when no date could be read. */ date: string | null; kind: "paid" | "received" | "failed"; category: Category };
@@ -67,8 +68,8 @@ export function readPayments(raw: unknown, today: string): Payment[] | null {
 }
 
 /** Why a payment starts without a tick. */
-export type Why = "added" | "card" | "self" | "unsure";
-export const WHY: Record<Why, string> = { added: "Already added", card: "Card bill, so it may be counted already", self: "Between your own accounts", unsure: "No date seen, so check it" };
+export type Why = "added" | "card" | "self" | "unsure" | "month";
+export const WHY: Record<Why, string> = { added: "Already added", card: "Card bill, so it may be counted already", self: "Between your own accounts", unsure: "No date seen, so check it", month: "From last month. Tick it to add" };
 export type Found = { id: string; label: string; amount: number; category: Category; date: string; why: Why | null; on: boolean; /** Only when it was paid another way than the rest. */ paid?: Paid };
 /** Money that came in. The person says which account it went to. */
 export type Received = { id: string; label: string; amount: number; date: string; why: Why | null; on: boolean; accountId: string | null; /** A salary in the plan with the same amount, not received yet. */ income: { id: string; label: string } | null };
@@ -101,19 +102,19 @@ export function receivedText(moves: NewMove[], snap: Pick<Snapshot, "accounts">)
   return ids.length ? `Received: ${ids.map((a) => `${rupees(sum(moves.filter((m) => m.accountId === a).map((m) => m.amount)))} in ${snap.accounts.find((x) => x.id === a)?.name}`).join(", ")}.` : "";
 }
 
-/** Leaves out what was not spent this month, and unticks what seems to be in the wallet already. */
-export function sortPayments(all: Payment[], snap: Known, id: () => string = () => crypto.randomUUID()): Sorted {
+/** Leaves out anything before last month, and unticks what seems to be in the wallet already. `earlier` is last month's purchases. In the first week, last month is still being finished, so its payments start ticked. */
+export function sortPayments(all: Payment[], snap: Known, earlier: Purchase[] = [], id: () => string = () => crypto.randomUUID()): Sorted {
   const paid = all.filter((p) => p.kind === "paid"), start = monthStart(snap.date);
   // Without an account to put it in, money received has nowhere to go. A Member is never shown the accounts.
   const came = all.filter((p) => p.kind === "received"), follow = openAccounts(snap.accounts).length > 0;
   const recent = follow ? came.filter((p) => (p.date ?? snap.date) >= start) : [];
-  const now = paid.map((p) => ({ ...p, date: p.date ?? snap.date, unsure: !p.date })).filter((p) => p.date >= start);
-  const left = [...snap.purchases];
+  const now = paid.map((p) => ({ ...p, date: p.date ?? snap.date, unsure: !p.date })).filter((p) => p.date >= monthAgo(snap.date));
+  const left = [...snap.purchases, ...earlier], finishing = Number(snap.date.slice(8)) <= 7;
   const list = now.map((p): Found => {
     // The same amount within a day. Each purchase answers for one payment, so two teas at ₹40 stay two.
     const at = left.map((b, i) => ({ i, gap: Math.abs(daysUntil(b.date, p.date)), same: b.amount === p.amount })).filter((x) => x.same && x.gap <= 1).sort((a, b) => a.gap - b.gap)[0];
     if (at) left.splice(at.i, 1);
-    const why: Why | null = at ? "added" : /credit card|card bill|\bcred\b/i.test(p.label) ? "card" : /\bself\b/i.test(p.label) ? "self" : p.unsure ? "unsure" : null;
+    const why: Why | null = at ? "added" : /credit card|card bill|\bcred\b/i.test(p.label) ? "card" : /\bself\b/i.test(p.label) ? "self" : p.unsure ? "unsure" : p.date < start && !finishing ? "month" : null;
     return { id: id(), label: p.label, amount: p.amount, category: p.category, date: p.date, why, on: why === null };
   });
   return { list, money: sortReceived(recent, snap, id), failed: all.filter((p) => p.kind === "failed").length, received: follow ? 0 : came.length, older: paid.length - now.length + (follow ? came.length - recent.length : 0) };

@@ -4,14 +4,15 @@ import { forget } from "./kept";
 import { type Amounts, rupees, sum, total } from "./money";
 import type { Purchase, Snapshot, Store } from "./store";
 import { settleSame } from "./topay";
+import { badDay } from "./when";
 
-export type Row = { id: string; item: Item; /** Who a request is for, when they have no phone. */ forName?: string; /** The card or bank account it was paid with. */ paid?: Paid; /** The day it was bought, when a bill says so. Otherwise today. */ date?: string };
+export type Row = { id: string; item: Item; /** Who a request is for, when they have no phone. */ forName?: string; /** The card or bank account it was paid with. */ paid?: Paid; /** The day it was bought. Left out, it is today. */ date?: string };
 
 /** Why the cards cannot be saved yet, or null when they can. */
 export function blocker(rows: Row[], snap: Snapshot): string | null {
   if (rows.some((r) => r.item.amount === null)) return "Fill in the missing amount first.";
   if (snap.me.role !== "head" && rows.some((r) => r.item.kind === "budget")) return "Only the head can change the plan. Remove the budget card.";
-  return null;
+  return rows.map((r) => (r.item.kind === "purchase" && r.date ? badDay(r.date, snap.date) : null)).find(Boolean) ?? null;
 }
 
 /** Cards this person can say they paid with. */
@@ -38,7 +39,7 @@ export const saysCard = (sentence: string) => /credit\s*card|(கிரெடி
 export async function saveRows(store: Store, rows: Row[], snap: Snapshot, said: string | null = null): Promise<Purchase[]> {
   const bought: Purchase[] = rows
     .filter((r) => r.item.kind === "purchase" || r.item.kind === "ask")
-    .map(({ id, item, paid, date }) => ({ id, userId: snap.me.id, label: item.label, amount: item.amount!, category: item.category, feeling: item.feeling, date: date ?? snap.date, billId: null, lenderId: paid?.lenderId ?? null, nextStatement: false, accountId: paid ? paid.accountId : mainAccount(snap.accounts) }));
+    .map(({ id, item, paid, date }) => ({ id, userId: snap.me.id, label: item.label, amount: item.amount!, category: item.category, feeling: item.feeling, date: (item.kind === "purchase" && date) || snap.date, billId: null, lenderId: paid?.lenderId ?? null, nextStatement: false, accountId: paid ? paid.accountId : mainAccount(snap.accounts) }));
   await store.addPurchases(bought);
   await forget(store, bought, snap); // It was bought after all.
   await settleSame(store, bought, snap);

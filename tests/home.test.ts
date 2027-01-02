@@ -1,9 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { basketText, gapText, reminderOrder } from "../lib/home";
 import { CATEGORIES } from "../lib/items";
 import { sum } from "../lib/money";
 import { sampleStore } from "../lib/sample";
 import { purseOf } from "../lib/snap";
+
+// Early in a month the sample family has bought very little, so the day is fixed.
+beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-28T06:00:00Z") }); });
+afterAll(() => { vi.useRealTimers(); });
 
 describe("the home screen", () => {
   it("says what is left in a basket, not what was spent", () => {

@@ -9,6 +9,7 @@ import type { Purchase, Snapshot } from "@/lib/store";
 import { keepBill, keptText } from "@/lib/topay";
 import { receivedText, saveMoves } from "@/lib/upi";
 import { wakeVoice } from "@/lib/voice";
+import { pastText } from "@/lib/when";
 import type { Act } from "./page";
 import { intoView } from "./PaidWith";
 import { Speak } from "./Speak";
@@ -76,7 +77,7 @@ export function FloatingMic({ snap, act, problem, docked, only, onAdded }: { sna
               setFailed(false);
               let bought: Purchase[] = [];
               const saved = await act(async (s) => { await saveMoves(s, moves); bought = await saveRows(s, rows, snap, said); }, () => {
-                setTold(receivedText(moves, snap)); setDone(rows); close();
+                setTold([pastText(rows, snap.date), receivedText(moves, snap)].filter(Boolean).join(" ")); setDone(rows); close();
                 if (onAdded && bought.length) place.current = null; // The coins need the screen to stay where it is.
                 onAdded?.(bought, rows);
               });

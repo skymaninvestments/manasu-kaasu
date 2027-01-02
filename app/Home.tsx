@@ -8,6 +8,7 @@ import { dayMonth, fullness, rupees, sum, zero } from "@/lib/money";
 import { purseOf } from "@/lib/snap";
 import { nudgesOf } from "@/lib/subs";
 import type { Purchase, Snapshot } from "@/lib/store";
+import { isPast } from "@/lib/when";
 import { Logo } from "./Logo";
 import { BigCard } from "./Ahead";
 import { Dock } from "./Dock";
@@ -75,7 +76,7 @@ export function Home({ snap, act, tour, problem }: { snap: Snapshot; act: Act; /
       <Dock at="home" snap={snap}>
         <FloatingMic docked snap={snap} act={act} problem={problem} onAdded={(bought, rows) => {
           if (rows.length && rows.every((r) => r.item.kind === "request")) location.hash = "requests"; // Show where it went.
-          if (!calm()) setCoins((all) => [...all, ...bought]);
+          if (!calm()) setCoins((all) => [...all, ...bought.filter((p) => !isPast(p.date, snap.date))]); // Last month's money is not in this purse.
         }} />
       </Dock>
       {tour && <Tour role={snap.me.role} onClose={() => { location.hash = ""; }} />}

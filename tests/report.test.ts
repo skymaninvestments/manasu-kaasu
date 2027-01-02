@@ -1,9 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { zero } from "../lib/money";
 import { csvOf, monthBefore, type MonthData, reportOf } from "../lib/report";
 import { sampleStore } from "../lib/sample";
 import { LANGS, readSay, sentence } from "../lib/say";
 import type { Member, Purchase } from "../lib/store";
+
+// Early in a month the sample family has bought very little, so the day is fixed.
+beforeAll(() => { vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-28T06:00:00Z") }); });
+afterAll(() => { vi.useRealTimers(); });
 
 const head: Member = { id: "h", name: "Meena", role: "head" };
 const child: Member = { id: "c", name: "Divya", role: "member" };

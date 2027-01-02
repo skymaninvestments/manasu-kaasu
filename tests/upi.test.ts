@@ -38,7 +38,7 @@ describe("reading the list", () => {
 
 describe("what gets a tick", () => {
   it("leaves out failed, received and earlier months, and says so", () => {
-    const s = sort([pay(), pay({ kind: "failed" }), pay({ kind: "received" }), pay({ date: "2026-11-30" }), pay({ date: null })]);
+    const s = sort([pay(), pay({ kind: "failed" }), pay({ kind: "received" }), pay({ date: "2026-10-31" }), pay({ date: null })]);
     expect(s.list.map((f) => [f.date, f.on])).toEqual([[today, true], [today, false]]);
     expect(leftOut(s)).toBe("Left out: 1 that failed, 1 you received, 1 from an earlier month.");
     expect(leftOut(sort([pay()]))).toBe("");

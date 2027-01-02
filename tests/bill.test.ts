@@ -19,9 +19,9 @@ describe("a bill read from a photo", () => {
     expect(readBill({ ...good, shop: "TANGEDCO 0123 4567 8901" })!.item.label).toBe("TANGEDCO");
     for (const none of [null, "text", {}, { shop: "", total: null }]) expect(readBill(none)).toBeNull();
   });
-  it("goes in on its own date this month, or else today", () => {
+  it("goes in on its own date this month or last, or else today", () => {
     const on = (date: string | null) => billDate({ ...readBill(good)!, date }, "2026-12-26");
-    expect([on("2026-12-24"), on("2026-11-30"), on("2026-12-27"), on(null)]).toEqual(["2026-12-24", "2026-12-26", "2026-12-26", "2026-12-26"]);
+    expect([on("2026-12-24"), on("2026-11-30"), on("2026-10-30"), on("2026-12-27"), on(null)]).toEqual(["2026-12-24", "2026-11-30", "2026-12-26", "2026-12-26", "2026-12-26"]);
   });
   it("may be unpaid until its last date has passed", () => {
     const due = (d: string | null) => mayBeUnpaid({ ...readBill(good)!, due: d }, "2026-12-26");

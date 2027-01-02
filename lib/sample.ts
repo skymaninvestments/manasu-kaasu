@@ -107,6 +107,10 @@ export function sampleStore(): Store {
   return {
     sample: true,
     async load() {
+      // A purchase can be given a date in another month, so each list keeps only its own.
+      const every = [...data.purchases, ...past];
+      data.purchases = every.filter((p) => p.date >= monthStart(date));
+      past = every.filter((p) => p.date < monthStart(date));
       data.budgets.bills_other = sum(data.bills.map((b) => b.amount));
       for (const c of CATEGORIES) data.spent[c] = sum(data.purchases.filter((p) => p.category === c).map((p) => p.amount));
       data.purchases.sort((a, b) => b.date.localeCompare(a.date));
@@ -178,8 +182,8 @@ export function sampleStore(): Store {
       if (fresh.some((p) => p.billId && data.purchases.some((x) => x.billId === p.billId))) throw new Friendly("That bill is already marked as paid this month.");
       data.purchases.unshift(...fresh.map((p) => ({ ...p, userId: viewer, accountId: data.me.role === "member" ? mainAccount(data.accounts) : p.accountId })));
     },
-    async editPurchase(key, { feeling, ...next }) { edit(data.purchases, key, feeling === undefined ? next : { ...next, feeling }); },
-    async removePurchase(key) { drop(data.purchases, key); },
+    async editPurchase(key, { feeling, ...next }) { edit([...data.purchases, ...past], key, feeling === undefined ? next : { ...next, feeling }); },
+    async removePurchase(key) { drop(data.purchases, key); drop(past, key); },
     async addSkips(list) { skips = [...list.filter((s) => !skips.some((x) => x.id === s.id)).map((s) => ({ ...s, userId: viewer })), ...skips]; },
     async removeSkips(ids) { skips = skips.filter((s) => s.userId !== viewer || !ids.includes(s.id)); },
     async addToPay(b) { if (!toPay.some((x) => x.id === b.id)) toPay.push({ ...b, userId: viewer }); },
