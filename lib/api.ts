@@ -1,5 +1,6 @@
 import type { Bill } from "./bill";
 import type { Heard } from "./items";
+import { kannadaAmounts } from "./kannada";
 import { type Lang, type Say, sentence } from "./say";
 import type { HeardSub } from "./subs";
 import { tamilAmounts } from "./tamil";
@@ -29,10 +30,10 @@ async function send<T = Heard>(path: string, init: RequestInit): Promise<T> {
 export async function fetchVoice(say: Say, lang: Lang): Promise<Blob> {
   const res = await post("/api/speak", { body: JSON.stringify({ say, lang }), headers: { "content-type": "application/json" } });
   const clip = await res.blob().catch(() => { throw new Error("The connection dropped. Please try again."); });
-  if (lang !== "ta") return clip;
+  const words = sentence(say, lang), read = lang === "ta" ? tamilAmounts(words) : lang === "kn" ? kannadaAmounts(words) : words; // As the server reads it out.
   try {
     const sound = await new OfflineAudioContext(1, 1, 24_000).decodeAudioData(await clip.arrayBuffer());
-    return toWav(tighten(sound.getChannelData(0), sound.sampleRate, tamilAmounts(sentence(say, lang))), sound.sampleRate);
+    return toWav(tighten(sound.getChannelData(0), sound.sampleRate, read), sound.sampleRate);
   } catch {
     return clip; // It still plays, with its pauses.
   }

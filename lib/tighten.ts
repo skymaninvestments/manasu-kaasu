@@ -1,4 +1,4 @@
-// Closes the pauses the copied voice leaves inside a Tamil sentence, mostly between the parts of an amount.
+// Closes the pauses the copied voice leaves inside a sentence, in every language, mostly around an amount.
 // Only silence is taken out. The pause at the end of each sentence stays.
 
 /** Longest silence kept between words, and at the end of a sentence, in seconds. */
@@ -26,8 +26,9 @@ export function gaps(sound: Float32Array, rate: number): Gap[] {
 
 /** Which gaps end a sentence: for each full stop, a long one near where it should fall. */
 function ends(found: Gap[], text: string, seconds: number): Set<number> {
-  const letters = (s: string) => s.replace(/[\s.]/g, "").length;
-  const parts = text.split(/(?<=\.)\s+/), all = letters(text), speech = seconds - found.reduce((n, g) => n + g.long, 0);
+  // An amount in digits takes far longer to say than to write: "27,630" is about 30 letters.
+  const letters = (s: string) => s.replace(/[\s.,।?!]/g, "").replace(/[1-9]/g, "1234567").length;
+  const parts = text.split(/(?<=[.।?!])\s+/), all = letters(text), speech = seconds - found.reduce((n, g) => n + g.long, 0);
   const chosen = new Set<number>();
   let read = 0;
   for (const part of parts.slice(0, -1)) {
