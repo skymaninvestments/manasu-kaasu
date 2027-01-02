@@ -88,8 +88,8 @@ describe("the spreadsheet", () => {
 describe("the spoken summary", () => {
   const say = { type: "report" as const, month: 1, soFar: false, own: false, spent: 49200, left: -800, change: { category: "food" as const, amount: 1200 } };
   it("reads naturally", () => {
-    expect(sentence(say, "en")).toBe("In January, the family spent 49,200 rupees. That's 800 rupees over the budget. Spending on food was 1,200 rupees more than in December.");
-    expect(sentence({ ...say, soFar: true, own: true, left: null, change: { category: "fun", amount: -50 } }, "en")).toBe("So far this month, you spent 49,200 rupees. Spending on fun was 50 rupees less than by this day last month.");
+    expect(sentence(say, "en")).toBe("In January, the family spent 49,200 rupees. That's 800 rupees over the budget. 1,200 rupees more went on food than in December.");
+    expect(sentence({ ...say, soFar: true, own: true, left: null, change: { category: "fun", amount: -50 } }, "en")).toBe("So far this month, you've spent 49,200 rupees. 50 rupees less went on fun than by this day last month.");
   });
   it("holds the right numbers in every language, and is accepted by the server", () => {
     for (const lang of LANGS) for (const soFar of [true, false]) for (const own of [true, false]) {

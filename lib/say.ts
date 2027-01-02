@@ -45,7 +45,9 @@ type Words = {
   basket: (name: string, left: number, amount: string) => string;
   wallet: (left: number, amount: string) => string;
   /** Said when a basket goes over and the wallet still has money. */
-  but: string;
+  but: (amount: string) => string;
+  /** Joins what is left in the basket to what is left in the wallet. */
+  and?: string;
   month: (left: number, amount: string) => string;
   waiting: (n: number) => string;
   next: (day: number, month: number, amount: string) => string;
@@ -76,12 +78,12 @@ const MONTHS: Record<Lang, string[]> = {
 const WORDS: Record<Lang, Words> = {
   ta: {
     start: "இத வாங்கினா",
-    fits: ["ஆமா, budget-ல இருக்கு.", "இல்ல, budget பத்தாது."],
+    fits: ["ஆமா, budget-ல இருக்கு.", "இல்ல, அவ்ளோ budget இல்ல."],
     later: "அடுத்த மாசம் இத வாங்கினா",
     basket: (name, left, amount) =>
       left < 0 ? `${name} budget-ல ${amount} over ஆயிடும்.` : left === 0 ? `${name} budget-ல ஒண்ணும் இருக்காது.` : `${name} budget-ல இன்னும் ${amount} இருக்கும்.`,
     wallet: (left, amount) => (left < 0 ? `மொத்த budget-ல ${amount} over ஆயிடும்.` : left === 0 ? "பர்ஸ் காலி ஆயிடும்." : `பர்ஸ்ல ${amount} இருக்கும்.`),
-    but: "ஆனாலும்",
+    but: (amount) => `ஆனாலும் பர்ஸ்ல ${amount} இருக்கும்.`,
     month: (left, amount) =>
       left < 0 ? `இந்த மாசம் plan-ல ${amount} குறையுது.` : left === 0 ? "இந்த மாசம் எல்லா பணத்துக்கும் plan போட்டாச்சு." : `இந்த மாசம் plan பண்ண இன்னும் ${amount} இருக்கு.`,
     waiting: (n) => (n === 0 ? "புது request எதுவும் இல்ல." : n === 1 ? "ஒரு request waiting-ல இருக்கு." : `${n} request waiting-ல இருக்கு.`),
@@ -98,18 +100,18 @@ const WORDS: Record<Lang, Words> = {
   },
   hi: {
     start: "ये ले लिया तो,",
-    fits: ["हाँ, ये बजट में आ जाएगा।", "नहीं, ये बजट में नहीं आएगा।"],
+    fits: ["हाँ, ये बजट में आ जाएगा।", "नहीं, ये तो बजट से ऊपर जा रहा है।"],
     later: "अगले महीने ये ले लिया तो,",
-    basket: (name, left, amount) =>
-      left < 0 ? `${name} के बजट से ${amount} ज़्यादा लग जाएंगे।` : left === 0 ? `${name} के बजट में कुछ नहीं बचेगा।` : `${name} के बजट में अभी ${amount} बचेंगे।`,
-    wallet: (left, amount) => (left < 0 ? `पूरे बजट से ${amount} ज़्यादा लग जाएंगे।` : left === 0 ? "पर्स में कुछ नहीं बचेगा।" : `पर्स में ${amount} रहेंगे।`),
-    but: "लेकिन",
+    basket: (name, left, amount) => (left < 0 ? `${name} में ${amount} ज़्यादा लग जाएंगे।` : left === 0 ? `${name} का पूरा बजट लग जाएगा।` : `${name} के लिए फिर भी ${amount} बचेंगे।`),
+    wallet: (left, amount) => (left < 0 ? `पूरे बजट से ${amount} ज़्यादा लग जाएंगे।` : left === 0 ? "पर्स खाली हो जाएगा।" : `पर्स में ${amount} रहेंगे।`),
+    but: (amount) => `वैसे, पर्स में फिर भी ${amount} रहेंगे।`,
+    and: "और",
     month: (left, amount) =>
       left < 0 ? `इस महीने के प्लान में ${amount} कम पड़ रहे हैं।` : left === 0 ? "इस महीने का सारा पैसा प्लान हो गया है।" : `इस महीने अभी ${amount} प्लान करने बाकी हैं।`,
     waiting: (n) => (n === 0 ? "कोई नई रिक्वेस्ट नहीं है।" : n === 1 ? "एक रिक्वेस्ट वेटिंग में है।" : `${n} रिक्वेस्ट वेटिंग में हैं।`),
     next: (day, month, amount) => `और ${day} ${MONTHS.hi[month - 1]} तक ${amount} चुकाने हैं।`,
     spent: (m, own, amount) => `${m ? `${m} में` : "इस महीने अब तक"} ${own ? `आपने ${amount} खर्च किए।` : `घर में कुल ${amount} खर्च हुए।`}`,
-    budget: (left, amount) => (left < 0 ? `बजट से ${amount} ज़्यादा।` : left === 0 ? "पूरा बजट खर्च हो गया।" : `बजट में ${amount} बचे।`),
+    budget: (left, amount) => (left < 0 ? `यानी बजट से ${amount} ज़्यादा।` : left === 0 ? "पूरा बजट खर्च हो गया।" : `बजट में ${amount} बचे।`),
     has: (name, left, amount) => (left < 0 ? `${name} के बजट से ${amount} ज़्यादा लग चुके हैं।` : left === 0 ? `${name} के बजट में कुछ नहीं बचा।` : `${name} के बजट में अभी ${amount} बचे हैं।`),
     holds: (left, amount) => (left < 0 ? `पूरे बजट से ${amount} ज़्यादा लग चुके हैं।` : left === 0 ? "पर्स में कुछ नहीं बचा।" : `पर्स में अभी ${amount} हैं।`),
     spentOn: (name, m, own, amount) => `${m ? `${m} में` : "इस महीने अब तक"} ${own ? "आपके " : ""}${name} पर ${amount} खर्च हुए।`,
@@ -120,12 +122,11 @@ const WORDS: Record<Lang, Words> = {
   },
   te: {
     start: "ఇది కొంటే,",
-    fits: ["అవును, బడ్జెట్‌లో ఉంది.", "లేదు, బడ్జెట్ సరిపోదు."],
+    fits: ["అవును, బడ్జెట్‌లో సరిపోతుంది.", "లేదు, అంత బడ్జెట్ లేదు."],
     later: "వచ్చే నెల ఇది కొంటే,",
-    basket: (name, left, amount) =>
-      left < 0 ? `${name} బడ్జెట్ కన్నా ${amount} ఎక్కువ అవుతుంది.` : left === 0 ? `${name} బడ్జెట్‌లో ఏమీ మిగలదు.` : `${name} బడ్జెట్‌లో ఇంకా ${amount} ఉంటాయి.`,
-    wallet: (left, amount) => (left < 0 ? `మొత్తం బడ్జెట్ కన్నా ${amount} ఎక్కువ అవుతుంది.` : left === 0 ? "పర్స్‌లో ఏమీ మిగలదు." : `పర్స్‌లో ${amount} మిగులుతాయి.`),
-    but: "కానీ",
+    basket: (name, left, amount) => (left < 0 ? `${name} బడ్జెట్ కన్నా ${amount} ఎక్కువైపోతుంది.` : left === 0 ? `${name} బడ్జెట్‌లో ఏమీ మిగలదు.` : `${name} బడ్జెట్‌లో ఇంకా ${amount} ఉంటాయి.`),
+    wallet: (left, amount) => (left < 0 ? `మొత్తం బడ్జెట్ కన్నా ${amount} ఎక్కువైపోతుంది.` : left === 0 ? "పర్స్ ఖాళీ అయిపోతుంది." : `పర్స్‌లో ${amount} ఉంటాయి.`),
+    but: (amount) => `అయినా, పర్స్‌లో ఇంకా ${amount} ఉంటాయి.`,
     month: (left, amount) =>
       left < 0 ? `ఈ నెల ప్లాన్‌లో ${amount} తక్కువ పడుతున్నాయి.` : left === 0 ? "ఈ నెల డబ్బంతా ప్లాన్ అయిపోయింది." : `ఈ నెల ఇంకా ${amount} ప్లాన్ చేయాలి.`,
     waiting: (n) => (n === 0 ? "కొత్త రిక్వెస్ట్‌లు ఏమీ లేవు." : n === 1 ? "ఒక రిక్వెస్ట్ వెయిటింగ్‌లో ఉంది." : `${n} రిక్వెస్ట్‌లు వెయిటింగ్‌లో ఉన్నాయి.`),
@@ -142,12 +143,12 @@ const WORDS: Record<Lang, Words> = {
   },
   kn: {
     start: "ಇದನ್ನ ತಗೊಂಡ್ರೆ,",
-    fits: ["ಹೌದು, ಬಜೆಟ್‌ನಲ್ಲಿ ಇದೆ.", "ಇಲ್ಲ, ಬಜೆಟ್ ಸಾಕಾಗಲ್ಲ."],
+    fits: ["ಹೌದು, ಬಜೆಟ್‌ನಲ್ಲಿ ಆಗುತ್ತೆ.", "ಇಲ್ಲ, ಅಷ್ಟು ಬಜೆಟ್ ಇಲ್ಲ."],
     later: "ಮುಂದಿನ ತಿಂಗಳು ಇದನ್ನ ತಗೊಂಡ್ರೆ,",
     basket: (name, left, amount) =>
       left < 0 ? `${name} ಬಜೆಟ್‌ಗಿಂತ ${amount} ಜಾಸ್ತಿ ಆಗುತ್ತೆ.` : left === 0 ? `${name} ಬಜೆಟ್‌ನಲ್ಲಿ ಏನೂ ಉಳಿಯಲ್ಲ.` : `${name} ಬಜೆಟ್‌ನಲ್ಲಿ ಇನ್ನೂ ${amount} ಇರುತ್ತೆ.`,
-    wallet: (left, amount) => (left < 0 ? `ಒಟ್ಟು ಬಜೆಟ್‌ಗಿಂತ ${amount} ಜಾಸ್ತಿ ಆಗುತ್ತೆ.` : left === 0 ? "ಪರ್ಸ್‌ನಲ್ಲಿ ಏನೂ ಉಳಿಯಲ್ಲ." : `ಪರ್ಸ್‌ನಲ್ಲಿ ${amount} ಉಳಿಯುತ್ತೆ.`),
-    but: "ಆದ್ರೆ",
+    wallet: (left, amount) => (left < 0 ? `ಒಟ್ಟು ಬಜೆಟ್‌ಗಿಂತ ${amount} ಜಾಸ್ತಿ ಆಗುತ್ತೆ.` : left === 0 ? "ಪರ್ಸ್ ಖಾಲಿ ಆಗುತ್ತೆ." : `ಪರ್ಸ್‌ನಲ್ಲಿ ${amount} ಇರುತ್ತೆ.`),
+    but: (amount) => `ಆದ್ರೂ, ಪರ್ಸ್‌ನಲ್ಲಿ ಇನ್ನೂ ${amount} ಇರುತ್ತೆ.`,
     month: (left, amount) =>
       left < 0 ? `ಈ ತಿಂಗಳ ಪ್ಲಾನ್‌ನಲ್ಲಿ ${amount} ಕಮ್ಮಿ ಬೀಳ್ತಿದೆ.` : left === 0 ? "ಈ ತಿಂಗಳ ಎಲ್ಲಾ ದುಡ್ಡಿಗೂ ಪ್ಲಾನ್ ಆಗಿದೆ." : `ಈ ತಿಂಗಳು ಇನ್ನೂ ${amount} ಪ್ಲಾನ್ ಮಾಡ್ಬೇಕು.`,
     waiting: (n) => (n === 0 ? "ಹೊಸ ರಿಕ್ವೆಸ್ಟ್ ಯಾವುದೂ ಇಲ್ಲ." : n === 1 ? "ಒಂದು ರಿಕ್ವೆಸ್ಟ್ ವೆಯ್ಟಿಂಗ್‌ನಲ್ಲಿದೆ." : `${n} ರಿಕ್ವೆಸ್ಟ್ ವೆಯ್ಟಿಂಗ್‌ನಲ್ಲಿವೆ.`),
@@ -164,12 +165,11 @@ const WORDS: Record<Lang, Words> = {
   },
   ml: {
     start: "ഇത് വാങ്ങിയാൽ,",
-    fits: ["ഉണ്ട്, ബജറ്റിൽ ഒതുങ്ങും.", "ഇല്ല, ബജറ്റിൽ ഒതുങ്ങില്ല."],
+    fits: ["ഉണ്ട്, ബജറ്റിൽ ഒതുങ്ങും.", "ഇല്ല, അത്രയും ബജറ്റില്ല."],
     later: "അടുത്ത മാസം ഇത് വാങ്ങിയാൽ,",
-    basket: (name, left, amount) =>
-      left < 0 ? `${name} ബജറ്റിനേക്കാൾ ${amount} കൂടുതലാകും.` : left === 0 ? `${name} ബജറ്റിൽ ഒന്നും ബാക്കി ഉണ്ടാവില്ല.` : `${name} ബജറ്റിൽ ഇനിയും ${amount} ഉണ്ടാകും.`,
-    wallet: (left, amount) => (left < 0 ? `മൊത്തം ബജറ്റിനേക്കാൾ ${amount} കൂടുതലാകും.` : left === 0 ? "പേഴ്സിൽ ഒന്നും ബാക്കി ഉണ്ടാവില്ല." : `പേഴ്സിൽ ${amount} ബാക്കി കാണും.`),
-    but: "പക്ഷേ",
+    basket: (name, left, amount) => (left < 0 ? `${name} ബജറ്റിൽ ${amount} കൂടിപ്പോകും.` : left === 0 ? `${name} ബജറ്റിൽ ഒന്നും ബാക്കി കാണില്ല.` : `${name} ബജറ്റിൽ പിന്നെയും ${amount} കാണും.`),
+    wallet: (left, amount) => (left < 0 ? `മൊത്തം ബജറ്റിൽ ${amount} കൂടിപ്പോകും.` : left === 0 ? "പേഴ്സ് കാലിയാകും." : `പേഴ്സിൽ ${amount} കാണും.`),
+    but: (amount) => `എന്നാലും, പേഴ്സിൽ ${amount} ബാക്കി കാണും.`,
     month: (left, amount) =>
       left < 0 ? `ഈ മാസത്തെ പ്ലാനിൽ ${amount} കുറവുണ്ട്.` : left === 0 ? "ഈ മാസത്തെ പൈസ മുഴുവൻ പ്ലാൻ ചെയ്തു." : `ഈ മാസം ഇനി ${amount} കൂടി പ്ലാൻ ചെയ്യാനുണ്ട്.`,
     waiting: (n) => (n === 0 ? "പുതിയ റിക്വസ്റ്റ് ഒന്നുമില്ല." : n === 1 ? "ഒരു റിക്വസ്റ്റ് വെയ്റ്റിംഗിലുണ്ട്." : `${n} റിക്വസ്റ്റ് വെയ്റ്റിംഗിലുണ്ട്.`),
@@ -186,23 +186,24 @@ const WORDS: Record<Lang, Words> = {
   },
   en: {
     start: "If you buy this,",
-    fits: ["Yes, it fits the budget.", "No, it doesn't fit the budget."],
-    later: "If you buy this next month,",
-    basket: (name, left, amount) => (left < 0 ? `you'll go ${amount} over on ${name}.` : left === 0 ? `there'll be nothing left for ${name}.` : `you'll still have ${amount} for ${name}.`),
-    wallet: (left, amount) => (left < 0 ? `you'll go ${amount} over your whole budget.` : left === 0 ? "the wallet will be empty." : `you'll have ${amount} in the wallet.`),
-    but: "But",
-    month: (left, amount) => (left < 0 ? `You're ${amount} short this month.` : left === 0 ? "All of this month's money is planned." : `You still have ${amount} to plan this month.`),
+    fits: ["Yes, that fits the budget.", "Hmm, no, that's over the budget."],
+    later: "If you buy it next month,",
+    basket: (name, left, amount) => (left < 0 ? `you'd be ${amount} over on ${name}.` : left === 0 ? `there'd be nothing left for ${name}.` : `you'd still have ${amount} for ${name}.`),
+    wallet: (left, amount) => (left < 0 ? `you'd be ${amount} over your whole budget.` : left === 0 ? "the wallet would be empty." : `you'd have ${amount} in the wallet.`),
+    but: (amount) => `You'd still have ${amount} in the wallet, though.`,
+    and: "And",
+    month: (left, amount) => (left < 0 ? `You're ${amount} short this month.` : left === 0 ? "All of this month's money is planned." : `You've still got ${amount} to plan this month.`),
     waiting: (n) => (n === 0 ? "No new requests." : n === 1 ? "1 request is waiting." : `${n} requests are waiting.`),
-    next: (day, month, amount) => `Next, pay back ${amount} by ${day} ${MONTHS.en[month - 1]}.`,
-    spent: (m, own, amount) => `${m ? `In ${m},` : "So far this month,"} ${own ? "you" : "the family"} spent ${amount}.`,
-    budget: (left, amount, soFar) => (left < 0 ? `That's ${amount} over the budget.` : left === 0 ? "That's the whole budget." : `The budget ${soFar ? "has" : "had"} ${amount} left.`),
-    has: (name, left, amount) => (left < 0 ? `You're ${amount} over on ${name}.` : left === 0 ? `There's nothing left for ${name}.` : `You still have ${amount} for ${name}.`),
-    holds: (left, amount) => (left < 0 ? `You're ${amount} over your whole budget.` : left === 0 ? "The wallet is empty." : `You still have ${amount} in the wallet.`),
-    spentOn: (name, m, own, amount) => `${m ? `In ${m},` : "So far this month,"} ${own ? "you" : "the family"} spent ${amount} on ${name}.`,
-    aDay: (n, amount) => (n > 0 ? `Up to ${amount} a day is safe for the rest of this month.` : "There's nothing left for everyday spending this month."),
-    saving: (n, amount) => (n > 0 ? `${amount} is set aside for savings this month.` : "Nothing is set aside for savings this month."),
-    card: (n, amount, rest) => (!rest ? `You can pay the whole card bill, ${amount}.` : n > 0 ? `${amount} of the card bill fits right now. ${rest} would stay unpaid.` : `Nothing is free for the card bill right now. ${rest} is still to be paid.`),
-    change: (name, more, amount, before) => `Spending on ${name} was ${amount} ${more ? "more" : "less"} than ${before ? `in ${before}` : "by this day last month"}.`,
+    next: (day, month, amount) => `Next up, pay back ${amount} by ${day} ${MONTHS.en[month - 1]}.`,
+    spent: (m, own, amount) => (m ? `In ${m}, ${own ? "you" : "the family"} spent ${amount}.` : `So far this month, ${own ? "you've" : "the family has"} spent ${amount}.`),
+    budget: (left, amount, soFar) => (left < 0 ? `That's ${amount} over the budget.` : left === 0 ? "That's the whole budget." : soFar ? `There's still ${amount} left in the budget.` : `That left ${amount} in the budget.`),
+    has: (name, left, amount) => (left < 0 ? `You're ${amount} over on ${name}.` : left === 0 ? `There's nothing left for ${name}.` : `You've still got ${amount} for ${name}.`),
+    holds: (left, amount) => (left < 0 ? `You're ${amount} over your whole budget.` : left === 0 ? "The wallet is empty." : `You've still got ${amount} in the wallet.`),
+    spentOn: (name, m, own, amount) => (m ? `In ${m}, ${own ? "you" : "the family"} spent ${amount} on ${name}.` : `So far this month, ${own ? "you've" : "the family has"} spent ${amount} on ${name}.`),
+    aDay: (n, amount) => (n > 0 ? `Up to ${amount} a day is fine till the end of the month.` : "There's nothing left for everyday spending this month."),
+    saving: (n, amount) => (n > 0 ? `You've set aside ${amount} for savings this month.` : "Nothing's set aside for savings this month."),
+    card: (n, amount, rest) => (!rest ? `You can pay the whole card bill, ${amount}.` : n > 0 ? `Right now, you can pay ${amount} of the card bill. You'd still have ${rest} to pay.` : `There's nothing free for the card bill right now. You've still got ${rest} to pay.`),
+    change: (name, more, amount, before) => `${capital(amount)} ${more ? "more" : "less"} went on ${name} than ${before ? `in ${before}` : "by this day last month"}.`,
   },
 };
 
@@ -238,8 +239,9 @@ export function sentence(say: Say, lang: Lang): string {
   const first = say.fits ? `${w.fits[isShort(say) ? 1 : 0]} ` : "";
   if (say.next) return `${first}${w.later} ${parts.map((p, i) => (i ? capital(p) : p)).join(" ")}`;
   const wallet = w.wallet(say.wallet, money(say.wallet, lang));
-  parts.push(say.wallet > 0 && say.baskets.some((b) => b.left < 0) ? `${w.but} ${wallet}` : wallet);
-  return `${first}${w.start} ${parts.map((p, i) => (i ? capital(p) : p)).join(" ")}`;
+  parts.push(say.wallet > 0 && say.baskets.some((b) => b.left < 0) ? w.but(money(say.wallet, lang)) : parts.length && w.and ? `${w.and} ${wallet}` : wallet);
+  // After a yes or no, "if you buy this" is already understood.
+  return `${first || `${w.start} `}${parts.map((p, i) => (i || first ? capital(p) : p)).join(" ")}`;
 }
 
 /** What buying all of these would do. With several baskets, only the ones that go over are named. */

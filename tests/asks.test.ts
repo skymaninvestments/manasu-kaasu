@@ -23,8 +23,8 @@ it("leaves requests, purchases and budgets alone", () => {
 });
 it("begins with yes or no, and the server reads it the same", () => {
   const ask = (amount: number, wallet = 20000) => ({ ...answerFor([{ category: "shopping", amount }], { ...zero(), shopping: 5000 }, zero(), wallet), fits: true as const });
-  expect(sentence(ask(4000), "en")).toBe("Yes, it fits the budget. If you buy this, you'll still have 1,000 rupees for shopping. You'll have 16,000 rupees in the wallet.");
-  expect(sentence(ask(6000), "en")).toMatch(/^No, it doesn't fit the budget\. If you buy this, /);
-  expect(sentence(ask(4000, 3000), "en")).toMatch(/^No, /);
+  expect(sentence(ask(4000), "en")).toBe("Yes, that fits the budget. You'd still have 1,000 rupees for shopping. And you'd have 16,000 rupees in the wallet.");
+  expect(sentence(ask(6000), "en")).toMatch(/^Hmm, no, that's over the budget\. You'd be 1,000 rupees over on shopping\. You'd still have 14,000 rupees in the wallet, though\.$/);
+  expect(sentence(ask(4000, 3000), "en")).toMatch(/^Hmm, no, /);
   for (const lang of LANGS) expect(sentence(readSay({ say: ask(4000), lang })!.say, lang)).toBe(sentence(ask(4000), lang));
 });

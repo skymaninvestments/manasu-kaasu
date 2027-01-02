@@ -1,6 +1,5 @@
 import { readItems, type Feeling, type Item } from "../lib/items";
-import { kannadaAmounts } from "../lib/kannada";
-import { tamilAmounts } from "../lib/tamil";
+import { aloud } from "../lib/aloud";
 import { readPlain } from "../lib/plain";
 import type { Lang } from "../lib/say";
 import { readHeardSubs } from "../lib/subs";
@@ -98,15 +97,15 @@ const bytes = (base64: string) => Uint8Array.from(atob(base64), (c) => c.charCod
 const OWN_VOICE_WAIT = 5000;
 /** Whole sentences measured 1,330 to 2,250 bytes for each letter in the six languages. */
 const OWN_SHORTEST = 850;
-/** Left alone, the copy talks slower than its maker does. This brings it back to their speed. */
-const OWN_PACE = "1.1";
+/** Left alone, the copies talk slower than their maker does. This brings them back to their speed. */
+const OWN_PACE = "1.15", OWN_PACE_TAMIL = "1.1";
 /** Amounts in words have more letters: whole Tamil sentences measured 880 to 1,180. */
 const OWN_SHORTEST_TAMIL = 650;
 
 /** The app's own voice, a copy of its maker's. null when it is slow, busy, broken or cut short. */
 async function ownVoice(key: string, voice: string, text: string, lang: Lang): Promise<Uint8Array<ArrayBuffer> | null> {
   const body = new FormData();
-  for (const [name, value] of Object.entries({ voice_id: voice, text, language_code: `${lang}-IN`, output_audio_codec: "mp3", speech_sample_rate: "24000", pace: OWN_PACE })) body.set(name, value);
+  for (const [name, value] of Object.entries({ voice_id: voice, text, language_code: `${lang}-IN`, output_audio_codec: "mp3", speech_sample_rate: "24000", pace: lang === "ta" ? OWN_PACE_TAMIL : OWN_PACE })) body.set(name, value);
   try {
     const res = await fetch(`${BASE}/voices/clone`, { method: "POST", headers: { "api-subscription-key": key }, body, signal: AbortSignal.timeout(OWN_VOICE_WAIT) });
     if (!res.ok) {
@@ -124,7 +123,7 @@ async function ownVoice(key: string, voice: string, text: string, lang: Lang): P
 
 /** One short sentence as an MP3. */
 export async function speak(key: string, sentence: string, lang: Lang, voice?: string): Promise<Uint8Array<ArrayBuffer>> {
-  const text = lang === "kn" ? kannadaAmounts(sentence) : lang === "ta" ? tamilAmounts(sentence) : sentence;
+  const text = aloud(sentence, lang);
   const own = voice ? await ownVoice(key, voice, text, lang) : null;
   if (own) return own;
   const body = JSON.stringify({

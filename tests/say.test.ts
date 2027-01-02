@@ -10,16 +10,16 @@ describe("should I buy it", () => {
   it("takes the price off its basket and the wallet", () => {
     const a = answerFor([{ category: "shopping", amount: 1200 }], limits, spent, 49500);
     expect(a).toEqual({ type: "answer", baskets: [{ category: "shopping", left: 300 }], wallet: 48300 });
-    expect(sentence(a, "en")).toBe("If you buy this, you'll still have 300 rupees for shopping. You'll have 48,300 rupees in the wallet.");
+    expect(sentence(a, "en")).toBe("If you buy this, you'd still have 300 rupees for shopping. And you'd have 48,300 rupees in the wallet.");
     expect(isShort(a)).toBe(false);
   });
   it("adds up several things, and names only the baskets that go over", () => {
     const a = answerFor([{ category: "shopping", amount: 1000 }, { category: "shopping", amount: 1000 }, { category: "food", amount: 100 }], limits, spent, 49500);
     expect(a.baskets).toEqual([{ category: "shopping", left: -500 }]);
     expect(a.wallet).toBe(47400);
-    expect(sentence(a, "en")).toBe("If you buy this, you'll go 500 rupees over on shopping. But you'll have 47,400 rupees in the wallet.");
+    expect(sentence(a, "en")).toBe("If you buy this, you'd be 500 rupees over on shopping. You'd still have 47,400 rupees in the wallet, though.");
     expect(isShort(a)).toBe(true);
-    expect(sentence(answerFor([{ category: "fun", amount: 10 }, { category: "food", amount: 10 }], limits, spent, 100), "en")).toBe("If you buy this, you'll have 80 rupees in the wallet.");
+    expect(sentence(answerFor([{ category: "fun", amount: 10 }, { category: "food", amount: 10 }], limits, spent, 100), "en")).toBe("If you buy this, you'd have 80 rupees in the wallet.");
   });
 });
 
@@ -86,7 +86,7 @@ describe("the next repayment", () => {
 describe("buying it next month", () => {
   it("uses that month's whole budget and leaves the wallet out", () => {
     const say = answerNext([{ category: "shopping", amount: 15000 }], limits);
-    expect(sentence(say, "en")).toBe("If you buy this next month, you'll go 13,000 rupees over on shopping.");
+    expect(sentence(say, "en")).toBe("If you buy it next month, you'd be 13,000 rupees over on shopping.");
     expect(isShort(say)).toBe(true);
     for (const lang of LANGS) {
       expect(sentence(say, lang).match(/[\d,]*\d/g)).toEqual(["13,000"]);
